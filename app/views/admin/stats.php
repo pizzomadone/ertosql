@@ -7,7 +7,7 @@
  * @var array $screens @var array $viewports @var array $densities @var array $connections
  * @var array $languages @var array $pageLangs @var array $countries @var array $countrySources
  * @var array $timezones @var array $entries @var array $exits @var array $engagement @var array $quality
- * @var array $bots @var array $hourly @var array $events @var int $live @var array $totals
+ * @var array $bots @var array $hourly @var array $events @var int $live @var array $totals @var array $storage
  */
 use App\Charts;
 
@@ -49,7 +49,9 @@ $bars = function (array $items, $label = null, ?callable $value = null) {
     $out = '<ul class="bars">';
     foreach ($items as $it) {
         $text = (string) $it['label'];
-        if (is_string($label) && $label !== '') {
+        if ($text === \App\StatsRollup::OTHER) {
+            $text = t('admin.other');
+        } elseif (is_string($label) && $label !== '') {
             $tr = t($label . $text);
             $text = $tr === $label . $text ? $text : $tr;
         } elseif (is_callable($label)) {
@@ -281,7 +283,7 @@ $sections = [
             <h3><?= e(t('admin.screens_title')) ?></h3>
             <?= $bars($screens) ?>
             <h3 class="sub"><?= e(t('admin.viewports_title')) ?></h3>
-            <?= $bars($viewports) ?>
+            <?= $bars($viewports, function ($v) { return $v . ' px'; }) ?>
         </section>
         <section class="card">
             <h3><?= e(t('admin.in_app_title')) ?></h3>
@@ -325,7 +327,7 @@ $sections = [
                                 <td><?= e($b['label']) ?></td>
                                 <td><?= e(t('admin.botcat_' . $b['category'])) ?></td>
                                 <td class="num"><?= e($n((int) $b['value'])) ?></td>
-                                <td><?= e(format_date($b['last_seen'], true)) ?></td>
+                                <td><?= e(format_date($b['last_seen'])) ?></td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>
@@ -348,12 +350,14 @@ $sections = [
                 <tbody>
                     <tr><td><?= e(t('admin.total_users')) ?></td><td class="num"><?= e($n($totals['users'])) ?></td></tr>
                     <tr><td><?= e(t('admin.new_users')) ?></td><td class="num"><?= e($n($summary['new_users'])) ?></td></tr>
-                    <tr><td><?= e(t('admin.active_users')) ?></td><td class="num"><?= e($n($quality['registered_active'])) ?></td></tr>
+                    <tr><td><?= e(t('admin.active_users')) ?></td><td class="num"><?= e($n($quality['users_per_day'])) ?></td></tr>
                     <tr><td><?= e(t('admin.total_projects')) ?></td><td class="num"><?= e($n($totals['projects'])) ?></td></tr>
                     <tr><td><?= e(t('admin.guest_projects')) ?></td><td class="num"><?= e($n($totals['guest_projects'])) ?></td></tr>
                     <tr><td><?= e(t('admin.projects_period')) ?></td><td class="num"><?= e($n($summary['projects_user'] + $summary['projects_guest'])) ?></td></tr>
                     <tr><td><?= e(t('admin.shared_views')) ?></td><td class="num"><?= e($n($totals['shared_views'])) ?></td></tr>
                     <tr><td><?= e(t('admin.pages_per_visitor')) ?></td><td class="num"><?= e($n($summary['pages_per_visitor'])) ?></td></tr>
+                    <tr><td><?= e(t('admin.raw_rows', ['days' => (string) config('stats.raw_days', 7)])) ?></td><td class="num"><?= e($n($storage['raw'])) ?></td></tr>
+                    <tr><td><?= e(t('admin.summary_rows')) ?></td><td class="num"><?= e($n($storage['summary'])) ?></td></tr>
                 </tbody>
             </table>
             <p class="field-hint" style="margin-top:1rem"><?= e(t('admin.privacy_note')) ?></p>

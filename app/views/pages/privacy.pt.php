@@ -1,6 +1,7 @@
 <?php
 $guestDays = (string) config('guest_retention_days', 15);
-$statsDays = (string) config('stats.retention_days', 730);
+$statsDays = (string) config('stats.retention_days', 1825);
+$rawDays = (string) config('stats.raw_days', 7);
 ?>
 <header class="page-head wrap">
     <h1>Política de privacidade</h1>
@@ -27,8 +28,8 @@ $statsDays = (string) config('stats.retention_days', 730);
         <li>idioma do navegador, idioma do site consultado e país. O país vem do provedor de hospedagem ou da CDN quando eles informam; senão, é deduzido do fuso horário ou do idioma do navegador. Não consultamos endereços IP em bases de geolocalização.</li>
     </ul>
     <p>Depois que a página carrega, o navegador envia também a resolução da tela, a largura da janela, a densidade de pixels, o fuso horário, o tema claro ou escuro, se a tela é sensível ao toque, o tipo de conexão e o tempo de carregamento. Quando você sai da página, ele envia por quanto tempo ela foi usada e até onde você rolou. Se o seu navegador enviar o sinal “Do Not Track” ou “Global Privacy Control”, esses dados extras não são enviados.</p>
-    <p>Visitas de buscadores e outros programas automáticos (bots) são contadas à parte: registramos só o nome do bot, o tipo e a página pedida.</p>
-    <p>As estatísticas servem apenas para melhorar o site, não são compartilhadas com terceiros e são apagadas depois de <?= e($statsDays) ?> dias. A base legal é o nosso legítimo interesse em saber como o site é usado.</p>
+    <p>Visitas de buscadores e outros programas automáticos (bots) são contadas à parte: contamos só quantas requisições cada bot faz por dia.</p>
+    <p>As estatísticas servem apenas para melhorar o site, não são compartilhadas com terceiros. O detalhe das visitas fica guardado por <?= e($rawDays) ?> dias; depois restam só totais diários (quantas visitas, de quais países, com quais navegadores…), sem códigos de visitante, apagados depois de <?= e($statsDays) ?> dias. A base legal é o nosso legítimo interesse em saber como o site é usado.</p>
 
     <h2>Cookies</h2>
     <p>Usamos apenas cookies técnicos, necessários para o site funcionar:</p>

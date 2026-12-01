@@ -24,20 +24,16 @@ $tools = [
 ?><!doctype html>
 <html lang="<?= e(\App\I18n::lang()) ?>">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= e($title) ?> — ERtoSQL</title>
-<meta name="description" content="<?= e(t('home.meta_description')) ?>">
-<?php if (!empty($config['project']['id'])): ?>
-<meta name="robots" content="noindex">
-<?php endif; ?>
-<link rel="icon" href="<?= e(asset('img/logo.svg')) ?>" type="image/svg+xml">
-<link rel="preload" href="<?= e(asset('fonts/atkinson-hyperlegible-latin-400-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="<?= e(asset('fonts/atkinson-hyperlegible-latin-700-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+<?php
+$description = t('editor.meta_description');
+$noindex = !empty($config['project']['id']);
+$schema = $noindex ? null : [schema_app(), schema_publisher(), schema_breadcrumb([[t('nav.home'), '/'], [t('nav.editor'), '/editor']])];
+include __DIR__ . '/partials/head.php';
+?>
 <link rel="stylesheet" href="<?= e(asset('css/editor.css')) ?>">
 </head>
 <body class="editor-body">
+<h1 class="visually-hidden"><?= e(empty($config['project']['id']) ? t('editor.meta_title') : $title) ?></h1>
 <header class="ed-top">
     <a class="ed-brand" href="<?= e(url('/')) ?>" title="ERtoSQL">
         <img src="<?= e(asset('img/logo.svg')) ?>" alt="ERtoSQL" width="28" height="28">

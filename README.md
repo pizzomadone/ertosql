@@ -119,8 +119,9 @@ applied automatically on the first visit after the update (migrations in
 
 ## Automatic cleanup
 
-Expired guest projects, old tokens and statistics older than the retention
-period are removed automatically, at most once an hour, during normal visits.
+Expired guest projects and old tokens are removed, finished days of
+statistics are summarized and old visit details deleted automatically, at
+most once an hour, right after a normal visit has been answered.
 If you prefer a fixed time, add a cPanel **Cron Job**, for example every night:
 
 ```
@@ -140,7 +141,12 @@ All options and their defaults are in `config/defaults.php`; override them in
 | `guest_retention_days` | how long projects created without an account live (15) |
 | `registration_open` | `false` closes new sign-ups |
 | `mail_from` | sender of password reset emails |
-| `stats.enabled`, `stats.retention_days`, `stats.exclude_admins` | visitor statistics |
+| `stats.enabled`, `stats.exclude_admins` | visitor statistics on/off, skip administrators |
+| `stats.raw_days` | days of visit-by-visit detail before it is summarized and deleted (7) |
+| `stats.retention_days` | days the daily totals are kept (1825, five years) |
+| `stats.top_values` | values kept per item and per day; the rest is summed as “Other” (100) |
+| `stats.max_views_per_visitor` | pages per day recorded for the same visitor, against floods (300) |
+| `canonical_redirect` | `true` redirects www/non-www and http→https to the address in `app_url` |
 | `languages`, `default_lang` | available languages and the default one (English) |
 | `debug` | `true` shows error details (development only) |
 
@@ -189,15 +195,65 @@ Windows 11 is told apart from Windows 10), and, when the visitor leaves, the
 active time on the page and the scroll depth. Browsers that send Do Not
 Track or Global Privacy Control skip these extra details.
 
-**Bots and crawlers** are not counted as visits but stored separately by
-name and category: search engines (Googlebot, Bingbot…), AI crawlers
+**Bots and crawlers** are not counted as visits but as a daily counter per
+bot and category: search engines (Googlebot, Bingbot…), AI crawlers
 (GPTBot, ClaudeBot, PerplexityBot, CCBot, Bytespider…), SEO tools, link
 previews (WhatsApp, Telegram, Slack…), monitoring, scripts.
+
+### How the database stays small
+
+Each page view is first stored with all its details. Once a day is over
+(plus six hours, so late browser data can still arrive) it is summarized
+into one row of daily totals (`stats_day`) and one row per value of each
+item (`stats_daily`: country = IT, browser = Chrome 131, page = guide…).
+Only the 100 most frequent values per item and per day are kept, the rest
+is summed as “Other”. After `stats.raw_days` days (7) the detailed rows are
+deleted; the totals stay for five years. Bots and editor actions never
+create one row per request: they increase a daily counter.
+
+Since visitors are recognized only within a day, the visitors of a period
+are the sum of the daily visitors: the totals give exactly the same numbers
+as the detailed rows. The summary runs by itself after a normal page view,
+at most once an hour, once the response has been sent, so nobody waits for
+it.
+
+In practice: with 10,000 page views a day the detailed table holds about
+70,000 rows (a few tens of MB), while the totals grow by a few hundred
+small rows a day, whatever the traffic. The admin dashboard shows both
+numbers at the bottom of the page.
+
+### The dashboard
 
 The dashboard at `/admin` shows traffic, countries, languages, time zones,
 bounce rate, active time, scroll depth, load time, entry and exit pages,
 referrers and campaigns, devices and versions, screens, in-app browsers, bots
 and editor actions (SQL copied/downloaded, exports, examples opened).
+
+## SEO
+
+- One address per page: `www`/non-`www` and `http`/`https` are redirected to
+  `app_url`, trailing slashes and `/index.php` are removed (301 redirects).
+- Titles, descriptions and main headings written around what people search
+  in each language (“ER diagram online”, “diagramma E/R”, “MCD en ligne”,
+  “ER-Diagramm erstellen”…), canonical and `hreflang` tags for the six
+  languages, multilingual sitemap with modification dates.
+- Structured data (schema.org JSON-LD): WebSite, Organization,
+  WebApplication (free, in the browser), TechArticle for the guide,
+  CollectionPage for the examples, breadcrumbs.
+- Link previews: Open Graph and Twitter tags with a 1200×630 image per
+  language, icons for phones and the web app manifest.
+- `noindex` on sign-in, sign-up, password, account, dashboard, admin and
+  shared projects; `robots.txt` keeps crawlers out of private areas and of
+  the language-switch links.
+- Speed: fonts preloaded, long cache for images and fonts, compression, pages
+  that the browser can restore instantly with the back button.
+
+After publishing, add the site to Google Search Console and Bing Webmaster
+Tools and submit `https://your-domain/sitemap.xml`.
+
+To regenerate the preview images and icons (for example after changing the
+home page title), start `php -S 127.0.0.1:8090 -t .` in the repository folder
+and run `python3 tools/make-images.py` (requires Python with Playwright).
 
 ## Structure
 
@@ -205,10 +261,11 @@ and editor actions (SQL copied/downloaded, exports, examples opened).
 app/
   bootstrap.php, helpers.php, routes.php, migrations.php
   data/           time zone → country map
-  src/            PHP classes (App, Router, Database, Auth, Stats, UserAgent, ...)
+  src/            PHP classes (App, Router, Database, Auth, Stats, StatsRollup, StatsReport, UserAgent, ...)
   src/Controllers/
   views/          PHP templates; pages/*.xx.php are the per-language long pages
 cli/              cleanup.php, create-admin.php
+tools/            preview image template and generator (not public)
 config/           defaults.php (+ config.php written by the installer)
 lang/             translations (en is the reference)
 public/           document root: index.php, .htaccess, assets/

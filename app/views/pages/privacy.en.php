@@ -1,6 +1,7 @@
 <?php
 $guestDays = (string) config('guest_retention_days', 15);
-$statsDays = (string) config('stats.retention_days', 730);
+$statsDays = (string) config('stats.retention_days', 1825);
+$rawDays = (string) config('stats.raw_days', 7);
 ?>
 <header class="page-head wrap">
     <h1>Privacy policy</h1>
@@ -27,8 +28,8 @@ $statsDays = (string) config('stats.retention_days', 730);
         <li>browser language, the site language you viewed, and the country. The country comes from the hosting provider or CDN when it supplies one, otherwise from your browser’s time zone or language. We do not look up IP addresses in geolocation databases.</li>
     </ul>
     <p>After the page loads, the browser also sends screen resolution, window width, pixel density, time zone, light or dark theme, whether the screen is touch-enabled, the connection type and how long the page took to load. When you leave the page it sends how long it was in use and how far you scrolled. If your browser sends a “Do Not Track” or “Global Privacy Control” signal, these extra details are not sent.</p>
-    <p>Visits from search engines and other automated programs (bots) are counted separately: we record only the bot’s name, its type and the page requested.</p>
-    <p>Statistics are used only to improve the site. They are not shared with third parties and are deleted after <?= e($statsDays) ?> days. The legal basis is our legitimate interest in knowing how the site is used.</p>
+    <p>Visits from search engines and other automated programs (bots) are counted separately: we only count how many requests each bot makes per day.</p>
+    <p>Statistics are used only to improve the site. They are not shared with third parties. Detailed records are kept for <?= e($rawDays) ?> days; after that only daily totals remain (how many visits, from which countries, with which browsers…), with no visitor codes, and they are deleted after <?= e($statsDays) ?> days. The legal basis is our legitimate interest in knowing how the site is used.</p>
 
     <h2>Cookies</h2>
     <p>We only use technical cookies that the site needs to work:</p>

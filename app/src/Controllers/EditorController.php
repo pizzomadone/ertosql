@@ -66,7 +66,7 @@ final class EditorController
                 'italic' => asset('fonts/atkinson-hyperlegible-latin-400-italic.woff2'),
             ],
         ]));
-        $title = $boot['project']['title'] ?? t('editor.page_title');
+        $title = !empty($boot['project']['id']) ? (string) $boot['project']['title'] : t('editor.meta_title');
         echo view('editor', ['config' => $config, 'title' => $title]);
     }
 }

@@ -84,6 +84,17 @@ final class UserAgent
         return null;
     }
 
+    /** Categoria di un bot a partire dal nome registrato nelle statistiche */
+    public static function categoryOf(string $name): string
+    {
+        foreach (self::BOTS as [, $botName, $cat]) {
+            if ($botName === $name) {
+                return $cat;
+            }
+        }
+        return $name === 'Empty user agent' ? 'tool' : 'other';
+    }
+
     /** @return array<string,string|null> */
     public static function parse(string $ua): array
     {

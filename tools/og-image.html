@@ -1,0 +1,71 @@
+<!doctype html>
+<!--
+  Modello per le immagini di anteprima dei link (public/assets/img/og/og-xx.png).
+  Si rigenerano con: python3 tools/make-images.py (vedi il file).
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../public/assets/css/app.css">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #fff; }
+  .og { position: relative; width: 1200px; height: 630px; display: grid; grid-template-columns: 560px 640px; }
+  .og-text { padding: 64px 40px 56px 72px; display: flex; flex-direction: column; justify-content: space-between; }
+  .og-brand { display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 30px; color: #1c2333; }
+  .og-brand img { width: 46px; height: 46px; }
+  .og h1 { font-size: 60px; line-height: 1.06; letter-spacing: -0.025em; margin: 0; color: #1c2333; }
+  .og p { font-size: 22px; line-height: 1.35; color: #44506a; margin: 0; }
+  .og-art { position: relative; background-color: #f4f7fb; border-left: 2px solid #d3dbe7;
+    background-image: linear-gradient(#e3e9f3 1px, transparent 1px), linear-gradient(90deg, #e3e9f3 1px, transparent 1px);
+    background-size: 24px 24px; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 0 44px; }
+  #diagram svg { display: block; width: 100%; height: auto; }
+  .og-sql { background: #fff; border: 2px solid #1c2333; border-radius: 6px; box-shadow: 6px 6px 0 #a9c2e9;
+    font-family: 'IBM Plex Mono', monospace; font-size: 17px; line-height: 1.5; padding: 14px 18px; color: #1c2333; white-space: pre; }
+  .og-sql b { color: #1e4fa3; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="og">
+  <div class="og-text">
+    <div class="og-brand"><img src="../public/assets/img/logo.svg" alt="">ERtoSQL</div>
+    <h1 id="title"></h1>
+    <p id="sub"></p>
+  </div>
+  <div class="og-art">
+    <div id="diagram"></div>
+    <div class="og-sql" id="sql"></div>
+  </div>
+</div>
+<script type="module">
+  import { setI18n } from '../public/assets/js/core/i18n.js';
+  import { sampleModel } from '../public/assets/js/core/examples.js';
+  import { convert } from '../public/assets/js/core/convert.js';
+  import { computeLayout } from '../public/assets/js/render/geometry.js';
+  import { standaloneSVG } from '../public/assets/js/render/svg.js';
+
+  window.renderOG = async (lang, strings, title, sub) => {
+    setI18n(lang, strings);
+    await document.fonts.ready;
+    document.getElementById('title').textContent = title;
+    document.getElementById('sub').textContent = sub;
+    const model = sampleModel('crow', lang);
+    model.settings.showTypes = true;
+    model.entities.forEach((e, i) => { e.color = i === 0 ? 'cyan' : 'orange'; });
+    const el = document.getElementById('diagram');
+    el.innerHTML = standaloneSVG(model, computeLayout(model), { padding: 6, background: '' });
+    const svg = el.querySelector('svg');
+    svg.removeAttribute('width'); svg.removeAttribute('height');
+    // Le prime righe del CREATE TABLE della tabella con la chiave esterna
+    const t = convert(model).tables.find((x) => x.columns.some((c) => c.fk)) || convert(model).tables[0];
+    const lines = ['<b>CREATE TABLE</b> ' + t.name + ' ('];
+    t.columns.slice(0, 3).forEach((c) => lines.push('  ' + c.name + ' ' + c.type + (c.nullable ? '' : ' <b>NOT NULL</b>') + ','));
+    const fk = t.columns.find((c) => c.fk);
+    if (fk) lines.push('  <b>FOREIGN KEY</b> (' + fk.name + ') …');
+    lines.push(');');
+    document.getElementById('sql').innerHTML = lines.join('\n');
+    return true;
+  };
+  window.ogReady = true;
+</script>
+</body>
+</html>

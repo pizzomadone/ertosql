@@ -1,6 +1,7 @@
 <?php
 $guestDays = (string) config('guest_retention_days', 15);
-$statsDays = (string) config('stats.retention_days', 730);
+$statsDays = (string) config('stats.retention_days', 1825);
+$rawDays = (string) config('stats.raw_days', 7);
 ?>
 <header class="page-head wrap">
     <h1>Politique de confidentialité</h1>
@@ -27,8 +28,8 @@ $statsDays = (string) config('stats.retention_days', 730);
         <li>la langue du navigateur, la langue du site consultée et le pays. Le pays est fourni par l’hébergeur ou le CDN quand ils le transmettent ; sinon il est déduit du fuseau horaire ou de la langue du navigateur. Nous ne recherchons pas les adresses IP dans des bases de géolocalisation.</li>
     </ul>
     <p>Une fois la page chargée, le navigateur envoie aussi la résolution d’écran, la largeur de la fenêtre, la densité de pixels, le fuseau horaire, le thème clair ou sombre, la présence d’un écran tactile, le type de connexion et le temps de chargement. Quand vous quittez la page, il envoie la durée d’utilisation et jusqu’où vous avez fait défiler. Si votre navigateur envoie le signal « Do Not Track » ou « Global Privacy Control », ces données supplémentaires ne sont pas envoyées.</p>
-    <p>Les visites des moteurs de recherche et autres programmes automatiques (robots) sont comptées à part : nous n’enregistrons que le nom du robot, son type et la page demandée.</p>
-    <p>Les statistiques servent uniquement à améliorer le site. Elles ne sont pas partagées avec des tiers et sont supprimées au bout de <?= e($statsDays) ?> jours. La base légale est notre intérêt légitime à savoir comment le site est utilisé.</p>
+    <p>Les visites des moteurs de recherche et autres programmes automatiques (robots) sont comptées à part : nous comptons seulement le nombre de requêtes de chaque robot par jour.</p>
+    <p>Les statistiques servent uniquement à améliorer le site. Elles ne sont pas partagées avec des tiers. Le détail des visites est conservé <?= e($rawDays) ?> jours ; ensuite il ne reste que des totaux quotidiens (combien de visites, de quels pays, avec quels navigateurs…), sans code de visiteur, supprimés au bout de <?= e($statsDays) ?> jours. La base légale est notre intérêt légitime à savoir comment le site est utilisé.</p>
 
     <h2>Cookies</h2>
     <p>Nous utilisons uniquement des cookies techniques, nécessaires au fonctionnement du site :</p>

@@ -10,6 +10,8 @@
 return [
     'meta' => [
         'locale' => 'en_US',
+        'og_image_alt' => 'ERtoSQL: an ER diagram turned into a relational model and SQL code',
+        'og_subtitle' => 'Free, in your browser. Chen, crow’s foot or textbook notation, SQL for MySQL, PostgreSQL, SQLite and SQL Server.',
     ],
 
     'format' => [
@@ -337,6 +339,8 @@ return [
         'color_pink' => 'Pink',
         'multiple' => '{count} items selected',
         'multiple_hint' => 'Drag one of them to move them all together, or delete them.',
+        'meta_title' => 'Online ER diagram editor',
+        'meta_description' => 'Draw your ER diagram in the browser: entities, relationships and cardinalities. The relational model and CREATE TABLE code for MySQL, PostgreSQL, SQLite and SQL Server update as you draw.',
     ],
 
     'nav' => [
@@ -362,9 +366,9 @@ return [
     ],
 
     'home' => [
-        'meta_title' => 'From E/R diagram to SQL code',
-        'meta_description' => 'Draw entity-relationship diagrams online in textbook box notation, Chen notation or crow’s foot, and get the relational schema and SQL code right away. Free, no account needed.',
-        'title' => 'Draw the E/R model, get the SQL code.',
+        'meta_title' => 'Free online ER diagram tool: ER diagram to SQL',
+        'meta_description' => 'Draw entity-relationship diagrams online in Chen, crow’s foot or textbook notation and get the relational schema and SQL code instantly. Free, no sign-up needed.',
+        'title' => 'Draw the ER diagram, get the SQL code.',
         'lead' => 'Entities, relationships and cardinalities turn straight into a relational schema and CREATE TABLE statements for MySQL, PostgreSQL, SQLite and SQL Server.',
         'cta_start' => 'Start drawing',
         'cta_examples' => 'See the examples',
@@ -421,14 +425,14 @@ return [
     ],
 
     'guide' => [
-        'meta_title' => 'Guide: from E/R model to relational model',
-        'meta_description' => 'How to draw entities, relationships and cardinalities in ERtoSQL, and the rules used to convert them into a relational model and SQL.',
+        'meta_title' => 'ER diagram to relational model: rules and examples',
+        'meta_description' => 'How to map entities, relationships, cardinalities, weak entities and multivalued attributes to tables, primary keys and foreign keys, with examples in three notations.',
     ],
 
     'examples' => [
-        'meta_title' => 'E/R model examples',
-        'meta_description' => 'Sample E/R models to open in the editor: museums and artworks, a hospital ward, a school with students and courses, a movie rental store.',
-        'title' => 'Examples',
+        'meta_title' => 'ER diagram examples with tables and SQL',
+        'meta_description' => 'ER diagram examples to open and edit: museums, a hospital ward, a school with students and courses, a movie rental store. Each one comes with its relational schema and SQL.',
+        'title' => 'ER diagram examples',
         'lead' => 'Open an example in the editor, change it and see how the tables and the SQL code follow.',
         'open' => 'Open in the editor',
         'museums_title' => 'Museums and artworks',
@@ -585,7 +589,7 @@ return [
         'entries_title' => 'Entry pages',
         'exits_title' => 'Exit pages',
         'engagement_title' => 'Active time by page',
-        'engagement_hint' => 'Median time with the page visible and in use.',
+        'engagement_hint' => 'Average time with the page visible and in use (each visit counts up to 30 minutes).',
         'campaigns_title' => 'Campaigns (UTM)',
         'no_campaigns' => 'No visits with UTM parameters yet. Add ?utm_source=…&utm_campaign=… to the links you share to see them here.',
         'utm_source' => 'Source',
@@ -626,13 +630,16 @@ return [
         'totals_title' => 'Totals',
         'total_users' => 'Registered users',
         'new_users' => 'New users in the period',
-        'active_users' => 'Signed-in users who visited',
+        'active_users' => 'Signed-in users per day (average)',
         'total_projects' => 'Projects saved with an account',
         'guest_projects' => 'Guest projects still active',
         'projects_period' => 'Projects created in the period',
         'shared_views' => 'Shared links opened',
         'pages_per_visitor' => 'Pages per visitor',
-        'privacy_note' => 'Visitors are counted per day: the anonymous fingerprint changes every day, so someone coming back the next day counts again. Country comes from the server or CDN when available, otherwise from the browser time zone or language.',
+        'privacy_note' => 'Visitors are counted per day: the anonymous fingerprint changes every day, so someone coming back the next day counts again. Detailed records are kept for a few days, then merged into daily totals so the database stays small.',
+        'other' => 'Other',
+        'raw_rows' => 'Detailed visit records (last {days} days)',
+        'summary_rows' => 'Daily summary rows',
         'no_data' => 'No data in this period.',
         'route_home' => 'Home',
         'route_editor_new' => 'Editor (new project)',

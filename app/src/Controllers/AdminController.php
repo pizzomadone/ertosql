@@ -7,6 +7,8 @@ use App\Auth;
 use App\Csrf;
 use App\Maintenance;
 use App\Stats;
+use App\StatsReport;
+use App\StatsRollup;
 
 final class AdminController
 {
@@ -24,44 +26,54 @@ final class AdminController
         $prevTo = date('Y-m-d', strtotime($from . ' -1 day'));
         $prevFrom = date('Y-m-d', strtotime($prevTo . ' -' . ($days - 1) . ' days'));
 
+        // Prima di mostrare i dati si riassumono gli eventuali giorni rimasti indietro
+        try {
+            StatsRollup::catchUp(5.0);
+        } catch (\Throwable $e) {
+            \App\Log::error('StatsRollup: ' . $e->getMessage());
+        }
+        $r = new StatsReport($from, $to);
+        $prev = new StatsReport($prevFrom, $prevTo);
+
         page('admin/stats', [
             'title' => t('admin.stats_title'),
             'days' => $days,
             'ranges' => self::RANGES,
             'from' => $from,
             'to' => $to,
-            'summary' => Stats::summary($from, $to),
-            'previous' => Stats::summary($prevFrom, $prevTo),
-            'daily' => Stats::daily($from, $to),
-            'pages' => Stats::breakdown('route', $from, $to, 12),
-            'referrers' => Stats::breakdown('referrer', $from, $to, 12),
-            'refPages' => Stats::breakdown('ref_page', $from, $to, 12),
-            'utmSources' => Stats::breakdown('utm_source', $from, $to, 8),
-            'utmMediums' => Stats::breakdown('utm_medium', $from, $to, 8),
-            'utmCampaigns' => Stats::breakdown('utm_campaign', $from, $to, 8),
-            'devices' => Stats::breakdown('device', $from, $to, 5),
-            'browsers' => Stats::breakdown('browser', $from, $to, 8),
-            'browserVersions' => Stats::breakdown2('browser', 'browser_ver', $from, $to, 12),
-            'systems' => Stats::breakdown('os', $from, $to, 8),
-            'systemVersions' => Stats::breakdown2('os', 'os_ver', $from, $to, 12),
-            'deviceModels' => Stats::breakdown2('device_brand', 'device_model', $from, $to, 12),
-            'inApp' => Stats::breakdown('in_app', $from, $to, 8),
-            'screens' => Stats::breakdown('screen', $from, $to, 10),
-            'viewports' => Stats::viewports($from, $to),
-            'densities' => Stats::breakdown('dpr', $from, $to, 6),
-            'connections' => Stats::breakdown('connection', $from, $to, 5),
-            'languages' => Stats::breakdown('lang', $from, $to, 10),
-            'pageLangs' => Stats::breakdown('page_lang', $from, $to, 8),
-            'countries' => Stats::breakdown('country', $from, $to, 20),
-            'countrySources' => Stats::breakdown('country_src', $from, $to, 3),
-            'timezones' => Stats::breakdown('timezone', $from, $to, 10),
-            'entries' => Stats::entryExit($from, $to, true),
-            'exits' => Stats::entryExit($from, $to, false),
-            'engagement' => Stats::engagementByPage($from, $to),
-            'quality' => Stats::quality($from, $to),
-            'bots' => Stats::bots($from, $to),
-            'hourly' => Stats::hourly($from, $to),
-            'events' => Stats::events($from, $to),
+            'summary' => $r->summary(),
+            'previous' => $prev->summary(),
+            'daily' => $r->daily(),
+            'pages' => $r->top('route', 12, 'views'),
+            'referrers' => $r->top('referrer', 12),
+            'refPages' => $r->top('ref_page', 12),
+            'utmSources' => $r->top('utm_source', 8),
+            'utmMediums' => $r->top('utm_medium', 8),
+            'utmCampaigns' => $r->top('utm_campaign', 8),
+            'devices' => $r->top('device', 5),
+            'browsers' => $r->top('browser', 8),
+            'browserVersions' => $r->top('browser_ver', 12),
+            'systems' => $r->top('os', 8),
+            'systemVersions' => $r->top('os_ver', 12),
+            'deviceModels' => $r->top('model', 12),
+            'inApp' => $r->top('in_app', 8),
+            'screens' => $r->top('screen', 10),
+            'viewports' => $r->top('viewport', 6),
+            'densities' => $r->top('dpr', 6),
+            'connections' => $r->top('connection', 5),
+            'languages' => $r->top('lang', 10),
+            'pageLangs' => $r->top('page_lang', 8),
+            'countries' => $r->top('country', 20),
+            'countrySources' => $r->top('country_src', 3),
+            'timezones' => $r->top('timezone', 10),
+            'entries' => $r->top('entry', 8, 'views'),
+            'exits' => $r->top('exit', 8, 'views'),
+            'engagement' => $r->engagementByPage(),
+            'quality' => $r->quality(),
+            'bots' => $r->bots(),
+            'hourly' => $r->hourly(),
+            'events' => $r->events(),
+            'storage' => StatsReport::storage(),
             'live' => Stats::liveVisitors(5),
             'totals' => Stats::totals(),
             'noindex' => true,

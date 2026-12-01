@@ -30,6 +30,8 @@ final class App
     public $route;
     /** @var string|null lingua indicata nell'URL (/it/..., /es/...), null per la lingua predefinita */
     public $urlLang;
+    /** @var string percorso così come richiesto (dopo il basePath), per correggere le varianti */
+    public $rawPath = '/';
     /** @var bool l'URL inizia con il codice della lingua predefinita (/en/...) */
     public $defaultLangPrefix = false;
 
@@ -132,7 +134,9 @@ final class App
         if (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') {
             return true;
         }
-        if (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') {
+        if (strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https'
+            || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '')) === 'on'
+            || strpos((string) ($_SERVER['HTTP_CF_VISITOR'] ?? ''), '"https"') !== false) {
             return true;
         }
         return (int) ($_SERVER['SERVER_PORT'] ?? 80) === 443;
@@ -167,6 +171,7 @@ final class App
             $uriPath = substr($uriPath, strlen($scriptDir));
         }
         $this->basePath = $scriptDir;
+        $this->rawPath = $uriPath === '' ? '/' : $uriPath;
         if (strpos($uriPath, '/index.php') === 0) {
             $uriPath = substr($uriPath, 10);
         }
@@ -200,6 +205,9 @@ final class App
         $this->sendSecurityHeaders();
 
         $match = $router->match($this->method, $this->path);
+        if (in_array($this->method, ['GET', 'HEAD'], true) && PHP_SAPI !== 'cli') {
+            $this->canonicalRedirect($match !== null);
+        }
         if ($match !== null && in_array($this->method, ['GET', 'HEAD'], true) && !empty($match['route']['track'])) {
             $this->languageRedirect();
         }
@@ -226,6 +234,46 @@ final class App
         } else {
             $handler(...array_values($params));
         }
+    }
+
+    /**
+     * Un solo indirizzo per ogni pagina (importante per i motori di ricerca):
+     *  - dominio e protocollo di app_url (con/senza www, http → https);
+     *  - niente barra finale (/guide/ → /guide), radice di lingua con la barra (/it → /it/),
+     *    niente /index.php nell'indirizzo.
+     * I reindirizzamenti sono permanenti (301).
+     */
+    private function canonicalRedirect(bool $routeExists): void
+    {
+        $query = (string) ($_SERVER['QUERY_STRING'] ?? '');
+        $suffix = $query !== '' ? '?' . $query : '';
+        $appUrl = (string) $this->config('app_url', '');
+        if ($this->installed && $appUrl !== '' && $this->config('canonical_redirect', true)) {
+            $u = parse_url($appUrl) ?: [];
+            $wantHost = strtolower((string) ($u['host'] ?? ''));
+            $wantHttps = strtolower((string) ($u['scheme'] ?? '')) === 'https';
+            $host = strtolower(explode(':', (string) ($_SERVER['HTTP_HOST'] ?? ''))[0]);
+            $wwwVariant = $host !== '' && $wantHost !== '' && $host !== $wantHost
+                && ('www.' . $host === $wantHost || 'www.' . $wantHost === $host);
+            if ($wwwVariant || ($wantHttps && !$this->isHttps() && $host === $wantHost)) {
+                $port = isset($u['port']) ? ':' . $u['port'] : '';
+                $this->permanentRedirect(($wantHttps ? 'https' : 'http') . '://' . $wantHost . $port . ($_SERVER['REQUEST_URI'] ?? '/'));
+            }
+        }
+        if (!$routeExists || $this->defaultLangPrefix) {
+            return;
+        }
+        $expected = url($this->path, [], $this->urlLang ?? (string) $this->config('default_lang', 'en'));
+        $actual = $this->basePath . $this->rawPath;
+        if ($expected !== $actual) {
+            $this->permanentRedirect($expected . $suffix);
+        }
+    }
+
+    private function permanentRedirect(string $location): void
+    {
+        header('Location: ' . $location, true, 301);
+        exit;
     }
 
     /**
@@ -268,7 +316,9 @@ final class App
             return;
         }
         header('Vary: Accept-Language, Cookie');
-        redirect(url($this->path, $query, $target), 302);
+        // /en/... è solo un doppione dell'indirizzo senza prefisso: redirect permanente
+        $permanent = $this->defaultLangPrefix && !isset($_GET['lang']);
+        redirect(url($this->path, $query, $target), $permanent ? 301 : 302);
     }
 
     private function sendSecurityHeaders(): void

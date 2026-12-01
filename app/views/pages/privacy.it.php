@@ -1,6 +1,7 @@
 <?php
 $guestDays = (string) config('guest_retention_days', 15);
-$statsDays = (string) config('stats.retention_days', 730);
+$statsDays = (string) config('stats.retention_days', 1825);
+$rawDays = (string) config('stats.raw_days', 7);
 ?>
 <header class="page-head wrap">
     <h1>Informativa sulla privacy</h1>
@@ -27,8 +28,8 @@ $statsDays = (string) config('stats.retention_days', 730);
         <li>lingua del browser, lingua del sito consultata e paese. Il paese arriva dal fornitore di hosting o dalla CDN quando lo comunicano, altrimenti dal fuso orario o dalla lingua del browser. Non cerchiamo gli indirizzi IP in banche dati di geolocalizzazione.</li>
     </ul>
     <p>Dopo il caricamento della pagina il browser invia anche risoluzione dello schermo, larghezza della finestra, densità dei pixel, fuso orario, tema chiaro o scuro, presenza dello schermo touch, tipo di connessione e tempo di caricamento. Quando lasci la pagina invia per quanto tempo l'hai usata e fin dove l'hai fatta scorrere. Se il tuo browser invia il segnale «Do Not Track» o «Global Privacy Control» questi dati aggiuntivi non vengono inviati.</p>
-    <p>Le visite di motori di ricerca e altri programmi automatici (bot) sono contate a parte: registriamo solo il nome del bot, il tipo e la pagina richiesta.</p>
-    <p>Le statistiche servono solo a migliorare il sito, non vengono condivise con terze parti e sono cancellate dopo <?= e($statsDays) ?> giorni. La base giuridica è il nostro legittimo interesse a sapere come viene usato il sito.</p>
+    <p>Le visite di motori di ricerca e altri programmi automatici (bot) sono contate a parte: contiamo solo quante richieste fa ogni bot al giorno.</p>
+    <p>Le statistiche servono solo a migliorare il sito, non vengono condivise con terze parti. Il dettaglio delle visite resta <?= e($rawDays) ?> giorni; dopo restano solo i totali giornalieri (quante visite, da quali paesi, con quali browser…), senza codici dei visitatori, cancellati dopo <?= e($statsDays) ?> giorni. La base giuridica è il nostro legittimo interesse a sapere come viene usato il sito.</p>
 
     <h2>Cookie</h2>
     <p>Usiamo solo cookie tecnici, necessari al funzionamento del sito:</p>

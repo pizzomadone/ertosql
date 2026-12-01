@@ -347,3 +347,82 @@ function country_label(string $code): string
     return $flag . ' ' . $name;
 }
 
+
+// ---------------------------------------------------------------------------
+// SEO: dati strutturati (schema.org) e immagine di anteprima
+// ---------------------------------------------------------------------------
+
+/** Indirizzo assoluto di un file in public/assets (senza versione, per i social) */
+function absolute_asset(string $path): string
+{
+    return absolute_url('/assets/' . ltrim($path, '/'), '');
+}
+
+/** Immagine per le anteprime dei link (Facebook, WhatsApp, LinkedIn, X...) nella lingua corrente */
+function og_image(): string
+{
+    $lang = \App\I18n::lang();
+    $file = 'img/og/og-' . $lang . '.png';
+    if (!is_file(ERTOSQL_ROOT . '/public/assets/' . $file)) {
+        $file = 'img/og/og-en.png';
+    }
+    return absolute_asset($file);
+}
+
+/** Chi pubblica il sito, per i dati strutturati */
+function schema_publisher(): array
+{
+    return [
+        '@type' => 'Organization',
+        '@id' => absolute_url('/', '') . '#organization',
+        'name' => 'ERtoSQL',
+        'url' => absolute_url('/', ''),
+        'logo' => ['@type' => 'ImageObject', 'url' => absolute_asset('img/icon-512.png'), 'width' => 512, 'height' => 512],
+    ];
+}
+
+/** L'applicazione, descritta per i motori di ricerca */
+function schema_app(): array
+{
+    return [
+        '@type' => 'WebApplication',
+        '@id' => absolute_url('/editor', '') . '#app',
+        'name' => 'ERtoSQL',
+        'url' => absolute_url('/editor'),
+        'description' => t('home.meta_description'),
+        'applicationCategory' => 'EducationalApplication',
+        'applicationSubCategory' => 'Database design',
+        'operatingSystem' => 'Any (web browser)',
+        'browserRequirements' => 'Requires JavaScript',
+        'inLanguage' => array_keys(\App\I18n::available()),
+        'isAccessibleForFree' => true,
+        'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'USD'],
+        'featureList' => [
+            t('editor.notation_box'), t('editor.notation_chen'), t('editor.notation_crow'),
+            t('home.feature_relattrs'), t('home.feature_weak'), t('home.feature_dialects'), t('home.feature_share'), t('home.feature_export'),
+        ],
+        'image' => og_image(),
+        'publisher' => ['@id' => absolute_url('/', '') . '#organization'],
+    ];
+}
+
+/**
+ * Percorso di navigazione (BreadcrumbList).
+ * @param array<int,array{0:string,1:string}> $items [nome, percorso]
+ */
+function schema_breadcrumb(array $items): array
+{
+    $list = [];
+    foreach (array_values($items) as $i => [$name, $path]) {
+        $list[] = ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $name, 'item' => absolute_url($path)];
+    }
+    return ['@type' => 'BreadcrumbList', 'itemListElement' => $list];
+}
+
+/** Blocco JSON-LD da mettere nell'head */
+function json_ld(array $graph): string
+{
+    $json = json_encode(['@context' => 'https://schema.org', '@graph' => array_values($graph)],
+        JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
+    return '<script type="application/ld+json">' . $json . '</script>';
+}

@@ -6,6 +6,8 @@
 return [
     'meta' => [
         'locale' => 'es_ES',
+        'og_image_alt' => 'ERtoSQL: un diagrama entidad-relación convertido en modelo relacional y código SQL',
+        'og_subtitle' => 'Gratis y en el navegador. Notación de los libros, de Chen o con tablas, SQL para MySQL, PostgreSQL, SQLite y SQL Server.',
     ],
 
     'format' => [
@@ -330,6 +332,8 @@ return [
         'color_pink' => 'Rosa',
         'multiple' => '{count} elementos seleccionados',
         'multiple_hint' => 'Arrastra uno de ellos para moverlos todos juntos, o elimínalos.',
+        'meta_title' => 'Editor de diagramas entidad-relación online',
+        'meta_description' => 'Dibuja tu diagrama entidad-relación en el navegador: entidades, relaciones y cardinalidades. El modelo relacional y el código CREATE TABLE para MySQL, PostgreSQL, SQLite y SQL Server se actualizan mientras dibujas.',
     ],
 
     'nav' => [
@@ -355,8 +359,8 @@ return [
     ],
 
     'home' => [
-        'meta_title' => 'Del diagrama E/R al código SQL',
-        'meta_description' => 'Dibuja online el modelo entidad-relación con la notación de los libros de texto, con los rombos de Chen o con tablas y pata de gallo, y obtén al momento el modelo relacional y el código SQL. Gratis, incluso sin cuenta.',
+        'meta_title' => 'Diagrama entidad-relación online gratis: del modelo ER a SQL',
+        'meta_description' => 'Dibuja online el diagrama entidad-relación con la notación de los libros, con rombos de Chen o con tablas y pata de gallo, y obtén al instante el modelo relacional y el código SQL. Gratis y sin registro.',
         'title' => 'Dibuja el modelo E/R, obtén el código SQL.',
         'lead' => 'Entidades, relaciones y cardinalidades se convierten al instante en esquema relacional y sentencias CREATE TABLE para MySQL, PostgreSQL, SQLite y SQL Server.',
         'cta_start' => 'Empieza a dibujar',
@@ -414,14 +418,14 @@ return [
     ],
 
     'guide' => [
-        'meta_title' => 'Guía: del modelo E/R al modelo relacional',
-        'meta_description' => 'Cómo dibujar entidades, relaciones y cardinalidades con ERtoSQL y qué reglas usa la conversión al modelo relacional y a SQL.',
+        'meta_title' => 'Del modelo entidad-relación al relacional: reglas y ejemplos',
+        'meta_description' => 'Cómo pasar entidades, relaciones, cardinalidades, entidades débiles y atributos multivalor a tablas, claves primarias y claves foráneas, con ejemplos en tres notaciones.',
     ],
 
     'examples' => [
-        'meta_title' => 'Ejemplos de modelos E/R',
-        'meta_description' => 'Modelos E/R de ejemplo para abrir en el editor: museos y obras, una planta de hospital, un instituto con alumnos y cursos, un videoclub.',
-        'title' => 'Ejemplos',
+        'meta_title' => 'Ejemplos de diagramas entidad-relación con tablas y SQL',
+        'meta_description' => 'Ejemplos de diagramas entidad-relación para abrir y editar: museos, una planta de hospital, un instituto con alumnos y cursos, un videoclub. Cada uno con su modelo relacional y su SQL.',
+        'title' => 'Ejemplos de diagramas entidad-relación',
         'lead' => 'Abre un ejemplo en el editor, modifícalo y mira cómo cambian las tablas y el código SQL.',
         'open' => 'Abrir en el editor',
         'museums_title' => 'Museos y obras',
@@ -578,7 +582,7 @@ return [
         'entries_title' => 'Páginas de entrada',
         'exits_title' => 'Páginas de salida',
         'engagement_title' => 'Tiempo activo por página',
-        'engagement_hint' => 'Tiempo mediano con la página visible y en uso.',
+        'engagement_hint' => 'Tiempo medio con la página visible y en uso (cada visita cuenta como máximo 30 minutos).',
         'campaigns_title' => 'Campañas (UTM)',
         'no_campaigns' => 'Todavía no hay visitas con parámetros UTM. Añade ?utm_source=…&utm_campaign=… a los enlaces que compartes para verlas aquí.',
         'utm_source' => 'Fuente',
@@ -619,13 +623,16 @@ return [
         'totals_title' => 'Totales',
         'total_users' => 'Usuarios registrados',
         'new_users' => 'Usuarios nuevos en el periodo',
-        'active_users' => 'Usuarios registrados que visitaron el sitio',
+        'active_users' => 'Usuarios registrados por día (media)',
         'total_projects' => 'Proyectos guardados con cuenta',
         'guest_projects' => 'Proyectos de invitados aún activos',
         'projects_period' => 'Proyectos creados en el periodo',
         'shared_views' => 'Enlaces compartidos abiertos',
         'pages_per_visitor' => 'Páginas por visitante',
-        'privacy_note' => 'Los visitantes se cuentan por día: la huella anónima cambia cada día, así que quien vuelve al día siguiente cuenta de nuevo. El país llega del servidor o de la CDN cuando está disponible; si no, de la zona horaria o del idioma del navegador.',
+        'privacy_note' => 'Los visitantes se cuentan por día: la huella anónima cambia cada día, así que quien vuelve al día siguiente cuenta de nuevo. El detalle de las visitas se guarda unos pocos días y luego se resume en totales diarios, para que la base de datos siga siendo pequeña.',
+        'other' => 'Otros',
+        'raw_rows' => 'Visitas detalladas guardadas (últimos {days} días)',
+        'summary_rows' => 'Filas de resúmenes diarios',
         'no_data' => 'Sin datos en el periodo.',
         'route_home' => 'Inicio',
         'route_editor_new' => 'Editor (proyecto nuevo)',

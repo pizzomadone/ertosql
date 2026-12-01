@@ -9,6 +9,8 @@
 return [
     'meta' => [
         'locale' => 'de_DE',
+        'og_image_alt' => 'ERtoSQL: ein ER-Diagramm, umgewandelt in ein relationales Modell und SQL-Code',
+        'og_subtitle' => 'Kostenlos im Browser. Kästchen-, Chen- oder Krähenfuß-Notation, SQL für MySQL, PostgreSQL, SQLite und SQL Server.',
     ],
 
     'format' => [
@@ -333,6 +335,8 @@ return [
         'color_pink' => 'Rosa',
         'multiple' => '{count} Elemente ausgewählt',
         'multiple_hint' => 'Ziehe eines davon, um alle zusammen zu verschieben, oder lösche sie.',
+        'meta_title' => 'Online-Editor für ER-Diagramme',
+        'meta_description' => 'Zeichne dein ER-Diagramm im Browser: Entitäten, Beziehungen und Kardinalitäten. Relationales Modell und CREATE-TABLE-Code für MySQL, PostgreSQL, SQLite und SQL Server aktualisieren sich beim Zeichnen.',
     ],
 
     'nav' => [
@@ -358,8 +362,8 @@ return [
     ],
 
     'home' => [
-        'meta_title' => 'Vom ER-Diagramm zum SQL-Code',
-        'meta_description' => 'Zeichne online Entity-Relationship-Diagramme in Kästchen-Notation, Chen-Notation oder Krähenfuß-Notation und erhalte sofort das relationale Schema und den SQL-Code. Kostenlos, auch ohne Konto.',
+        'meta_title' => 'ER-Diagramm online erstellen: kostenlos vom ER-Modell zu SQL',
+        'meta_description' => 'Erstelle ER-Diagramme online in Kästchen-, Chen- oder Krähenfuß-Notation und erhalte sofort das relationale Modell und den SQL-Code. Kostenlos, ohne Anmeldung.',
         'title' => 'ER-Modell zeichnen, SQL-Code erhalten.',
         'lead' => 'Entitäten, Beziehungen und Kardinalitäten werden sofort zu einem relationalen Schema und zu CREATE-TABLE-Anweisungen für MySQL, PostgreSQL, SQLite und SQL Server.',
         'cta_start' => 'Jetzt zeichnen',
@@ -417,14 +421,14 @@ return [
     ],
 
     'guide' => [
-        'meta_title' => 'Anleitung: vom ER-Modell zum relationalen Modell',
-        'meta_description' => 'Wie du in ERtoSQL Entitäten, Beziehungen und Kardinalitäten zeichnest und nach welchen Regeln daraus das relationale Modell und SQL entstehen.',
+        'meta_title' => 'Vom ER-Modell zum Relationenmodell: Regeln und Beispiele',
+        'meta_description' => 'Wie Entitäten, Beziehungen, Kardinalitäten, schwache Entitäten und mehrwertige Attribute zu Tabellen, Primär- und Fremdschlüsseln werden, mit Beispielen in drei Notationen.',
     ],
 
     'examples' => [
-        'meta_title' => 'Beispiele für ER-Modelle',
-        'meta_description' => 'ER-Modelle zum Öffnen im Editor: Museen und Kunstwerke, eine Krankenhausstation, eine Schule mit Schülern und Kursen, ein Filmverleih.',
-        'title' => 'Beispiele',
+        'meta_title' => 'Beispiele für ER-Diagramme mit Tabellen und SQL',
+        'meta_description' => 'ER-Diagramme zum Öffnen und Bearbeiten: Museen, eine Krankenhausstation, eine Schule mit Schülern und Kursen, ein Filmverleih. Jeweils mit relationalem Modell und SQL.',
+        'title' => 'Beispiele für ER-Diagramme',
         'lead' => 'Öffne ein Beispiel im Editor, ändere es und sieh zu, wie sich Tabellen und SQL-Code anpassen.',
         'open' => 'Im Editor öffnen',
         'museums_title' => 'Museen und Kunstwerke',
@@ -581,7 +585,7 @@ return [
         'entries_title' => 'Einstiegsseiten',
         'exits_title' => 'Ausstiegsseiten',
         'engagement_title' => 'Aktive Zeit nach Seite',
-        'engagement_hint' => 'Mittlere Zeit, in der die Seite sichtbar war und genutzt wurde.',
+        'engagement_hint' => 'Durchschnittliche Zeit, in der die Seite sichtbar war und genutzt wurde (jeder Besuch zählt höchstens 30 Minuten).',
         'campaigns_title' => 'Kampagnen (UTM)',
         'no_campaigns' => 'Noch keine Besuche mit UTM-Parametern. Hänge ?utm_source=…&utm_campaign=… an die Links, die du teilst, dann erscheinen sie hier.',
         'utm_source' => 'Quelle',
@@ -622,13 +626,16 @@ return [
         'totals_title' => 'Summen',
         'total_users' => 'Registrierte Benutzer',
         'new_users' => 'Neue Benutzer im Zeitraum',
-        'active_users' => 'Angemeldete Benutzer mit Besuchen',
+        'active_users' => 'Angemeldete Benutzer pro Tag (Durchschnitt)',
         'total_projects' => 'Mit Konto gespeicherte Projekte',
         'guest_projects' => 'Noch aktive Gastprojekte',
         'projects_period' => 'Im Zeitraum erstellte Projekte',
         'shared_views' => 'Geöffnete geteilte Links',
         'pages_per_visitor' => 'Seiten pro Besucher',
-        'privacy_note' => 'Besucher werden pro Tag gezählt: Der anonyme Fingerabdruck ändert sich täglich, wer am nächsten Tag wiederkommt, zählt also erneut. Das Land kommt vom Server oder CDN, wenn verfügbar, sonst aus der Zeitzone oder Sprache des Browsers.',
+        'privacy_note' => 'Besucher werden pro Tag gezählt: Der anonyme Fingerabdruck ändert sich täglich, wer am nächsten Tag wiederkommt, zählt also erneut. Einzelbesuche bleiben nur wenige Tage gespeichert und werden dann zu Tagessummen zusammengefasst, damit die Datenbank klein bleibt.',
+        'other' => 'Sonstige',
+        'raw_rows' => 'Gespeicherte Einzelbesuche (letzte {days} Tage)',
+        'summary_rows' => 'Zeilen der Tageszusammenfassungen',
         'no_data' => 'Keine Daten im Zeitraum.',
         'route_home' => 'Startseite',
         'route_editor_new' => 'Editor (neues Projekt)',

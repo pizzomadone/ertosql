@@ -7,7 +7,7 @@ $names = [
 $days = (string) config('guest_retention_days', 15);
 ?>
 <header class="page-head wrap">
-    <h1>Guia do ERtoSQL</h1>
+    <h1>Do modelo ER ao modelo relacional e ao SQL</h1>
     <p>Como desenhar um modelo ER no editor e quais regras a conversão usa para chegar ao modelo relacional e ao código SQL.</p>
 </header>
 

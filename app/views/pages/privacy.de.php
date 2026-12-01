@@ -1,6 +1,7 @@
 <?php
 $guestDays = (string) config('guest_retention_days', 15);
-$statsDays = (string) config('stats.retention_days', 730);
+$statsDays = (string) config('stats.retention_days', 1825);
+$rawDays = (string) config('stats.raw_days', 7);
 ?>
 <header class="page-head wrap">
     <h1>Datenschutzerklärung</h1>
@@ -27,8 +28,8 @@ $statsDays = (string) config('stats.retention_days', 730);
         <li>Browsersprache, aufgerufene Sprache der Website und Land. Das Land liefert der Hosting-Anbieter oder das CDN, wenn verfügbar; sonst wird es aus Zeitzone oder Sprache des Browsers abgeleitet. Wir schlagen IP-Adressen nicht in Geolokalisierungsdatenbanken nach.</li>
     </ul>
     <p>Nach dem Laden der Seite sendet der Browser zusätzlich Bildschirmauflösung, Fensterbreite, Pixeldichte, Zeitzone, helles oder dunkles Design, ob ein Touchscreen vorhanden ist, den Verbindungstyp und die Ladezeit. Beim Verlassen der Seite sendet er, wie lange sie genutzt wurde und wie weit du gescrollt hast. Sendet dein Browser das Signal „Do Not Track“ oder „Global Privacy Control“, werden diese zusätzlichen Angaben nicht übertragen.</p>
-    <p>Zugriffe von Suchmaschinen und anderen automatischen Programmen (Bots) werden getrennt gezählt: Wir speichern nur Name und Art des Bots und die angefragte Seite.</p>
-    <p>Die Statistiken dienen ausschließlich der Verbesserung der Website, werden nicht an Dritte weitergegeben und nach <?= e($statsDays) ?> Tagen gelöscht. Rechtsgrundlage ist unser berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO), zu wissen, wie die Website genutzt wird.</p>
+    <p>Zugriffe von Suchmaschinen und anderen automatischen Programmen (Bots) werden getrennt gezählt: Wir zählen nur, wie viele Anfragen jeder Bot pro Tag stellt.</p>
+    <p>Die Statistiken dienen ausschließlich der Verbesserung der Website, werden nicht an Dritte weitergegeben. Einzelbesuche bleiben <?= e($rawDays) ?> Tage gespeichert; danach bleiben nur Tagessummen (wie viele Besuche, aus welchen Ländern, mit welchen Browsern …) ohne Besuchercodes, die nach <?= e($statsDays) ?> Tagen gelöscht werden. Rechtsgrundlage ist unser berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO), zu wissen, wie die Website genutzt wird.</p>
 
     <h2>Cookies</h2>
     <p>Wir verwenden nur technisch notwendige Cookies:</p>

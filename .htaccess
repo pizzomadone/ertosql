@@ -7,7 +7,7 @@ Options -Indexes
 
     # Nessun accesso a file nascosti, codice, configurazione e dati
     RewriteRule (^|/)\.(?!well-known/) - [F,L]
-    RewriteRule ^(app|config|lang|storage|cli|tests|README\.md)(/|$) - [F,L]
+    RewriteRule ^(app|config|lang|storage|cli|tests|tools|README\.md)(/|$) - [F,L]
 
     RewriteCond %{REQUEST_URI} !(^|/)public/
     RewriteRule ^(.*)$ public/$1 [L]

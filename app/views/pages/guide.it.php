@@ -6,7 +6,7 @@ $names = [
 ];
 ?>
 <header class="page-head wrap">
-    <h1>Guida a ERtoSQL</h1>
+    <h1>Dal modello E/R al modello relazionale e al codice SQL</h1>
     <p>Come si disegna un modello E/R con l'editor e quali regole usa la conversione in modello logico e codice SQL.</p>
 </header>
 

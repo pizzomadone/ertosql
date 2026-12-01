@@ -15,7 +15,7 @@ final class AuthController
         if (Auth::check()) {
             redirect('/projects');
         }
-        page('auth/login', ['title' => t('auth.login_title'), 'noindex' => false]);
+        page('auth/login', ['title' => t('auth.login_title'), 'noindex' => true]);
     }
 
     public function login(): void
@@ -51,7 +51,7 @@ final class AuthController
         if (Auth::check()) {
             redirect('/projects');
         }
-        page('auth/register', ['title' => t('auth.register_title'), 'open' => (bool) config('registration_open', true)]);
+        page('auth/register', ['title' => t('auth.register_title'), 'open' => (bool) config('registration_open', true), 'noindex' => true]);
     }
 
     public function register(): void
@@ -127,7 +127,7 @@ final class AuthController
 
     public function showForgot(): void
     {
-        page('auth/forgot', ['title' => t('auth.forgot_title')]);
+        page('auth/forgot', ['title' => t('auth.forgot_title'), 'noindex' => true]);
     }
 
     public function forgot(): void

@@ -6,6 +6,8 @@
 return [
     'meta' => [
         'locale' => 'fr_FR',
+        'og_image_alt' => 'ERtoSQL : un diagramme entité-association transformé en modèle relationnel et en code SQL',
+        'og_subtitle' => 'Gratuit, dans le navigateur. Notation des manuels, de Chen ou en tables, SQL pour MySQL, PostgreSQL, SQLite et SQL Server.',
     ],
 
     'format' => [
@@ -330,6 +332,8 @@ return [
         'color_pink' => 'Rose',
         'multiple' => '{count} éléments sélectionnés',
         'multiple_hint' => 'Faites glisser l’un d’eux pour les déplacer ensemble, ou supprimez-les.',
+        'meta_title' => 'Éditeur de MCD et de diagrammes entité-association en ligne',
+        'meta_description' => 'Dessinez votre diagramme entité-association dans le navigateur : entités, associations et cardinalités. Le modèle relationnel et le code CREATE TABLE pour MySQL, PostgreSQL, SQLite et SQL Server se mettent à jour pendant que vous dessinez.',
     ],
 
     'nav' => [
@@ -355,8 +359,8 @@ return [
     ],
 
     'home' => [
-        'meta_title' => 'Du diagramme E/A au code SQL',
-        'meta_description' => 'Dessinez en ligne le modèle entité-association en notation des manuels, avec les losanges de Chen ou en tables avec patte de corbeau, et obtenez tout de suite le modèle relationnel et le code SQL. Gratuit, même sans compte.',
+        'meta_title' => 'MCD en ligne gratuit : du modèle entité-association au SQL',
+        'meta_description' => 'Dessinez en ligne votre modèle entité-association (MCD) en notation des manuels, de Chen ou en tables avec patte de corbeau, et obtenez tout de suite le modèle relationnel et le code SQL. Gratuit, sans inscription.',
         'title' => 'Dessinez le modèle E/A, obtenez le code SQL.',
         'lead' => 'Entités, associations et cardinalités deviennent aussitôt un schéma relationnel et des instructions CREATE TABLE pour MySQL, PostgreSQL, SQLite et SQL Server.',
         'cta_start' => 'Commencer à dessiner',
@@ -414,14 +418,14 @@ return [
     ],
 
     'guide' => [
-        'meta_title' => 'Guide : du modèle E/A au modèle relationnel',
-        'meta_description' => 'Comment dessiner entités, associations et cardinalités avec ERtoSQL, et quelles règles la conversion utilise pour obtenir le modèle relationnel et le SQL.',
+        'meta_title' => 'Passer du MCD au modèle relationnel : règles et exemples',
+        'meta_description' => 'Comment traduire entités, associations, cardinalités, entités faibles et attributs multivalués en tables, clés primaires et clés étrangères, avec des exemples dans trois notations.',
     ],
 
     'examples' => [
-        'meta_title' => 'Exemples de modèles E/A',
-        'meta_description' => 'Des modèles E/A à ouvrir dans l’éditeur : musées et œuvres, service hospitalier, école avec élèves et cours, location de films.',
-        'title' => 'Exemples',
+        'meta_title' => 'Exemples de MCD avec tables et code SQL',
+        'meta_description' => 'Des exemples de modèles entité-association à ouvrir et modifier : musées, service hospitalier, école avec élèves et cours, location de films. Chacun avec son modèle relationnel et son SQL.',
+        'title' => 'Exemples de MCD et de diagrammes entité-association',
         'lead' => 'Ouvrez un exemple dans l’éditeur, modifiez-le et regardez évoluer les tables et le code SQL.',
         'open' => 'Ouvrir dans l’éditeur',
         'museums_title' => 'Musées et œuvres',
@@ -578,7 +582,7 @@ return [
         'entries_title' => 'Pages d’entrée',
         'exits_title' => 'Pages de sortie',
         'engagement_title' => 'Temps actif par page',
-        'engagement_hint' => 'Temps médian avec la page visible et utilisée.',
+        'engagement_hint' => 'Temps moyen avec la page visible et utilisée (chaque visite compte au maximum 30 minutes).',
         'campaigns_title' => 'Campagnes (UTM)',
         'no_campaigns' => 'Aucune visite avec des paramètres UTM pour l’instant. Ajoutez ?utm_source=…&utm_campaign=… aux liens que vous partagez pour les voir ici.',
         'utm_source' => 'Source',
@@ -619,13 +623,16 @@ return [
         'totals_title' => 'Totaux',
         'total_users' => 'Utilisateurs inscrits',
         'new_users' => 'Nouveaux utilisateurs sur la période',
-        'active_users' => 'Utilisateurs connectés venus sur le site',
+        'active_users' => 'Utilisateurs connectés par jour (moyenne)',
         'total_projects' => 'Projets enregistrés avec un compte',
         'guest_projects' => 'Projets invités encore actifs',
         'projects_period' => 'Projets créés sur la période',
         'shared_views' => 'Liens partagés ouverts',
         'pages_per_visitor' => 'Pages par visiteur',
-        'privacy_note' => 'Les visiteurs sont comptés par jour : l’empreinte anonyme change chaque jour, donc une personne qui revient le lendemain compte à nouveau. Le pays vient du serveur ou du CDN quand il est disponible, sinon du fuseau horaire ou de la langue du navigateur.',
+        'privacy_note' => 'Les visiteurs sont comptés par jour : l’empreinte anonyme change chaque jour, donc une personne qui revient le lendemain compte à nouveau. Le détail des visites est gardé quelques jours, puis résumé en totaux quotidiens pour que la base de données reste petite.',
+        'other' => 'Autres',
+        'raw_rows' => 'Visites détaillées conservées ({days} derniers jours)',
+        'summary_rows' => 'Lignes des résumés quotidiens',
         'no_data' => 'Aucune donnée sur la période.',
         'route_home' => 'Accueil',
         'route_editor_new' => 'Éditeur (nouveau projet)',

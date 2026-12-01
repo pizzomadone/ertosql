@@ -4,10 +4,11 @@ declare(strict_types=1);
 namespace App;
 
 /**
- * Pulizia periodica: progetti ospite scaduti, token vecchi, statistiche oltre
- * il periodo di conservazione. Parte da sola al massimo una volta l'ora
- * durante una normale richiesta; in alternativa si può pianificare
- * cli/cleanup.php con un cron job di cPanel.
+ * Pulizia periodica: progetti ospite scaduti, token vecchi, riassunto
+ * giornaliero delle statistiche e cancellazione del dettaglio delle visite.
+ * Parte da sola al massimo una volta l'ora, dopo aver risposto a una normale
+ * richiesta; in alternativa si può pianificare cli/cleanup.php con un cron
+ * job di cPanel.
  */
 final class Maintenance
 {
@@ -19,10 +20,26 @@ final class Maintenance
                 return;
             }
             Settings::set($db, 'last_cleanup', (string) time());
-            self::run($db);
         } catch (\Throwable $e) {
             Log::error('Maintenance: ' . $e->getMessage());
+            return;
         }
+        // Il lavoro parte dopo aver inviato la pagina al visitatore, così non la rallenta
+        register_shutdown_function(function () use ($db) {
+            try {
+                if (PHP_SAPI !== 'cli') {
+                    if (function_exists('fastcgi_finish_request')) {
+                        fastcgi_finish_request();
+                    } elseif (function_exists('litespeed_finish_request')) {
+                        litespeed_finish_request();
+                    }
+                }
+                ignore_user_abort(true);
+                self::run($db);
+            } catch (\Throwable $e) {
+                Log::error('Maintenance: ' . $e->getMessage());
+            }
+        });
     }
 
     /** @return array<string,int> righe eliminate per tipo */
@@ -35,12 +52,10 @@ final class Maintenance
         $out['password_resets'] = $db->run('DELETE FROM password_resets WHERE expires_at < ?', [$now])->rowCount();
         $out['rate_limits'] = $db->run('DELETE FROM rate_limits WHERE window_start < ?', [time() - 86400])->rowCount();
 
-        $days = (int) App::get()->config('stats.retention_days', 730);
-        if ($days > 0) {
-            $limit = date('Y-m-d', strtotime('-' . $days . ' days'));
-            $out['visits'] = $db->run('DELETE FROM visits WHERE visit_date < ?', [$limit])->rowCount();
-            $out['events'] = $db->run('DELETE FROM stat_events WHERE event_date < ?', [$limit])->rowCount();
-            $out['bots'] = $db->run('DELETE FROM bot_hits WHERE visit_date < ?', [$limit])->rowCount();
+        // Statistiche: riassume i giorni conclusi e cancella il dettaglio vecchio
+        $out['stats_days_rolled'] = StatsRollup::catchUp(20.0);
+        foreach (StatsRollup::purge() as $what => $n) {
+            $out['stats_deleted_' . $what] = $n;
         }
         return $out;
     }

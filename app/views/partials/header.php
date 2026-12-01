@@ -27,7 +27,7 @@ $currentLang = \App\I18n::lang();
                     <summary aria-label="<?= e(t('nav.language')) ?>"><?= e(strtoupper($currentLang)) ?></summary>
                     <ul class="lang-menu-panel">
                         <?php foreach ($alternates as $code => $alt): ?>
-                            <li><a href="<?= e(url(app()->path, ['lang' => $code], $code)) ?>" hreflang="<?= e($code) ?>" lang="<?= e($code) ?>"<?= $code === $currentLang ? ' aria-current="true"' : '' ?>><?= e($alt['label']) ?></a></li>
+                            <li><a href="<?= e(url(app()->path, ['lang' => $code], $code)) ?>" hreflang="<?= e($code) ?>" lang="<?= e($code) ?>" rel="nofollow"<?= $code === $currentLang ? ' aria-current="true"' : '' ?>><?= e($alt['label']) ?></a></li>
                         <?php endforeach; ?>
                     </ul>
                 </details>

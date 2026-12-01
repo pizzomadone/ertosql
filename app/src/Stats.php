@@ -82,19 +82,21 @@ final class Stats
             $route = App::get()->route;
             $pattern = (string) ($route['pattern'] ?? $path);
 
-            // Bot e crawler vengono contati a parte
+            // Bot e crawler: solo un contatore al giorno per bot, nessuna riga per richiesta
             $bot = UserAgent::bot($ua);
             if ($bot !== null) {
-                db()->insert('bot_hits', [
-                    'created_at' => now(),
-                    'visit_date' => date('Y-m-d'),
-                    'bot' => substr($bot['name'], 0, 40),
-                    'category' => $bot['category'],
-                    'path' => substr($pattern, 0, 191),
-                ]);
+                StatsRollup::increment('bot', $bot['name']);
+                StatsRollup::increment('botcat', $bot['category']);
                 return;
             }
             if (config('stats.exclude_admins', true) && is_admin()) {
+                return;
+            }
+            // Un singolo visitore che apre migliaia di pagine (script, ricarica continua)
+            // non deve riempire il database: oltre la soglia giornaliera non si registra più
+            $visitor = self::visitorHash();
+            $cap = (int) config('stats.max_views_per_visitor', 300);
+            if ($cap > 0 && (int) db()->value('SELECT COUNT(*) FROM visits WHERE visit_date = ? AND visitor = ?', [date('Y-m-d'), $visitor]) >= $cap) {
                 return;
             }
 
@@ -108,7 +110,7 @@ final class Stats
                 'visit_hour' => (int) date('G'),
                 'route' => substr($routeName !== '' ? $routeName : 'other', 0, 40),
                 'path' => substr($pattern, 0, 191),
-                'visitor' => self::visitorHash(),
+                'visitor' => $visitor,
                 'referrer' => $ref['host'],
                 'device' => $info['device'],
                 'browser' => $info['browser'],
@@ -270,13 +272,7 @@ final class Stats
             if (!in_array($name, self::EVENTS, true) || self::shouldSkip()) {
                 return;
             }
-            db()->insert('stat_events', [
-                'created_at' => now(),
-                'event_date' => date('Y-m-d'),
-                'name' => $name,
-                'visitor' => self::visitorHash(),
-                'meta' => $meta !== null ? substr(preg_replace('/[^\w.:-]/', '', $meta), 0, 100) : null,
-            ]);
+            StatsRollup::increment('event', $name);
         } catch (\Throwable $e) {
             Log::error('Stats::recordEvent ' . $e->getMessage());
         }
@@ -302,254 +298,8 @@ final class Stats
     }
 
     // ------------------------------------------------------------------
-    // Interrogazioni per il pannello di amministrazione
+    // Dati in tempo reale per il pannello (il resto è in StatsReport)
     // ------------------------------------------------------------------
-
-    /** @return array<string,int|float> */
-    public static function summary(string $from, string $to): array
-    {
-        $db = db();
-        $views = (int) $db->value('SELECT COUNT(*) FROM visits WHERE visit_date BETWEEN ? AND ?', [$from, $to]);
-        $uniques = (int) $db->value(
-            'SELECT COUNT(*) FROM (SELECT DISTINCT visit_date, visitor FROM visits WHERE visit_date BETWEEN ? AND ?) t',
-            [$from, $to]
-        );
-        $editorVisitors = (int) $db->value(
-            "SELECT COUNT(*) FROM (SELECT DISTINCT visit_date, visitor FROM visits WHERE route IN ('editor_new','editor_edit') AND visit_date BETWEEN ? AND ?) t",
-            [$from, $to]
-        );
-        $fromDt = $from . ' 00:00:00';
-        $toDt = $to . ' 23:59:59';
-        $newUsers = (int) $db->value('SELECT COUNT(*) FROM users WHERE created_at BETWEEN ? AND ?', [$fromDt, $toDt]);
-        $projectsUser = (int) $db->value('SELECT COUNT(*) FROM projects WHERE user_id IS NOT NULL AND created_at BETWEEN ? AND ?', [$fromDt, $toDt]);
-        $projectsGuest = (int) $db->value('SELECT COUNT(*) FROM projects WHERE user_id IS NULL AND created_at BETWEEN ? AND ?', [$fromDt, $toDt]);
-        $sqlExports = (int) $db->value(
-            "SELECT COUNT(*) FROM stat_events WHERE name IN ('sql_copy','sql_download') AND event_date BETWEEN ? AND ?",
-            [$from, $to]
-        );
-        return [
-            'views' => $views,
-            'uniques' => $uniques,
-            'pages_per_visitor' => $uniques > 0 ? round($views / $uniques, 1) : 0,
-            'editor_visitors' => $editorVisitors,
-            'new_users' => $newUsers,
-            'projects_user' => $projectsUser,
-            'projects_guest' => $projectsGuest,
-            'sql_exports' => $sqlExports,
-        ];
-    }
-
-    /** @return array<int,array{date:string,views:int,uniques:int}> */
-    public static function daily(string $from, string $to): array
-    {
-        $rows = db()->all(
-            'SELECT visit_date AS d, COUNT(*) AS views, COUNT(DISTINCT visitor) AS uniques
-             FROM visits WHERE visit_date BETWEEN ? AND ? GROUP BY visit_date ORDER BY visit_date',
-            [$from, $to]
-        );
-        $byDate = [];
-        foreach ($rows as $r) {
-            $byDate[(string) $r['d']] = $r;
-        }
-        $out = [];
-        for ($ts = strtotime($from); $ts <= strtotime($to); $ts = strtotime('+1 day', $ts)) {
-            $d = date('Y-m-d', $ts);
-            $out[] = [
-                'date' => $d,
-                'views' => (int) ($byDate[$d]['views'] ?? 0),
-                'uniques' => (int) ($byDate[$d]['uniques'] ?? 0),
-            ];
-        }
-        return $out;
-    }
-
-    /** @return array<int,array{label:string,value:int}> */
-    public static function breakdown(string $column, string $from, string $to, int $limit = 10): array
-    {
-        $allowed = ['route', 'path', 'referrer', 'device', 'browser', 'os', 'lang', 'visit_hour', 'country', 'page_lang',
-            'in_app', 'screen', 'connection', 'dpr', 'utm_source', 'utm_medium', 'utm_campaign', 'ref_page', 'timezone'];
-        if (!in_array($column, $allowed, true)) {
-            return [];
-        }
-        $count = $column === 'route' || $column === 'path' ? 'COUNT(*)' : 'COUNT(DISTINCT visit_date || visitor)';
-        if (db()->driver() === 'mysql' && $count !== 'COUNT(*)') {
-            $count = 'COUNT(DISTINCT visit_date, visitor)';
-        }
-        $where = in_array($column, ['route', 'path', 'device', 'browser', 'os', 'lang', 'visit_hour'], true) ? '' : " AND {$column} IS NOT NULL AND {$column} <> ''";
-        $rows = db()->all(
-            "SELECT {$column} AS label, {$count} AS value FROM visits
-             WHERE visit_date BETWEEN ? AND ?{$where}
-             GROUP BY {$column} ORDER BY value DESC LIMIT " . (int) $limit,
-            [$from, $to]
-        );
-        return array_map(function ($r) {
-            return ['label' => (string) $r['label'], 'value' => (int) $r['value']];
-        }, $rows);
-    }
-
-    /** @return array<int,array{label:string,value:int}> */
-    public static function hourly(string $from, string $to): array
-    {
-        $rows = db()->all(
-            'SELECT visit_hour AS h, COUNT(*) AS value FROM visits WHERE visit_date BETWEEN ? AND ? GROUP BY visit_hour',
-            [$from, $to]
-        );
-        $by = [];
-        foreach ($rows as $r) {
-            $by[(int) $r['h']] = (int) $r['value'];
-        }
-        $out = [];
-        for ($h = 0; $h < 24; $h++) {
-            $out[] = ['label' => sprintf('%02d', $h), 'value' => $by[$h] ?? 0];
-        }
-        return $out;
-    }
-
-    /** @return array<int,array{label:string,value:int}> */
-    public static function events(string $from, string $to): array
-    {
-        $rows = db()->all(
-            'SELECT name AS label, COUNT(*) AS value FROM stat_events WHERE event_date BETWEEN ? AND ? GROUP BY name ORDER BY value DESC',
-            [$from, $to]
-        );
-        return array_map(function ($r) {
-            return ['label' => (string) $r['label'], 'value' => (int) $r['value']];
-        }, $rows);
-    }
-
-    private static function uniqueExpr(): string
-    {
-        return db()->driver() === 'mysql' ? 'COUNT(DISTINCT visit_date, visitor)' : 'COUNT(DISTINCT visit_date || visitor)';
-    }
-
-    /**
-     * Raggruppa per due colonne e unisce le etichette in PHP (es. "Chrome 131").
-     * @return array<int,array{label:string,value:int}>
-     */
-    public static function breakdown2(string $a, string $b, string $from, string $to, int $limit = 10): array
-    {
-        $allowed = ['browser' => 'browser_ver', 'os' => 'os_ver', 'device_brand' => 'device_model'];
-        if (!isset($allowed[$a]) || $allowed[$a] !== $b) {
-            return [];
-        }
-        $u = self::uniqueExpr();
-        $where = $a === 'device_brand' ? ' AND (device_brand IS NOT NULL OR device_model IS NOT NULL)' : '';
-        $rows = db()->all(
-            "SELECT {$a} AS a, {$b} AS b, {$u} AS value FROM visits WHERE visit_date BETWEEN ? AND ?{$where}
-             GROUP BY {$a}, {$b} ORDER BY value DESC LIMIT " . (int) $limit,
-            [$from, $to]
-        );
-        return array_map(function ($r) {
-            $label = trim((string) $r['a'] . ' ' . (string) $r['b']);
-            return ['label' => $label !== '' ? $label : '—', 'value' => (int) $r['value']];
-        }, $rows);
-    }
-
-    /** Pagine di ingresso (prima pagina del visitatore nel giorno) o di uscita (ultima) */
-    public static function entryExit(string $from, string $to, bool $entry, int $limit = 8): array
-    {
-        $fn = $entry ? 'MIN' : 'MAX';
-        $rows = db()->all(
-            "SELECT v.route AS label, COUNT(*) AS value FROM visits v
-             JOIN (SELECT {$fn}(id) AS id FROM visits WHERE visit_date BETWEEN ? AND ? GROUP BY visit_date, visitor) f ON f.id = v.id
-             GROUP BY v.route ORDER BY value DESC LIMIT " . (int) $limit,
-            [$from, $to]
-        );
-        return array_map(function ($r) {
-            return ['label' => (string) $r['label'], 'value' => (int) $r['value']];
-        }, $rows);
-    }
-
-    /** Larghezza della finestra raggruppata in fasce */
-    public static function viewports(string $from, string $to): array
-    {
-        $rows = db()->all('SELECT viewport_w AS w FROM visits WHERE visit_date BETWEEN ? AND ? AND viewport_w IS NOT NULL', [$from, $to]);
-        $bands = ['< 576' => 0, '576–991' => 0, '992–1439' => 0, '1440–1919' => 0, '≥ 1920' => 0];
-        foreach ($rows as $r) {
-            $w = (int) $r['w'];
-            $k = $w < 576 ? '< 576' : ($w < 992 ? '576–991' : ($w < 1440 ? '992–1439' : ($w < 1920 ? '1440–1919' : '≥ 1920')));
-            $bands[$k]++;
-        }
-        $out = [];
-        foreach ($bands as $label => $value) {
-            if ($value > 0) {
-                $out[] = ['label' => $label . ' px', 'value' => $value];
-            }
-        }
-        return $out;
-    }
-
-    /** Indicatori di qualità: caricamento, tempo attivo, scorrimento, rimbalzo, tema scuro, touch */
-    public static function quality(string $from, string $to): array
-    {
-        $db = db();
-        $median = function (array $values): ?float {
-            if (!$values) {
-                return null;
-            }
-            sort($values);
-            $n = count($values);
-            return $n % 2 ? (float) $values[intdiv($n, 2)] : ($values[$n / 2 - 1] + $values[$n / 2]) / 2;
-        };
-        $pct = function (array $values, float $p): ?float {
-            if (!$values) {
-                return null;
-            }
-            sort($values);
-            return (float) $values[(int) floor((count($values) - 1) * $p)];
-        };
-        $load = array_map('intval', array_column($db->all('SELECT load_ms FROM visits WHERE visit_date BETWEEN ? AND ? AND load_ms IS NOT NULL ORDER BY id DESC LIMIT 20000', [$from, $to]), 'load_ms'));
-        $eng = array_map('intval', array_column($db->all('SELECT engaged_s FROM visits WHERE visit_date BETWEEN ? AND ? AND engaged_s IS NOT NULL ORDER BY id DESC LIMIT 20000', [$from, $to]), 'engaged_s'));
-        $scroll = $db->value('SELECT AVG(scroll_pct) FROM visits WHERE visit_date BETWEEN ? AND ? AND scroll_pct IS NOT NULL', [$from, $to]);
-        $flags = $db->one('SELECT AVG(dark) AS dark, AVG(touch) AS touch, COUNT(screen) AS measured FROM visits WHERE visit_date BETWEEN ? AND ? AND screen IS NOT NULL', [$from, $to]);
-        $sessions = (int) $db->value('SELECT COUNT(*) FROM (SELECT 1 FROM visits WHERE visit_date BETWEEN ? AND ? GROUP BY visit_date, visitor) t', [$from, $to]);
-        $single = (int) $db->value('SELECT COUNT(*) FROM (SELECT 1 FROM visits WHERE visit_date BETWEEN ? AND ? GROUP BY visit_date, visitor HAVING COUNT(*) = 1) t', [$from, $to]);
-        $registered = (int) $db->value('SELECT COUNT(DISTINCT user_id) FROM visits WHERE visit_date BETWEEN ? AND ? AND user_id IS NOT NULL', [$from, $to]);
-        return [
-            'load_median' => $median($load),
-            'load_p75' => $pct($load, 0.75),
-            'engaged_median' => $median($eng),
-            'scroll_avg' => $scroll !== null ? round((float) $scroll) : null,
-            'bounce' => $sessions > 0 ? round($single / $sessions * 100) : null,
-            'dark' => $flags && $flags['measured'] ? round((float) $flags['dark'] * 100) : null,
-            'touch' => $flags && $flags['measured'] ? round((float) $flags['touch'] * 100) : null,
-            'registered_active' => $registered,
-        ];
-    }
-
-    /** Tempo attivo mediano per pagina */
-    public static function engagementByPage(string $from, string $to, int $limit = 8): array
-    {
-        $rows = db()->all('SELECT route, engaged_s FROM visits WHERE visit_date BETWEEN ? AND ? AND engaged_s IS NOT NULL ORDER BY id DESC LIMIT 30000', [$from, $to]);
-        $by = [];
-        foreach ($rows as $r) {
-            $by[(string) $r['route']][] = (int) $r['engaged_s'];
-        }
-        $out = [];
-        foreach ($by as $route => $vals) {
-            sort($vals);
-            $n = count($vals);
-            $out[] = ['label' => $route, 'value' => (int) ($n % 2 ? $vals[intdiv($n, 2)] : ($vals[$n / 2 - 1] + $vals[$n / 2]) / 2), 'n' => $n];
-        }
-        usort($out, function ($a, $b) {
-            return $b['n'] <=> $a['n'];
-        });
-        return array_slice($out, 0, $limit);
-    }
-
-    /** @return array{categories:array,bots:array,total:int} */
-    public static function bots(string $from, string $to): array
-    {
-        $db = db();
-        $cats = $db->all('SELECT category AS label, COUNT(*) AS value FROM bot_hits WHERE visit_date BETWEEN ? AND ? GROUP BY category ORDER BY value DESC', [$from, $to]);
-        $bots = $db->all('SELECT bot AS label, category, COUNT(*) AS value, MAX(created_at) AS last_seen FROM bot_hits WHERE visit_date BETWEEN ? AND ? GROUP BY bot, category ORDER BY value DESC LIMIT 20', [$from, $to]);
-        $total = (int) $db->value('SELECT COUNT(*) FROM bot_hits WHERE visit_date BETWEEN ? AND ?', [$from, $to]);
-        return [
-            'categories' => array_map(function ($r) { return ['label' => (string) $r['label'], 'value' => (int) $r['value']]; }, $cats),
-            'bots' => $bots,
-            'total' => $total,
-        ];
-    }
 
     public static function liveVisitors(int $minutes = 5): int
     {

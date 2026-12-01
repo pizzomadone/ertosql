@@ -254,4 +254,79 @@ return [
             ]
         ),
     ],
+
+    // v3: statistiche compatte. Le visite dettagliate restano pochi giorni e ogni
+    // notte vengono riassunte in totali giornalieri (stats_day) e conteggi per
+    // dimensione (stats_daily: paese, browser, pagina...). Bot ed eventi
+    // dell'editor diventano contatori giornalieri invece di una riga per richiesta.
+    3 => [
+        'mysql' => [
+            "CREATE TABLE IF NOT EXISTS stats_day (
+                day DATE NOT NULL PRIMARY KEY,
+                views INT UNSIGNED NOT NULL DEFAULT 0,
+                visitors INT UNSIGNED NOT NULL DEFAULT 0,
+                bounces INT UNSIGNED NOT NULL DEFAULT 0,
+                editor_visitors INT UNSIGNED NOT NULL DEFAULT 0,
+                users INT UNSIGNED NOT NULL DEFAULT 0,
+                measured INT UNSIGNED NOT NULL DEFAULT 0,
+                dark INT UNSIGNED NOT NULL DEFAULT 0,
+                touch INT UNSIGNED NOT NULL DEFAULT 0,
+                scroll_n INT UNSIGNED NOT NULL DEFAULT 0,
+                scroll_sum BIGINT UNSIGNED NOT NULL DEFAULT 0,
+                created_at DATETIME NOT NULL
+            )" . $mysqlTable,
+            "CREATE TABLE IF NOT EXISTS stats_daily (
+                day DATE NOT NULL,
+                dim VARCHAR(16) NOT NULL,
+                value VARCHAR(191) NOT NULL,
+                views INT UNSIGNED NOT NULL DEFAULT 0,
+                visitors INT UNSIGNED NOT NULL DEFAULT 0,
+                total BIGINT UNSIGNED NOT NULL DEFAULT 0,
+                PRIMARY KEY (dim, day, value),
+                KEY ix_stats_daily_day (day)
+            )" . $mysqlTable,
+            "INSERT INTO stats_daily (day, dim, value, views, visitors, total)
+                SELECT event_date, 'event', name, COUNT(*), COUNT(DISTINCT visitor), 0 FROM stat_events GROUP BY event_date, name",
+            "INSERT INTO stats_daily (day, dim, value, views, visitors, total)
+                SELECT visit_date, 'bot', bot, COUNT(*), 0, 0 FROM bot_hits GROUP BY visit_date, bot",
+            "INSERT INTO stats_daily (day, dim, value, views, visitors, total)
+                SELECT visit_date, 'botcat', category, COUNT(*), 0, 0 FROM bot_hits GROUP BY visit_date, category",
+            "DROP TABLE IF EXISTS stat_events",
+            "DROP TABLE IF EXISTS bot_hits",
+        ],
+        'sqlite' => [
+            "CREATE TABLE IF NOT EXISTS stats_day (
+                day TEXT NOT NULL PRIMARY KEY,
+                views INTEGER NOT NULL DEFAULT 0,
+                visitors INTEGER NOT NULL DEFAULT 0,
+                bounces INTEGER NOT NULL DEFAULT 0,
+                editor_visitors INTEGER NOT NULL DEFAULT 0,
+                users INTEGER NOT NULL DEFAULT 0,
+                measured INTEGER NOT NULL DEFAULT 0,
+                dark INTEGER NOT NULL DEFAULT 0,
+                touch INTEGER NOT NULL DEFAULT 0,
+                scroll_n INTEGER NOT NULL DEFAULT 0,
+                scroll_sum INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            )",
+            "CREATE TABLE IF NOT EXISTS stats_daily (
+                day TEXT NOT NULL,
+                dim TEXT NOT NULL,
+                value TEXT NOT NULL,
+                views INTEGER NOT NULL DEFAULT 0,
+                visitors INTEGER NOT NULL DEFAULT 0,
+                total INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (dim, day, value)
+            )",
+            "CREATE INDEX IF NOT EXISTS ix_stats_daily_day ON stats_daily(day)",
+            "INSERT INTO stats_daily (day, dim, value, views, visitors, total)
+                SELECT event_date, 'event', name, COUNT(*), COUNT(DISTINCT visitor), 0 FROM stat_events GROUP BY event_date, name",
+            "INSERT INTO stats_daily (day, dim, value, views, visitors, total)
+                SELECT visit_date, 'bot', bot, COUNT(*), 0, 0 FROM bot_hits GROUP BY visit_date, bot",
+            "INSERT INTO stats_daily (day, dim, value, views, visitors, total)
+                SELECT visit_date, 'botcat', category, COUNT(*), 0, 0 FROM bot_hits GROUP BY visit_date, category",
+            "DROP TABLE IF EXISTS stat_events",
+            "DROP TABLE IF EXISTS bot_hits",
+        ],
+    ],
 ];

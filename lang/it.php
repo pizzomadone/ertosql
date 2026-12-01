@@ -6,6 +6,8 @@
 return [
     'meta' => [
         'locale' => 'it_IT',
+        'og_image_alt' => 'ERtoSQL: un diagramma E/R trasformato in modello relazionale e codice SQL',
+        'og_subtitle' => 'Gratis, nel browser. Notazione dei libri di testo, di Chen o a tabelle, SQL per MySQL, PostgreSQL, SQLite e SQL Server.',
     ],
 
     'format' => [
@@ -333,6 +335,8 @@ return [
         'color_pink' => 'Rosa',
         'multiple' => '{count} elementi selezionati',
         'multiple_hint' => 'Trascina uno degli elementi per spostarli insieme, oppure eliminali.',
+        'meta_title' => 'Editor di diagrammi E/R online',
+        'meta_description' => 'Disegna il diagramma E/R nel browser: entità, associazioni e cardinalità. Modello relazionale e CREATE TABLE per MySQL, PostgreSQL, SQLite e SQL Server si aggiornano mentre disegni.',
     ],
 
     'nav' => [
@@ -358,8 +362,8 @@ return [
     ],
 
     'home' => [
-        'meta_title' => 'Dal diagramma E/R al codice SQL',
-        'meta_description' => 'Disegna online il modello entità-relazione con la notazione dei libri di testo, con i rombi di Chen o a tabelle con la zampa di gallina e ottieni subito modello logico relazionale e codice SQL. Gratis, anche senza account.',
+        'meta_title' => 'Diagramma E/R online gratis: dal modello ER al codice SQL',
+        'meta_description' => 'Disegna online il modello E/R (entità-relazione) con la notazione dei libri di testo, con i rombi di Chen o a tabelle e ottieni subito modello logico relazionale e codice SQL. Gratis, senza registrazione.',
         'title' => 'Disegna il modello E/R, ottieni il codice SQL.',
         'lead' => 'Entità, associazioni e cardinalità diventano subito schema relazionale e CREATE TABLE per MySQL, PostgreSQL, SQLite e SQL Server.',
         'cta_start' => 'Inizia a disegnare',
@@ -417,14 +421,14 @@ return [
     ],
 
     'guide' => [
-        'meta_title' => 'Guida: dal modello E/R al modello relazionale',
-        'meta_description' => 'Come disegnare entità, associazioni e cardinalità con ERtoSQL e quali regole usa la conversione nel modello relazionale e in SQL.',
+        'meta_title' => 'Dal modello E/R al modello relazionale: regole ed esempi',
+        'meta_description' => 'Come tradurre entità, associazioni, cardinalità, entità deboli e attributi multivalore in tabelle, chiavi primarie e chiavi esterne, con esempi nelle tre notazioni.',
     ],
 
     'examples' => [
-        'meta_title' => 'Esempi di modelli E/R',
-        'meta_description' => 'Modelli E/R di esempio da aprire nell\'editor: musei e opere, reparto ospedaliero, scuola con studenti e corsi, noleggio di film.',
-        'title' => 'Esempi',
+        'meta_title' => 'Esempi di modello E/R con schema relazionale e SQL',
+        'meta_description' => 'Esempi di diagrammi E/R da aprire e modificare: musei, reparto ospedaliero, scuola con studenti e corsi, noleggio di film. Ognuno con modello logico e codice SQL.',
+        'title' => 'Esempi di modelli E/R',
         'lead' => 'Apri un esempio nell\'editor, modificalo e guarda come cambiano tabelle e codice SQL.',
         'open' => 'Apri nell\'editor',
         'museums_title' => 'Musei e opere',
@@ -581,7 +585,7 @@ return [
         'entries_title' => 'Pagine di ingresso',
         'exits_title' => 'Pagine di uscita',
         'engagement_title' => 'Tempo attivo per pagina',
-        'engagement_hint' => 'Tempo mediano con la pagina visibile e in uso.',
+        'engagement_hint' => 'Tempo medio con la pagina visibile e in uso (ogni visita conta al massimo 30 minuti).',
         'campaigns_title' => 'Campagne (UTM)',
         'no_campaigns' => 'Ancora nessuna visita con parametri UTM. Aggiungi ?utm_source=…&utm_campaign=… ai link che condividi per vederli qui.',
         'utm_source' => 'Sorgente',
@@ -622,13 +626,16 @@ return [
         'totals_title' => 'Totali',
         'total_users' => 'Utenti registrati',
         'new_users' => 'Nuovi utenti nel periodo',
-        'active_users' => 'Utenti registrati che hanno visitato il sito',
+        'active_users' => 'Utenti registrati al giorno (media)',
         'total_projects' => 'Progetti salvati con account',
         'guest_projects' => 'Progetti ospite ancora attivi',
         'projects_period' => 'Progetti creati nel periodo',
         'shared_views' => 'Aperture di link condivisi',
         'pages_per_visitor' => 'Pagine per visitatore',
-        'privacy_note' => 'I visitatori sono contati per giorno: l\'impronta anonima cambia ogni giorno, quindi chi torna il giorno dopo conta di nuovo. Il paese arriva dal server o dalla CDN quando disponibile, altrimenti dal fuso orario o dalla lingua del browser.',
+        'privacy_note' => 'I visitatori sono contati per giorno: l\'impronta anonima cambia ogni giorno, quindi chi torna il giorno dopo conta di nuovo. Il dettaglio delle visite resta pochi giorni, poi viene riassunto in totali giornalieri: così il database resta piccolo.',
+        'other' => 'Altro',
+        'raw_rows' => 'Visite dettagliate conservate (ultimi {days} giorni)',
+        'summary_rows' => 'Righe dei riepiloghi giornalieri',
         'no_data' => 'Nessun dato nel periodo.',
         'route_home' => 'Home',
         'route_editor_new' => 'Editor (nuovo progetto)',

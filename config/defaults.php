@@ -38,12 +38,16 @@ return [
 
     'mail_from' => '',               // es. noreply@ertosql.com (vuoto = noreply@dominio)
     'registration_open' => true,
+    'canonical_redirect' => true,    // www/non-www e http → https verso l'indirizzo di app_url (SEO)
     'guest_retention_days' => 15,    // giorni di vita dei progetti creati senza account
     'max_project_bytes' => 2000000,  // dimensione massima di un progetto salvato
 
     'stats' => [
         'enabled' => true,
-        'retention_days' => 730,      // le visite più vecchie vengono cancellate
+        'raw_days' => 7,              // giorni di dettaglio visita per visita; poi restano solo i totali giornalieri
+        'retention_days' => 1825,     // giorni di conservazione dei totali giornalieri (5 anni)
+        'top_values' => 100,          // valori conservati per voce e per giorno (gli altri finiscono in "altro")
+        'max_views_per_visitor' => 300, // oltre questo numero di pagine al giorno lo stesso visitatore non viene più registrato
         'exclude_admins' => true,     // non conteggiare le visite degli amministratori
     ],
 ];

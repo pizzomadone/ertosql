@@ -1,0 +1,15 @@
+{
+  "name": "ERtoSQL: ER diagram to SQL",
+  "short_name": "ERtoSQL",
+  "description": "Draw ER diagrams and get the relational model and SQL code.",
+  "start_url": "./editor",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1e4fa3",
+  "icons": [
+    { "src": "assets/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/img/logo.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
