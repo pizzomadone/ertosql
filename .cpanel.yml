@@ -1,0 +1,17 @@
+---
+# Deploy con "Git Version Control" di cPanel (pulsante "Deploy HEAD Commit").
+#
+# Serve SOLO se il sito deve stare nella cartella public_html dell'account
+# (dominio principale). Copia il codice in ~/ertosql_app, fuori dalla parte
+# pubblica, e il contenuto di public/ in ~/public_html.
+#
+# Se invece puoi impostare la document root del dominio su
+# <cartella del repository>/public (dominio aggiuntivo o sottodominio),
+# non serve il deploy: basta "Update from Remote". Vedi README.md.
+deployment:
+  tasks:
+    - export APPPATH=$HOME/ertosql_app
+    - export WEBPATH=$HOME/public_html
+    - /bin/mkdir -p $APPPATH $WEBPATH
+    - /bin/cp -R app cli config lang storage $APPPATH/
+    - /bin/cp -R public/. $WEBPATH/

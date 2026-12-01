@@ -1,0 +1,137 @@
+<?php
+/** @var array $config */
+$user = $config['user'];
+$icon = function (string $name): string {
+    $paths = [
+        'select' => '<path d="M5 3l12 8-5.5 1.2L9 18z"/>',
+        'entity' => '<rect x="3" y="5" width="16" height="13" rx="1"/><path d="M3 9.5h16"/>',
+        'relationship' => '<path d="M2 11h5M15 11h5"/><path d="M11 6.5l4.5 4.5-4.5 4.5-4.5-4.5z"/>',
+        'attribute' => '<ellipse cx="11" cy="11" rx="8" ry="5"/><path d="M8 11h6"/>',
+        'note' => '<path d="M4 4h14v10l-4 4H4z"/><path d="M14 18v-4h4"/>',
+        'delete' => '<path d="M5 7h12M9 7V4.5h4V7M7 7l1 11h6l1-11"/>',
+        'undo' => '<path d="M8 6L4 10l4 4"/><path d="M4 10h9a5 5 0 010 10h-2"/>',
+        'redo' => '<path d="M14 6l4 4-4 4"/><path d="M18 10H9a5 5 0 000 10h2"/>',
+        'minus' => '<path d="M6 11h10"/>',
+        'plus' => '<path d="M6 11h10M11 6v10"/>',
+        'fit' => '<path d="M4 8V4h4M14 4h4v4M18 14v4h-4M8 18H4v-4"/>',
+        'chevron' => '<path d="M6 9l5 5 5-5"/>',
+    ];
+    return '<svg viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($paths[$name] ?? '') . '</svg>';
+};
+$tools = [
+    ['select', 'V'], ['entity', 'E'], ['relationship', 'A'], ['attribute', 'T'], ['note', 'C'],
+];
+?><!doctype html>
+<html lang="<?= e(\App\I18n::lang()) ?>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= e($title) ?> — ERtoSQL</title>
+<meta name="description" content="<?= e(t('home.meta_description')) ?>">
+<?php if (!empty($config['project']['id'])): ?>
+<meta name="robots" content="noindex">
+<?php endif; ?>
+<link rel="icon" href="<?= e(asset('img/logo.svg')) ?>" type="image/svg+xml">
+<link rel="preload" href="<?= e(asset('fonts/atkinson-hyperlegible-latin-400-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="<?= e(asset('fonts/atkinson-hyperlegible-latin-700-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset('css/editor.css')) ?>">
+</head>
+<body class="editor-body">
+<header class="ed-top">
+    <a class="ed-brand" href="<?= e(url('/')) ?>" title="ERtoSQL">
+        <img src="<?= e(asset('img/logo.svg')) ?>" alt="ERtoSQL" width="28" height="28">
+    </a>
+    <label class="visually-hidden" for="ed-title"><?= e(t('editor.title_label')) ?></label>
+    <input id="ed-title" class="ed-title" type="text" maxlength="150" autocomplete="off">
+
+    <div class="seg ed-notation" role="group" aria-label="<?= e(t('editor.notation')) ?>">
+        <button type="button" class="seg-btn" data-notation="box" aria-pressed="false"><?= e(t('editor.notation_short_box')) ?></button>
+        <button type="button" class="seg-btn" data-notation="chen" aria-pressed="false"><?= e(t('editor.notation_short_chen')) ?></button>
+    </div>
+
+    <div class="ed-group">
+        <button type="button" id="btn-undo" class="icon-btn" title="<?= e(t('editor.undo')) ?> (Ctrl+Z)" aria-label="<?= e(t('editor.undo')) ?>"><?= $icon('undo') ?></button>
+        <button type="button" id="btn-redo" class="icon-btn" title="<?= e(t('editor.redo')) ?> (Ctrl+Y)" aria-label="<?= e(t('editor.redo')) ?>"><?= $icon('redo') ?></button>
+    </div>
+    <div class="ed-group ed-zoom">
+        <button type="button" id="btn-zoom-out" class="icon-btn" aria-label="<?= e(t('editor.zoom_out')) ?>" title="<?= e(t('editor.zoom_out')) ?>"><?= $icon('minus') ?></button>
+        <button type="button" id="zoom-label" class="zoom-label" title="<?= e(t('editor.zoom_reset')) ?>">100%</button>
+        <button type="button" id="btn-zoom-in" class="icon-btn" aria-label="<?= e(t('editor.zoom_in')) ?>" title="<?= e(t('editor.zoom_in')) ?>"><?= $icon('plus') ?></button>
+        <button type="button" id="btn-fit" class="icon-btn" aria-label="<?= e(t('editor.fit')) ?>" title="<?= e(t('editor.fit')) ?> (F)"><?= $icon('fit') ?></button>
+    </div>
+
+    <span class="ed-spacer"></span>
+
+    <div class="ed-menu">
+        <button type="button" id="btn-file" class="btn btn-ghost btn-small" aria-haspopup="true" aria-expanded="false" aria-controls="file-menu"><?= e(t('editor.file')) ?> <?= $icon('chevron') ?></button>
+        <div id="file-menu" class="menu" role="menu" hidden>
+            <a role="menuitem" href="<?= e(url('/editor')) ?>"><?= e(t('editor.new_project')) ?></a>
+            <a role="menuitem" href="<?= e(url('/progetti')) ?>"><?= e(t('editor.my_projects')) ?></a>
+            <button role="menuitem" type="button" data-action="examples"><?= e(t('editor.open_example')) ?></button>
+            <hr>
+            <button role="menuitem" type="button" data-action="png"><?= e(t('editor.export_png')) ?></button>
+            <button role="menuitem" type="button" data-action="svg"><?= e(t('editor.export_svg')) ?></button>
+            <button role="menuitem" type="button" data-action="sql"><?= e(t('editor.export_sql')) ?></button>
+            <button role="menuitem" type="button" data-action="json"><?= e(t('editor.export_json')) ?></button>
+            <button role="menuitem" type="button" data-action="import"><?= e(t('editor.import_json')) ?></button>
+        </div>
+        <input type="file" id="import-file" accept=".json,application/json" hidden>
+    </div>
+    <span id="save-status" class="save-status" aria-live="polite"></span>
+    <button type="button" id="btn-share" class="btn btn-ghost btn-small"><?= e(t('editor.share')) ?></button>
+    <button type="button" id="btn-save" class="btn btn-primary btn-small"><?= e(t('common.save')) ?></button>
+    <?php if ($user): ?>
+        <a class="ed-user" href="<?= e(url('/progetti')) ?>" title="<?= e($user['email']) ?>"><?= e(mb_strtoupper(mb_substr($user['name'], 0, 1))) ?></a>
+    <?php else: ?>
+        <a class="btn btn-ghost btn-small ed-login" href="<?= e(url('/login')) ?>"><?= e(t('nav.login')) ?></a>
+    <?php endif; ?>
+</header>
+
+<?php if (!$user): ?>
+<div id="guest-banner" class="guest-banner" hidden>
+    <span data-text></span>
+    <a href="<?= e(url('/registrati')) ?>"><?= e(t('editor.register_cta')) ?></a>
+</div>
+<?php endif; ?>
+
+<div class="ed-main">
+    <nav class="ed-tools" role="toolbar" aria-label="<?= e(t('editor.tools')) ?>">
+        <?php foreach ($tools as [$tool, $key]): ?>
+            <button type="button" class="tool-btn" data-tool="<?= e($tool) ?>" aria-pressed="false"
+                    title="<?= e(t('editor.tool_' . $tool)) ?> (<?= e($key) ?>)" aria-label="<?= e(t('editor.tool_' . $tool)) ?>">
+                <?= $icon($tool) ?><span class="tool-label"><?= e(t('editor.tool_' . $tool . '_short')) ?></span>
+            </button>
+        <?php endforeach; ?>
+        <span class="tools-sep" aria-hidden="true"></span>
+        <button type="button" id="btn-delete" class="tool-btn" title="<?= e(t('editor.delete_selected')) ?> (Canc)" aria-label="<?= e(t('editor.delete_selected')) ?>">
+            <?= $icon('delete') ?><span class="tool-label"><?= e(t('common.delete')) ?></span>
+        </button>
+    </nav>
+
+    <div class="ed-work">
+        <div id="canvas-wrap" class="canvas-wrap" data-tool="select" tabindex="-1">
+            <p id="canvas-hint" class="canvas-hint" hidden></p>
+            <div id="canvas-empty" class="canvas-empty" hidden>
+                <h2><?= e(t('editor.empty_title')) ?></h2>
+                <p><?= e(t('editor.empty_text')) ?></p>
+                <div class="canvas-empty-actions">
+                    <button type="button" id="empty-entity" class="btn btn-primary"><?= e(t('editor.empty_add_entity')) ?></button>
+                    <button type="button" id="empty-example" class="btn btn-ghost"><?= e(t('editor.open_example')) ?></button>
+                </div>
+            </div>
+        </div>
+        <section id="output" class="ed-output" aria-label="<?= e(t('editor.results')) ?>">
+            <div id="output-resize" class="output-resize" role="separator" aria-orientation="horizontal" title="<?= e(t('editor.resize')) ?>"></div>
+            <button type="button" id="btn-output-toggle" class="output-toggle icon-btn" aria-expanded="true" aria-controls="output-body" title="<?= e(t('editor.toggle_results')) ?>"><?= $icon('chevron') ?></button>
+            <div id="output-body" class="output-body"></div>
+        </section>
+    </div>
+
+    <aside id="panel" class="ed-panel" aria-label="<?= e(t('editor.properties')) ?>"></aside>
+</div>
+
+<script type="application/json" id="app-config"><?= json_encode($config, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
+<script type="module" src="<?= e(asset('js/editor/main.js')) ?>"></script>
+</body>
+</html>

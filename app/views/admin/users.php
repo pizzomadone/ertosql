@@ -1,0 +1,45 @@
+<?php /** @var array $users @var string $q */ ?>
+<header class="page-head wrap">
+    <h1><?= e(t('admin.users_title')) ?></h1>
+</header>
+<div class="wrap">
+    <?php include __DIR__ . '/nav.php'; ?>
+    <form method="get" action="<?= e(url('/admin/utenti')) ?>" class="range-pick">
+        <label class="visually-hidden" for="q"><?= e(t('admin.search')) ?></label>
+        <input class="input" style="max-width:320px" type="search" id="q" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('admin.search_users')) ?>">
+        <button class="btn btn-ghost btn-small" type="submit"><?= e(t('admin.search')) ?></button>
+    </form>
+    <div class="table-scroll">
+        <table class="data-table">
+            <thead><tr>
+                <th><?= e(t('auth.name')) ?></th><th><?= e(t('auth.email')) ?></th><th><?= e(t('admin.role')) ?></th>
+                <th class="num"><?= e(t('admin.tab_projects')) ?></th><th><?= e(t('admin.registered')) ?></th><th><?= e(t('admin.last_login')) ?></th><th></th>
+            </tr></thead>
+            <tbody>
+            <?php foreach ($users as $u): ?>
+                <tr>
+                    <td><?= e($u['name']) ?></td>
+                    <td><?= e($u['email']) ?></td>
+                    <td><?= e($u['role'] === 'admin' ? t('admin.role_admin') : t('admin.role_user')) ?></td>
+                    <td class="num"><?= (int) $u['projects'] ?></td>
+                    <td><?= e(format_date((string) $u['created_at'])) ?></td>
+                    <td><?= e($u['last_login_at'] ? format_date((string) $u['last_login_at'], true) : '—') ?></td>
+                    <td>
+                        <?php if ((int) $u['id'] !== \App\Auth::id()): ?>
+                        <form method="post" action="<?= e(url('/admin/utenti/' . (int) $u['id'] . '/ruolo')) ?>">
+                            <?= csrf_field() ?>
+                            <button class="linkish" type="submit"><?= e($u['role'] === 'admin' ? t('admin.make_user') : t('admin.make_admin')) ?></button>
+                        </form>
+
+                        <form method="post" action="<?= e(url('/admin/utenti/' . (int) $u['id'] . '/elimina')) ?>" data-confirm="<?= e(t('admin.delete_user_confirm', ['name' => $u['name']])) ?>">
+                            <?= csrf_field() ?>
+                            <button class="linkish" type="submit"><?= e(t('common.delete')) ?></button>
+                        </form>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>@font-face{font-family:'Atkinson Hyperlegible';src:url(/public/assets/fonts/atkinson-hyperlegible-latin-400-normal.woff2)}
+@font-face{font-family:'Atkinson Hyperlegible';font-weight:700;src:url(/public/assets/fonts/atkinson-hyperlegible-latin-700-normal.woff2)}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:italic;src:url(/public/assets/fonts/atkinson-hyperlegible-latin-400-italic.woff2)}
+body{margin:0;background:#fff;font-family:'Atkinson Hyperlegible'}</style></head>
+<body><div id="out"></div>
+<script type="module">
+import { loadExample } from '/public/assets/js/core/examples.js';
+import { computeLayout, clearMeasureCache } from '/public/assets/js/render/geometry.js';
+import { standaloneSVG } from '/public/assets/js/render/svg.js';
+await document.fonts.load('700 15px "Atkinson Hyperlegible"'); await document.fonts.load('400 14px "Atkinson Hyperlegible"');
+clearMeasureCache();
+const p = new URLSearchParams(location.search);
+const ex = loadExample(p.get('ex') || 'musei');
+if (p.get('notation')) ex.model.notation = p.get('notation');
+document.getElementById('out').innerHTML = standaloneSVG(ex.model, computeLayout(ex.model));
+document.body.dataset.ready = '1';
+</script></body></html>

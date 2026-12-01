@@ -1,0 +1,88 @@
+<?php push_script('js/pages/home.js'); ?>
+<section class="hero">
+    <div class="wrap hero-grid">
+        <div>
+            <h1><?= e(t('home.title')) ?></h1>
+            <p class="hero-lead"><?= e(t('home.lead')) ?></p>
+            <div class="hero-actions">
+                <a class="btn btn-primary btn-large" href="<?= e(url('/editor')) ?>"><?= e(t('home.cta_start')) ?></a>
+                <a class="btn btn-ghost btn-large" href="<?= e(url('/esempi')) ?>"><?= e(t('home.cta_examples')) ?></a>
+            </div>
+            <p class="hero-note"><?= e(t('home.no_account', ['days' => (string) config('guest_retention_days', 15)])) ?></p>
+        </div>
+
+        <figure class="demo" aria-label="<?= e(t('home.demo_label')) ?>">
+            <div class="demo-canvas squared" id="demo-canvas"></div>
+            <div class="demo-controls" id="demo-controls">
+                <p><?= e(t('home.demo_try')) ?></p>
+            </div>
+            <pre class="demo-sql code" id="demo-sql"><code></code></pre>
+        </figure>
+    </div>
+</section>
+
+<section class="section">
+    <div class="wrap">
+        <div class="section-head">
+            <h2><?= e(t('home.notations_title')) ?></h2>
+            <p><?= e(t('home.notations_lead')) ?></p>
+        </div>
+        <div class="notations">
+            <article class="notation-card">
+                <div class="preview squared" data-preview="box"></div>
+                <div class="notation-card-body">
+                    <h3><?= e(t('editor.notation_box')) ?></h3>
+                    <p><?= e(t('home.notation_box_text')) ?></p>
+                    <a class="btn btn-ghost" href="<?= e(url('/editor', ['notation' => 'box'])) ?>"><?= e(t('home.start_with_box')) ?></a>
+                </div>
+            </article>
+            <article class="notation-card">
+                <div class="preview squared" data-preview="chen"></div>
+                <div class="notation-card-body">
+                    <h3><?= e(t('editor.notation_chen')) ?></h3>
+                    <p><?= e(t('home.notation_chen_text')) ?></p>
+                    <a class="btn btn-ghost" href="<?= e(url('/editor', ['notation' => 'chen'])) ?>"><?= e(t('home.start_with_chen')) ?></a>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="wrap">
+        <div class="section-head">
+            <h2><?= e(t('home.steps_title')) ?></h2>
+        </div>
+        <ol class="steps">
+            <li><h3><?= e(t('home.step1_title')) ?></h3><p><?= e(t('home.step1_text')) ?></p></li>
+            <li><h3><?= e(t('home.step2_title')) ?></h3><p><?= e(t('home.step2_text')) ?></p></li>
+            <li><h3><?= e(t('home.step3_title')) ?></h3><p><?= e(t('home.step3_text')) ?></p></li>
+        </ol>
+    </div>
+</section>
+
+<section class="section">
+    <div class="wrap">
+        <div class="section-head">
+            <h2><?= e(t('home.features_title')) ?></h2>
+        </div>
+        <ul class="features">
+            <?php foreach (['comments', 'relattrs', 'weak', 'warnings', 'dialects', 'share', 'export', 'reading'] as $f): ?>
+                <li><strong><?= e(t('home.feature_' . $f)) ?></strong><span><?= e(t('home.feature_' . $f . '_text')) ?></span></li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+</section>
+
+<section class="section">
+    <div class="wrap teacher">
+        <div>
+            <h2><?= e(t('home.teacher_title')) ?></h2>
+            <p><?= e(t('home.teacher_text')) ?> <a href="<?= e(url('/guida')) ?>"><?= e(t('home.teacher_link')) ?></a></p>
+        </div>
+        <aside class="callout">
+            <strong><?= e(t('home.callout_title')) ?></strong>
+            <?= e(t('home.callout_text')) ?>
+        </aside>
+    </div>
+</section>

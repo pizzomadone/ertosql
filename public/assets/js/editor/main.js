@@ -1,0 +1,679 @@
+// Avvio dell'editor: collega area di disegno, pannelli, salvataggio.
+
+import { readPageConfig, t } from '../core/i18n.js';
+import { emptyModel, normalize, findEntity, findNote, findRelationship } from '../core/model.js';
+import { loadExample, exampleList } from '../core/examples.js';
+import { computeLayout, clearMeasureCache } from '../render/geometry.js';
+import { standaloneSVG } from '../render/svg.js';
+import { OutputPanel } from '../ui/outputs.js';
+import { h, toast, api, modal, confirmDialog, copyText, downloadBlob, downloadText, fileName, trackEvent } from '../ui/dom.js';
+import { Store } from './store.js';
+import { Canvas } from './canvas.js';
+import { Panel } from './panel.js';
+
+const cfg = readPageConfig();
+const $ = (id) => document.getElementById(id);
+const base = (cfg.base || '/').replace(/\/?$/, '/');
+const DRAFT_KEY = 'ertosql_draft';
+
+const state = {
+  project: cfg.project && cfg.project.id ? cfg.project : null,
+  forkedFrom: cfg.project && cfg.project.forkedFrom ? cfg.project.forkedFrom : null,
+  title: (cfg.project && cfg.project.title) || '',
+  titleRev: 0,
+  savedKey: null,
+  saving: false,
+  saveAgain: false,
+  lastSave: 0,
+  autosaveTimer: null,
+  draftTimer: null,
+};
+
+// ---------------------------------------------------------------------
+// Modello iniziale
+// ---------------------------------------------------------------------
+let initialModel;
+let needsStartDialog = false;
+if (cfg.project && cfg.project.data) {
+  initialModel = normalize({ ...cfg.project.data, notation: cfg.project.data.notation || cfg.project.notation });
+} else if (cfg.example && loadExample(cfg.example)) {
+  const ex = loadExample(cfg.example);
+  initialModel = ex.model;
+  state.title = ex.title;
+  trackEvent(cfg, 'example_opened', cfg.example);
+} else {
+  initialModel = emptyModel(cfg.notation || 'box');
+  needsStartDialog = !cfg.notation;
+}
+
+const store = new Store(initialModel);
+const wrap = $('canvas-wrap');
+const canvas = new Canvas({
+  wrap,
+  store,
+  onToolChange: (tool, info) => updateTools(tool, info),
+  onCreated: (kind, id) => afterCreate(kind, id),
+});
+try { canvas.snap = localStorage.getItem('ertosql_snap') !== '0'; } catch (e) { /* ignorato */ }
+
+const panel = new Panel($('panel'), {
+  store,
+  canvas,
+  onLoadExample: (key) => openExample(key),
+  onNotation: (n) => setNotation(n),
+});
+
+const output = new OutputPanel($('output-body'), {
+  getTitle: () => state.title || t('editor.untitled'),
+  onSelect: (target) => selectTarget(target),
+  onEvent: (name, meta) => trackEvent(cfg, name, meta),
+  initialTab: 'sql',
+});
+
+state.savedKey = state.project ? dirtyKey() : null;
+
+// ---------------------------------------------------------------------
+// Aggiornamenti
+// ---------------------------------------------------------------------
+let outputTimer = null;
+function scheduleOutput() {
+  clearTimeout(outputTimer);
+  outputTimer = setTimeout(() => output.update(store.model), 140);
+}
+
+store.subscribe((type, info) => {
+  if (type === 'model' || type === 'preview') {
+    canvas.scheduleRender();
+    scheduleOutput();
+    if (type === 'model') {
+      if (info.source !== 'panel') panel.render();
+      updateUndo();
+      updateNotationButtons();
+      updateEmpty();
+      onChanged();
+    } else if (info.source === 'panel') {
+      onChanged(true);
+    }
+  } else if (type === 'selection') {
+    canvas.renderOverlay();
+    panel.render();
+    document.body.classList.toggle('has-selection', store.selection.size > 0);
+  }
+});
+
+function dirtyKey() {
+  return store.revision + ':' + state.titleRev;
+}
+function isDirty() {
+  return state.savedKey !== dirtyKey();
+}
+
+function onChanged(previewOnly = false) {
+  if (previewOnly) return;
+  setStatus(state.project ? (isDirty() ? 'dirty' : 'saved') : 'local');
+  if (state.project) scheduleAutosave();
+  else scheduleDraft();
+}
+
+// ---------------------------------------------------------------------
+// Barra superiore
+// ---------------------------------------------------------------------
+const titleInput = $('ed-title');
+titleInput.value = state.title;
+titleInput.placeholder = t('editor.untitled');
+titleInput.addEventListener('input', () => {
+  state.title = titleInput.value.slice(0, 150);
+  state.titleRev++;
+  document.title = (state.title || t('editor.untitled')) + ' — ERtoSQL';
+  onChanged();
+});
+titleInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') titleInput.blur(); });
+document.title = (state.title || t('editor.untitled')) + ' — ERtoSQL';
+
+document.querySelectorAll('[data-notation]').forEach((btn) => {
+  btn.addEventListener('click', () => setNotation(btn.dataset.notation));
+});
+function updateNotationButtons() {
+  document.querySelectorAll('[data-notation]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', btn.dataset.notation === store.model.notation ? 'true' : 'false');
+  });
+}
+function setNotation(n) {
+  if (store.model.notation === n) return;
+  store.model.notation = n;
+  store.commit({ source: 'notation' });
+  panel.render();
+  requestAnimationFrame(() => canvas.fit());
+  trackEvent(cfg, 'notation_switch', n);
+}
+
+$('btn-undo').addEventListener('click', () => store.undo());
+$('btn-redo').addEventListener('click', () => store.redo());
+function updateUndo() {
+  $('btn-undo').disabled = !store.canUndo();
+  $('btn-redo').disabled = !store.canRedo();
+}
+
+$('btn-zoom-in').addEventListener('click', () => canvas.zoomBy(1.2));
+$('btn-zoom-out').addEventListener('click', () => canvas.zoomBy(1 / 1.2));
+$('btn-fit').addEventListener('click', () => canvas.fit());
+$('zoom-label').addEventListener('click', () => {
+  const r = canvas.svg.getBoundingClientRect();
+  canvas.zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1 / canvas.view.k);
+});
+wrap.addEventListener('viewchange', (ev) => {
+  $('zoom-label').textContent = Math.round(ev.detail.k * 100) + '%';
+});
+
+// Menu File
+const fileBtn = $('btn-file');
+const fileMenu = $('file-menu');
+fileBtn.addEventListener('click', (ev) => {
+  ev.stopPropagation();
+  const open = fileMenu.hidden;
+  fileMenu.hidden = !open;
+  fileBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) { const first = fileMenu.querySelector('button, a'); if (first) first.focus(); }
+});
+document.addEventListener('click', (ev) => {
+  if (!fileMenu.hidden && !fileMenu.contains(ev.target)) {
+    fileMenu.hidden = true;
+    fileBtn.setAttribute('aria-expanded', 'false');
+  }
+});
+fileMenu.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') { fileMenu.hidden = true; fileBtn.focus(); }
+});
+fileMenu.addEventListener('click', (ev) => {
+  const btn = ev.target.closest('[data-action]');
+  if (!btn) return;
+  fileMenu.hidden = true;
+  fileBtn.setAttribute('aria-expanded', 'false');
+  const action = btn.dataset.action;
+  if (action === 'png') exportPNG();
+  else if (action === 'svg') exportSVG();
+  else if (action === 'sql') { downloadText(output.sql || '', fileName(state.title, 'sql'), 'application/sql'); trackEvent(cfg, 'sql_download', output.sqlOptions.dialect); }
+  else if (action === 'json') exportJSON();
+  else if (action === 'import') $('import-file').click();
+  else if (action === 'examples') chooseExample();
+});
+$('import-file').addEventListener('change', (ev) => importJSON(ev.target.files && ev.target.files[0]));
+
+$('btn-save').addEventListener('click', () => save());
+$('btn-share').addEventListener('click', () => share());
+
+// ---------------------------------------------------------------------
+// Strumenti
+// ---------------------------------------------------------------------
+const toolButtons = document.querySelectorAll('.tool-btn[data-tool]');
+toolButtons.forEach((btn) => btn.addEventListener('click', () => canvas.setTool(btn.dataset.tool)));
+$('btn-delete').addEventListener('click', () => deleteSelection());
+
+function updateTools(tool, info = {}) {
+  toolButtons.forEach((btn) => btn.setAttribute('aria-pressed', btn.dataset.tool === tool ? 'true' : 'false'));
+  let key = 'hint_' + tool;
+  if (tool === 'relationship' && info.pending) key = 'hint_relationship_pending';
+  const hint = $('canvas-hint');
+  hint.textContent = t('editor.' + key);
+  hint.hidden = tool === 'select';
+}
+
+function afterCreate(kind, id) {
+  updateEmpty();
+  if (kind === 'entity' || kind === 'relationship' || kind === 'attribute' || kind === 'note') {
+    setTimeout(() => canvas.inlineEdit(kind, id), 30);
+  }
+}
+
+function deleteSelection() {
+  if (!store.selection.size) return;
+  panel.deleteSelection();
+}
+
+function selectTarget(target) {
+  if (!target || !target.id) return;
+  const key = target.kind + ':' + target.id;
+  store.select(key);
+  // porta l'elemento al centro se è fuori vista
+  const L = canvas.layout;
+  let g = null;
+  if (target.kind === 'entity') g = L.entities.get(target.id);
+  else if (target.kind === 'relationship') { const rg = L.rels.get(target.id); g = rg ? { cx: rg.P.x, cy: rg.P.y } : null; }
+  else if (target.kind === 'note') g = L.notes.get(target.id);
+  if (g) {
+    const p = canvas.toScreen(g.cx, g.cy);
+    const r = canvas.svg.getBoundingClientRect();
+    if (p.x < 40 || p.y < 40 || p.x > r.width - 40 || p.y > r.height - 40) {
+      canvas.view.x += r.width / 2 - p.x;
+      canvas.view.y += r.height / 2 - p.y;
+      canvas.applyView();
+    }
+  }
+}
+
+function updateEmpty() {
+  const empty = !store.model.entities.length && !store.model.notes.length;
+  $('canvas-empty').hidden = !empty;
+}
+$('empty-entity').addEventListener('click', () => canvas.setTool('entity'));
+$('empty-example').addEventListener('click', () => chooseExample());
+
+// ---------------------------------------------------------------------
+// Tastiera
+// ---------------------------------------------------------------------
+function isTyping(el) {
+  return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+}
+document.addEventListener('keydown', (ev) => {
+  const mod = ev.ctrlKey || ev.metaKey;
+  if (mod && ev.key.toLowerCase() === 's') {
+    ev.preventDefault();
+    save();
+    return;
+  }
+  if (isTyping(ev.target) || document.querySelector('.modal-overlay')) return;
+  const k = ev.key.toLowerCase();
+  if (mod && k === 'z') { ev.preventDefault(); if (ev.shiftKey) store.redo(); else store.undo(); return; }
+  if (mod && k === 'y') { ev.preventDefault(); store.redo(); return; }
+  if (mod && k === 'd') {
+    ev.preventDefault();
+    if (store.primary && store.primary.startsWith('entity:')) panel.duplicateEntity(findEntity(store.model, store.primary.slice(7)));
+    return;
+  }
+  if (mod && k === 'a') {
+    ev.preventDefault();
+    store.setSelection([...store.model.entities.map((e) => 'entity:' + e.id), ...store.model.notes.map((n) => 'note:' + n.id)]);
+    return;
+  }
+  if (mod) return;
+  if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); deleteSelection(); return; }
+  if (ev.key === 'Escape') {
+    if (canvas.tool !== 'select' || canvas.pending) canvas.setTool('select');
+    else store.clearSelection();
+    return;
+  }
+  if (ev.key === 'Enter' && store.primary) {
+    ev.preventDefault();
+    const [kind, id] = store.primary.split(':');
+    canvas.inlineEdit(kind, id);
+    return;
+  }
+  const tools = { v: 'select', e: 'entity', a: 'relationship', t: 'attribute', c: 'note' };
+  if (tools[k]) { canvas.setTool(tools[k]); return; }
+  if (k === 'f') { canvas.fit(); return; }
+  if (k === '+' || k === '=') { canvas.zoomBy(1.2); return; }
+  if (k === '-') { canvas.zoomBy(1 / 1.2); return; }
+  if (ev.key.startsWith('Arrow') && store.selection.size) {
+    ev.preventDefault();
+    const step = ev.shiftKey ? 50 : 10;
+    const dx = ev.key === 'ArrowLeft' ? -step : ev.key === 'ArrowRight' ? step : 0;
+    const dy = ev.key === 'ArrowUp' ? -step : ev.key === 'ArrowDown' ? step : 0;
+    for (const key of store.selection) {
+      const [kind, id] = key.split(':');
+      const obj = kind === 'entity' ? findEntity(store.model, id) : kind === 'note' ? findNote(store.model, id) : null;
+      if (obj) { obj.x += dx; obj.y += dy; }
+      if (kind === 'relationship') {
+        const r = findRelationship(store.model, id);
+        const rg = canvas.layout.rels.get(id);
+        if (r && rg) { r.x = Math.round(rg.P.x + dx); r.y = Math.round(rg.P.y + dy); }
+      }
+    }
+    store.commit({ source: 'keyboard' });
+  }
+});
+
+// ---------------------------------------------------------------------
+// Pannello dei risultati: ridimensionamento
+// ---------------------------------------------------------------------
+const outputEl = $('output');
+try {
+  const hgt = parseInt(localStorage.getItem('ertosql_output_h') || '', 10);
+  if (hgt > 80) outputEl.style.height = hgt + 'px';
+  if (localStorage.getItem('ertosql_output_collapsed') === '1') document.body.classList.add('output-collapsed');
+} catch (e) { /* ignorato */ }
+$('output-resize').addEventListener('pointerdown', (ev) => {
+  ev.preventDefault();
+  const startY = ev.clientY;
+  const startH = outputEl.getBoundingClientRect().height;
+  document.body.classList.remove('output-collapsed');
+  const move = (e) => {
+    const hgt = Math.max(120, Math.min(window.innerHeight - 200, startH + (startY - e.clientY)));
+    outputEl.style.height = hgt + 'px';
+  };
+  const up = () => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    try { localStorage.setItem('ertosql_output_h', String(Math.round(outputEl.getBoundingClientRect().height))); } catch (e) { /* ignorato */ }
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+});
+$('btn-output-toggle').addEventListener('click', () => {
+  const collapsed = document.body.classList.toggle('output-collapsed');
+  $('btn-output-toggle').setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  try { localStorage.setItem('ertosql_output_collapsed', collapsed ? '1' : '0'); } catch (e) { /* ignorato */ }
+});
+
+// ---------------------------------------------------------------------
+// Salvataggio
+// ---------------------------------------------------------------------
+function setStatus(s) {
+  const el = $('save-status');
+  el.dataset.state = s;
+  el.textContent = t('editor.status_' + s);
+}
+
+function thumbnail() {
+  try {
+    const L = computeLayout(store.model);
+    if (L.bounds.empty) return null;
+    const svg = standaloneSVG(store.model, L, { padding: 16, maxWidth: 480 });
+    return svg.length < 380000 ? svg : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function save({ silent = false } = {}) {
+  if (state.saving) { state.saveAgain = true; return; }
+  state.saving = true;
+  setStatus('saving');
+  const key = dirtyKey();
+  const payload = {
+    title: state.title || t('editor.untitled'),
+    notation: store.model.notation,
+    data: store.model,
+    thumb: thumbnail(),
+  };
+  try {
+    let res;
+    if (state.project) {
+      res = await api(base + 'api/projects/' + state.project.id, { method: 'POST', body: payload, csrf: cfg.csrf });
+    } else {
+      res = await api(base + 'api/projects', { method: 'POST', body: { ...payload, forkedFrom: state.forkedFrom }, csrf: cfg.csrf });
+      history.replaceState(null, '', res.project.editUrl);
+      clearDraft();
+    }
+    state.project = res.project;
+    state.savedKey = key;
+    state.lastSave = Date.now();
+    setStatus(isDirty() ? 'dirty' : 'saved');
+    updateGuestBanner();
+    if (!silent) toast(t('editor.saved_toast'));
+  } catch (e) {
+    setStatus('error');
+    toast(e.status === 419 ? t('editor.session_expired') : e.message, 'error');
+  } finally {
+    state.saving = false;
+    if (state.saveAgain) {
+      state.saveAgain = false;
+      if (isDirty()) save({ silent: true });
+    }
+  }
+}
+
+function scheduleAutosave() {
+  clearTimeout(state.autosaveTimer);
+  if (!isDirty()) return;
+  const wait = Math.max(3000, 12000 - (Date.now() - state.lastSave));
+  state.autosaveTimer = setTimeout(() => { if (isDirty()) save({ silent: true }); }, wait);
+}
+
+function scheduleDraft() {
+  clearTimeout(state.draftTimer);
+  state.draftTimer = setTimeout(() => {
+    try {
+      if (!store.model.entities.length && !store.model.notes.length) { localStorage.removeItem(DRAFT_KEY); return; }
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ title: state.title, model: store.model, ts: Date.now() }));
+    } catch (e) { /* spazio esaurito o storage disattivato */ }
+  }, 800);
+}
+function clearDraft() {
+  try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* ignorato */ }
+}
+function readDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    return d && d.model && Array.isArray(d.model.entities) && (d.model.entities.length || (d.model.notes || []).length) ? d : null;
+  } catch (e) { return null; }
+}
+
+window.addEventListener('beforeunload', (ev) => {
+  const unsaved = state.project ? isDirty() : (store.model.entities.length > 0 && !readDraft());
+  if (unsaved) { ev.preventDefault(); ev.returnValue = ''; }
+});
+
+function updateGuestBanner() {
+  const banner = $('guest-banner');
+  if (!banner) return;
+  if (cfg.user) { banner.hidden = true; return; }
+  const p = state.project;
+  banner.hidden = false;
+  banner.querySelector('[data-text]').textContent = p && p.expiresLabel
+    ? t('editor.guest_saved', { date: p.expiresLabel })
+    : t('editor.guest_unsaved', { days: cfg.guestDays });
+}
+
+// ---------------------------------------------------------------------
+// Condivisione
+// ---------------------------------------------------------------------
+async function share() {
+  if (!state.project || isDirty()) await save({ silent: true });
+  const p = state.project;
+  if (!p) return;
+  const link = h('input', { type: 'text', class: 'input', readonly: true, value: p.shareUrl, 'aria-label': t('share.title'), onfocus: (ev) => ev.target.select() });
+  const copyBtn = h('button', {
+    type: 'button', class: 'btn btn-primary',
+    onclick: async () => { if (await copyText(link.value)) toast(t('common.copied')); },
+  }, t('share.copy_link'));
+  const body = [h('p', {}, t('share.link_label')), h('div', { class: 'input-row' }, link, copyBtn)];
+  if (p.isGuest && p.expiresLabel) {
+    body.push(h('p', { class: 'notice' }, t('share.guest_expiry', { date: p.expiresLabel }), ' ',
+      h('a', { href: base + 'registrati' }, t('editor.register_cta'))));
+  } else {
+    body.push(h('label', { class: 'check' }, h('input', {
+      type: 'checkbox', checked: p.shareEnabled,
+      onchange: async (ev) => {
+        try {
+          const res = await api(base + 'api/projects/' + p.id + '/share', { method: 'POST', body: { enabled: ev.target.checked }, csrf: cfg.csrf });
+          state.project = res.project;
+          link.disabled = !res.project.shareEnabled;
+        } catch (e) { toast(e.message, 'error'); }
+      },
+    }), ' ', t('share.enabled')));
+  }
+  body.push(h('p', {}, h('button', {
+    type: 'button', class: 'linkish',
+    onclick: async () => {
+      if (!(await confirmDialog(t('share.regenerate_confirm')))) return;
+      try {
+        const res = await api(base + 'api/projects/' + p.id + '/share', { method: 'POST', body: { regenerate: true }, csrf: cfg.csrf });
+        state.project = res.project;
+        link.value = res.project.shareUrl;
+        toast(t('editor.link_regenerated'));
+      } catch (e) { toast(e.message, 'error'); }
+    },
+  }, t('share.regenerate'))));
+  modal({ title: t('share.title'), body });
+  trackEvent(cfg, 'project_shared');
+}
+
+// ---------------------------------------------------------------------
+// Esportazione e importazione
+// ---------------------------------------------------------------------
+let fontCssCache = null;
+async function fontCss() {
+  if (fontCssCache !== null) return fontCssCache;
+  const toB64 = async (url) => {
+    const buf = await (await fetch(url)).arrayBuffer();
+    let bin = '';
+    const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  };
+  try {
+    const f = cfg.fonts || {};
+    const [r, b, i] = await Promise.all([toB64(f.regular), toB64(f.bold), toB64(f.italic)]);
+    fontCssCache = `@font-face{font-family:'Atkinson Hyperlegible';font-weight:400;src:url(data:font/woff2;base64,${r}) format('woff2')}`
+      + `@font-face{font-family:'Atkinson Hyperlegible';font-weight:700;src:url(data:font/woff2;base64,${b}) format('woff2')}`
+      + `@font-face{font-family:'Atkinson Hyperlegible';font-style:italic;src:url(data:font/woff2;base64,${i}) format('woff2')}`;
+  } catch (e) {
+    fontCssCache = '';
+  }
+  return fontCssCache;
+}
+
+async function exportSVG() {
+  const L = computeLayout(store.model);
+  const svg = standaloneSVG(store.model, L, { fontCss: await fontCss() });
+  downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), fileName(state.title, 'svg'));
+  trackEvent(cfg, 'export_svg');
+}
+
+async function exportPNG() {
+  const L = computeLayout(store.model);
+  const svg = standaloneSVG(store.model, L, { fontCss: await fontCss() });
+  const scale = 2;
+  const m = svg.match(/width="(\d+)" height="(\d+)"/);
+  const w = m ? +m[1] : 1000;
+  const hh = m ? +m[2] : 700;
+  const img = new Image();
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = w * scale;
+    c.height = hh * scale;
+    const ctx = c.getContext('2d');
+    ctx.scale(scale, scale);
+    ctx.drawImage(img, 0, 0, w, hh);
+    URL.revokeObjectURL(url);
+    c.toBlob((blob) => {
+      if (blob) downloadBlob(blob, fileName(state.title, 'png'));
+      else toast(t('common.error'), 'error');
+    }, 'image/png');
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast(t('common.error'), 'error'); };
+  img.src = url;
+  trackEvent(cfg, 'export_png');
+}
+
+function exportJSON() {
+  const data = { app: 'ERtoSQL', version: 1, title: state.title, model: store.model };
+  downloadText(JSON.stringify(data, null, 2), fileName(state.title, 'ertosql.json'), 'application/json');
+  trackEvent(cfg, 'export_json');
+}
+
+async function importJSON(file) {
+  if (!file) return;
+  $('import-file').value = '';
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    const model = data && data.model ? data.model : data;
+    if (!model || !Array.isArray(model.entities)) throw new Error('formato');
+    if (store.model.entities.length && !(await confirmDialog(t('editor.replace_confirm')))) return;
+    store.replace(normalize(model), { keepHistory: true });
+    if (data.title) { state.title = String(data.title).slice(0, 150); titleInput.value = state.title; state.titleRev++; }
+    requestAnimationFrame(() => canvas.fit());
+    onChanged();
+    trackEvent(cfg, 'import_json');
+  } catch (e) {
+    toast(t('editor.import_error'), 'error');
+  }
+}
+
+async function openExample(key) {
+  const ex = loadExample(key);
+  if (!ex) return;
+  if (store.model.entities.length && !(await confirmDialog(t('editor.replace_confirm')))) return;
+  store.replace(ex.model, { keepHistory: true });
+  if (!state.title || !state.project) { state.title = ex.title; titleInput.value = ex.title; state.titleRev++; }
+  requestAnimationFrame(() => canvas.fit());
+  onChanged();
+  trackEvent(cfg, 'example_opened', key);
+}
+
+function chooseExample() {
+  const list = h('div', { class: 'example-picks' }, exampleList().map((ex) => h('button', {
+    type: 'button', class: 'example-pick',
+    onclick: () => { m.close(); openExample(ex.key); },
+  }, h('strong', {}, ex.title), h('span', {}, ex.description), h('em', {}, t('editor.notation_short_' + ex.notation)))));
+  const m = modal({ title: t('editor.examples'), body: list });
+}
+
+// ---------------------------------------------------------------------
+// Avvio: scelta della notazione e bozze non salvate
+// ---------------------------------------------------------------------
+function previewSVG(notation) {
+  const mdl = normalize({
+    notation,
+    entities: [
+      { id: 'c', name: 'Città', x: 0, y: 0, attributes: [{ id: 'c1', name: 'CodiceCittà', pk: true }, { id: 'c2', name: 'Nome' }] },
+      { id: 'm', name: 'Museo', x: 330, y: 0, attributes: [{ id: 'm1', name: 'CodiceMuseo', pk: true }, { id: 'm2', name: 'Denominazione' }] },
+    ],
+    relationships: [{ id: 'r', name: 'Ospitare', ends: [{ entity: 'c', min: 0, max: 'N' }, { entity: 'm', min: 1, max: '1' }] }],
+  });
+  return standaloneSVG(mdl, computeLayout(mdl), { padding: 14, background: '' });
+}
+
+function startDialog() {
+  return new Promise((resolve) => {
+    let chosen = false;
+    const option = (n) => h('button', {
+      type: 'button', class: 'start-option',
+      onclick: () => { chosen = true; m.close(); resolve(n); },
+    }, h('span', { class: 'start-preview', html: previewSVG(n) }),
+    h('strong', {}, t('editor.notation_' + n)), h('span', {}, t('editor.notation_' + n + '_desc')));
+    const body = [
+      h('div', { class: 'start-options' }, option('box'), option('chen')),
+      h('p', { class: 'start-foot' }, t('editor.start_switch_hint'), ' ',
+        h('button', { type: 'button', class: 'linkish', onclick: () => { chosen = true; m.close(); resolve(null); chooseExample(); } }, t('editor.start_examples'))),
+    ];
+    const m = modal({ title: t('editor.start_title'), body, wide: true, onClose: () => { if (!chosen) resolve('box'); } });
+  });
+}
+
+async function boot() {
+  try { await document.fonts.ready; } catch (e) { /* ignorato */ }
+  clearMeasureCache();
+  canvas.render();
+  canvas.fit();
+  panel.render();
+  output.update(store.model);
+  updateUndo();
+  updateNotationButtons();
+  updateTools('select');
+  updateEmpty();
+  updateGuestBanner();
+  setStatus(state.project ? 'saved' : 'local');
+
+  if (!state.project && !cfg.example && !(cfg.project && cfg.project.data)) {
+    const draft = readDraft();
+    if (draft) {
+      const when = new Date(draft.ts).toLocaleString(cfg.lang || 'it');
+      const resume = await confirmDialog(t('editor.draft_found', { date: when }), { okLabel: t('editor.draft_resume') });
+      if (resume) {
+        store.replace(normalize(draft.model));
+        state.title = draft.title || '';
+        titleInput.value = state.title;
+        requestAnimationFrame(() => canvas.fit());
+        return;
+      }
+      clearDraft();
+    }
+    if (needsStartDialog) {
+      const n = await startDialog();
+      if (n && n !== store.model.notation) {
+        store.model.notation = n;
+        store.replace(store.model);
+      }
+      updateNotationButtons();
+      panel.render();
+    }
+  }
+}
+
+boot();
+
+// Accesso per il debug dalla console del browser
+window.ERtoSQL = { store, canvas, output };

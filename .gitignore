@@ -1,0 +1,20 @@
+# Configurazione locale (contiene le password del database)
+/config/config.php
+
+# Dati e log generati
+/storage/*.sqlite
+/storage/*.sqlite-*
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/cache/*
+!/storage/cache/.gitkeep
+
+# Strumenti di sviluppo
+/node_modules/
+/tests/node_modules/
+/tests/screenshots/
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/

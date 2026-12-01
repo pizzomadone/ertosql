@@ -1,0 +1,216 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Auth;
+use App\Csrf;
+use App\Mailer;
+use App\RateLimiter;
+
+final class AuthController
+{
+    public function showLogin(): void
+    {
+        if (Auth::check()) {
+            redirect('/progetti');
+        }
+        page('auth/login', ['title' => t('auth.login_title'), 'noindex' => false]);
+    }
+
+    public function login(): void
+    {
+        Csrf::check();
+        $email = mb_strtolower(trim((string) ($_POST['email'] ?? '')));
+        $password = (string) ($_POST['password'] ?? '');
+        $remember = !empty($_POST['remember']);
+        remember_old(['email' => $email]);
+
+        $ipKey = 'login:' . client_ip();
+        $mailKey = 'login:' . $email;
+        if (RateLimiter::tooMany($ipKey, 20, 900) || RateLimiter::tooMany($mailKey, 8, 900)) {
+            flash('error', t('auth.too_many_attempts'));
+            redirect('/login');
+        }
+        if (!Auth::attempt($email, $password, $remember)) {
+            RateLimiter::hit($ipKey, 20, 900);
+            RateLimiter::hit($mailKey, 8, 900);
+            flash('error', t('auth.invalid_credentials'));
+            redirect('/login');
+        }
+        RateLimiter::clear($mailKey);
+        clear_old();
+        $intended = (string) ($_SESSION['_intended'] ?? '/progetti');
+        unset($_SESSION['_intended']);
+        flash('success', t('auth.welcome_back', ['name' => (string) (Auth::user()['name'] ?? '')]));
+        redirect($this->safePath($intended));
+    }
+
+    public function showRegister(): void
+    {
+        if (Auth::check()) {
+            redirect('/progetti');
+        }
+        page('auth/register', ['title' => t('auth.register_title'), 'open' => (bool) config('registration_open', true)]);
+    }
+
+    public function register(): void
+    {
+        Csrf::check();
+        if (!config('registration_open', true)) {
+            abort(403, t('auth.registration_closed'));
+        }
+        $name = trim((string) ($_POST['name'] ?? ''));
+        $email = mb_strtolower(trim((string) ($_POST['email'] ?? '')));
+        $password = (string) ($_POST['password'] ?? '');
+        $confirm = (string) ($_POST['password_confirm'] ?? '');
+        remember_old(['name' => $name, 'email' => $email]);
+
+        // Campo trappola per i bot: deve restare vuoto
+        if (!empty($_POST['website'])) {
+            redirect('/');
+        }
+        if (!RateLimiter::hit('register:' . client_ip(), 10, 3600)) {
+            flash('error', t('auth.too_many_attempts'));
+            redirect('/registrati');
+        }
+
+        $errors = [];
+        if (mb_strlen($name) < 2 || mb_strlen($name) > 100) {
+            $errors[] = t('auth.err_name');
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 191) {
+            $errors[] = t('auth.err_email');
+        }
+        if (mb_strlen($password) < 8) {
+            $errors[] = t('auth.err_password_short');
+        }
+        if ($password !== $confirm) {
+            $errors[] = t('auth.err_password_match');
+        }
+        if (empty($_POST['privacy'])) {
+            $errors[] = t('auth.err_privacy');
+        }
+        if (!$errors && db()->value('SELECT id FROM users WHERE email = ?', [$email])) {
+            $errors[] = t('auth.err_email_taken');
+        }
+        if ($errors) {
+            foreach ($errors as $err) {
+                flash('error', $err);
+            }
+            redirect('/registrati');
+        }
+
+        $id = db()->insert('users', [
+            'name' => $name,
+            'email' => $email,
+            'password_hash' => Auth::hashPassword($password),
+            'role' => 'user',
+            'lang' => \App\I18n::lang(),
+            'created_at' => now(),
+            'last_login_at' => null,
+        ]);
+        clear_old();
+        $user = db()->one('SELECT * FROM users WHERE id = ?', [$id]);
+        Auth::login((array) $user, true);
+        flash('success', t('auth.registered', ['name' => $name]));
+        redirect('/progetti');
+    }
+
+    public function logout(): void
+    {
+        Csrf::check();
+        Auth::logout();
+        flash('success', t('auth.logged_out'));
+        redirect('/');
+    }
+
+    public function showForgot(): void
+    {
+        page('auth/forgot', ['title' => t('auth.forgot_title')]);
+    }
+
+    public function forgot(): void
+    {
+        Csrf::check();
+        $email = mb_strtolower(trim((string) ($_POST['email'] ?? '')));
+        if (!RateLimiter::hit('forgot:' . client_ip(), 5, 3600) || !RateLimiter::hit('forgot:' . $email, 3, 3600)) {
+            flash('error', t('auth.too_many_attempts'));
+            redirect('/password-dimenticata');
+        }
+        $user = db()->one('SELECT id, name, email FROM users WHERE email = ?', [$email]);
+        if ($user) {
+            $token = bin2hex(random_bytes(32));
+            db()->run('DELETE FROM password_resets WHERE user_id = ?', [(int) $user['id']]);
+            db()->insert('password_resets', [
+                'user_id' => (int) $user['id'],
+                'token_hash' => hash('sha256', $token),
+                'expires_at' => date('Y-m-d H:i:s', time() + 3600),
+                'created_at' => now(),
+            ]);
+            $link = absolute_url('/reimposta-password/' . $token);
+            Mailer::send(
+                (string) $user['email'],
+                t('auth.reset_mail_subject'),
+                t('auth.reset_mail_body', ['name' => (string) $user['name'], 'link' => $link])
+            );
+        }
+        // Stesso messaggio in ogni caso, per non rivelare quali email sono registrate
+        flash('success', t('auth.reset_sent'));
+        redirect('/login');
+    }
+
+    public function showReset(string $token): void
+    {
+        if (!$this->findReset($token)) {
+            flash('error', t('auth.reset_invalid'));
+            redirect('/password-dimenticata');
+        }
+        page('auth/reset', ['title' => t('auth.reset_title'), 'token' => $token, 'noindex' => true]);
+    }
+
+    public function reset(string $token): void
+    {
+        Csrf::check();
+        $row = $this->findReset($token);
+        if (!$row) {
+            flash('error', t('auth.reset_invalid'));
+            redirect('/password-dimenticata');
+        }
+        $password = (string) ($_POST['password'] ?? '');
+        if (mb_strlen($password) < 8) {
+            flash('error', t('auth.err_password_short'));
+            redirect('/reimposta-password/' . $token);
+        }
+        if ($password !== (string) ($_POST['password_confirm'] ?? '')) {
+            flash('error', t('auth.err_password_match'));
+            redirect('/reimposta-password/' . $token);
+        }
+        db()->update('users', ['password_hash' => Auth::hashPassword($password)], 'id = :id', ['id' => (int) $row['user_id']]);
+        db()->run('DELETE FROM password_resets WHERE user_id = ?', [(int) $row['user_id']]);
+        db()->run('DELETE FROM auth_tokens WHERE user_id = ?', [(int) $row['user_id']]);
+        flash('success', t('auth.reset_done'));
+        redirect('/login');
+    }
+
+    /** @return array<string,mixed>|null */
+    private function findReset(string $token): ?array
+    {
+        if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
+            return null;
+        }
+        $row = db()->one('SELECT * FROM password_resets WHERE token_hash = ?', [hash('sha256', $token)]);
+        if (!$row || (string) $row['expires_at'] < now()) {
+            return null;
+        }
+        return $row;
+    }
+
+    private function safePath(string $path): string
+    {
+        if ($path === '' || $path[0] !== '/' || strpos($path, '//') === 0) {
+            return '/progetti';
+        }
+        return $path;
+    }
+}
