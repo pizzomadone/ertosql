@@ -1,9 +1,10 @@
 <?php
 push_script('js/pages/diagrams.js');
 $examples = [
-    ['key' => 'musei', 'notation' => 'box'],
-    ['key' => 'ospedale', 'notation' => 'box'],
-    ['key' => 'scuola', 'notation' => 'chen'],
+    ['key' => 'museums', 'notation' => 'box'],
+    ['key' => 'hospital', 'notation' => 'box'],
+    ['key' => 'school', 'notation' => 'chen'],
+    ['key' => 'movies', 'notation' => 'crow'],
 ];
 ?>
 <header class="page-head wrap">

@@ -10,7 +10,7 @@ push_script('js/pages/dashboard.js');
     <div class="projects-bar">
         <a class="btn btn-primary" href="<?= e(url('/editor')) ?>"><?= e(t('dashboard.new')) ?></a>
         <?php if ($guest): ?>
-            <p class="notice"><?= e(t('dashboard.guest_notice')) ?> <a href="<?= e(url('/registrati')) ?>"><?= e(t('editor.register_cta')) ?></a></p>
+            <p class="notice"><?= e(t('dashboard.guest_notice')) ?> <a href="<?= e(url('/register')) ?>"><?= e(t('editor.register_cta')) ?></a></p>
         <?php endif; ?>
     </div>
 
@@ -19,7 +19,7 @@ push_script('js/pages/dashboard.js');
             <h2><?= e(t('dashboard.empty_title')) ?></h2>
             <p><?= e(t('dashboard.empty_text')) ?></p>
             <a class="btn btn-primary" href="<?= e(url('/editor')) ?>"><?= e(t('home.cta_start')) ?></a>
-            <a class="btn btn-ghost" href="<?= e(url('/esempi')) ?>"><?= e(t('home.cta_examples')) ?></a>
+            <a class="btn btn-ghost" href="<?= e(url('/examples')) ?>"><?= e(t('home.cta_examples')) ?></a>
         </div>
     <?php else: ?>
         <ul class="projects">
@@ -27,7 +27,7 @@ push_script('js/pages/dashboard.js');
                 <li class="project" data-project-id="<?= (int) $p['id'] ?>">
                     <a class="project-thumb squared" href="<?= e(url('/editor/' . (int) $p['id'])) ?>" tabindex="-1" aria-hidden="true">
                         <?php if (!empty($p['has_thumb'])): ?>
-                            <img src="<?= e(url('/thumb/' . (int) $p['id'] . '.svg', ['v' => strtotime((string) $p['updated_at'])])) ?>" alt="" loading="lazy">
+                            <img src="<?= e(url('/thumb/' . (int) $p['id'] . '.svg', ['v' => strtotime((string) $p['updated_at'])], '')) ?>" alt="" loading="lazy">
                         <?php else: ?>
                             <span class="placeholder"><?= e(t('dashboard.no_preview')) ?></span>
                         <?php endif; ?>
@@ -44,7 +44,7 @@ push_script('js/pages/dashboard.js');
                         <?php endif; ?>
                         <div class="project-actions">
                             <a class="btn btn-ghost btn-small" href="<?= e(url('/editor/' . (int) $p['id'])) ?>"><?= e(t('common.open')) ?></a>
-                            <button type="button" class="btn btn-ghost btn-small" data-action="share" data-url="<?= e(absolute_url('/p/' . $p['share_token'])) ?>" data-enabled="<?= (int) $p['share_enabled'] ?>"><?= e(t('editor.share')) ?></button>
+                            <button type="button" class="btn btn-ghost btn-small" data-action="share" data-url="<?= e(absolute_url('/p/' . $p['share_token'], '')) ?>" data-enabled="<?= (int) $p['share_enabled'] ?>"><?= e(t('editor.share')) ?></button>
                             <button type="button" class="btn btn-ghost btn-small" data-action="duplicate"><?= e(t('editor.duplicate')) ?></button>
                             <button type="button" class="btn btn-danger btn-small" data-action="delete" data-title="<?= e($p['title']) ?>"><?= e(t('common.delete')) ?></button>
                         </div>

@@ -25,12 +25,7 @@ final class DashboardController
             'guest' => $guest,
             'noindex' => true,
             'bodyClass' => 'page-dashboard',
-            'config' => [
-                'csrf' => csrf_token(),
-                'base' => url('/'),
-                'lang' => \App\I18n::lang(),
-                'i18n' => \App\I18n::jsStrings(),
-            ],
+            'config' => js_config(),
         ]);
     }
 }

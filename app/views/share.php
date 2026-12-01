@@ -20,7 +20,7 @@ $author = !empty($project['author_name']) ? t('share.by', ['name' => (string) $p
                 <a class="btn btn-primary" href="<?= e(url('/editor/' . (int) $project['id'])) ?>"><?= e(t('share.edit')) ?></a>
             <?php endif; ?>
             <a class="btn <?= $owner ? 'btn-ghost' : 'btn-primary' ?>" href="<?= e(url('/editor', ['fork' => $project['share_token']])) ?>"><?= e(t('share.make_copy')) ?></a>
-            <button type="button" class="btn btn-ghost" data-copy="<?= e(absolute_url('/p/' . $project['share_token'])) ?>" data-copied="<?= e(t('common.copied')) ?>"><?= e(t('share.copy_link')) ?></button>
+            <button type="button" class="btn btn-ghost" data-copy="<?= e(absolute_url('/p/' . $project['share_token'], '')) ?>" data-copied="<?= e(t('common.copied')) ?>"><?= e(t('share.copy_link')) ?></button>
         </div>
     </div>
     <div class="viewer" id="viewer">

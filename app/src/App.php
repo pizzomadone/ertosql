@@ -28,6 +28,10 @@ final class App
     public $method = 'GET';
     /** @var array<string,mixed>|null rotta corrente */
     public $route;
+    /** @var string|null lingua indicata nell'URL (/it/..., /es/...), null per la lingua predefinita */
+    public $urlLang;
+    /** @var bool l'URL inizia con il codice della lingua predefinita (/en/...) */
+    public $defaultLangPrefix = false;
 
     public static function get(): App
     {
@@ -69,11 +73,6 @@ final class App
             Migrator::ensure($app->db);
             if (PHP_SAPI !== 'cli') {
                 Auth::init();
-                $u = Auth::user();
-                if ($u && !empty($u['lang']) && empty($_GET['lang']) && empty($_COOKIE['ertosql_lang'])
-                    && isset(I18n::available()[(string) $u['lang']])) {
-                    I18n::setLang((string) $u['lang']);
-                }
             }
             Maintenance::maybeRun($app->db);
         }
@@ -89,7 +88,7 @@ final class App
     private static function merge(array $base, array $over): array
     {
         foreach ($over as $k => $v) {
-            if (is_array($v) && isset($base[$k]) && is_array($base[$k]) && array_keys($v) !== range(0, count($v) - 1)) {
+            if ($k !== 'languages' && is_array($v) && isset($base[$k]) && is_array($base[$k]) && array_keys($v) !== range(0, count($v) - 1)) {
                 $base[$k] = self::merge($base[$k], $v);
             } else {
                 $base[$k] = $v;
@@ -172,6 +171,20 @@ final class App
             $uriPath = substr($uriPath, 10);
         }
         $path = '/' . trim($uriPath, '/');
+
+        // Prefisso di lingua: /it/editor → lingua "it", percorso "/editor"
+        if (preg_match('#^/([a-z]{2})(/.*)?$#', $path, $m)) {
+            $code = $m[1];
+            $languages = (array) $this->config('languages', []);
+            if (isset($languages[$code]) && is_file(ERTOSQL_ROOT . '/lang/' . $code . '.php')) {
+                if ($code === (string) $this->config('default_lang', 'en')) {
+                    $this->defaultLangPrefix = true;
+                } else {
+                    $this->urlLang = $code;
+                }
+                $path = isset($m[2]) && $m[2] !== '' ? $m[2] : '/';
+            }
+        }
         $this->path = $path;
     }
 
@@ -187,10 +200,13 @@ final class App
         $this->sendSecurityHeaders();
 
         $match = $router->match($this->method, $this->path);
+        if ($match !== null && in_array($this->method, ['GET', 'HEAD'], true) && !empty($match['route']['track'])) {
+            $this->languageRedirect();
+        }
         if ($match === null) {
             if ($router->pathExists($this->path)) {
                 http_response_code(405);
-                echo 'Metodo non consentito';
+                echo e(t('errors.http_405'));
                 return;
             }
             abort(404);
@@ -210,6 +226,49 @@ final class App
         } else {
             $handler(...array_values($params));
         }
+    }
+
+    /**
+     * Porta il visitatore nella sua lingua:
+     *  - ?lang=xx (scelta esplicita dal menu): salva la preferenza e apre la pagina in quella lingua;
+     *  - /en/... → stesso indirizzo senza prefisso (l'inglese non ha prefisso);
+     *  - pagina senza prefisso: se il visitatore preferisce un'altra lingua (cookie, account o
+     *    browser) viene portato alla versione tradotta. I motori di ricerca restano sull'inglese.
+     */
+    private function languageRedirect(): void
+    {
+        $default = (string) $this->config('default_lang', 'en');
+        $available = I18n::available();
+        $query = $_GET;
+        $target = null;
+
+        if (isset($query['lang']) && isset($available[(string) $query['lang']])) {
+            $target = (string) $query['lang'];
+            Session::setCookie('ertosql_lang', $target, time() + 365 * 86400);
+            unset($query['lang']);
+            if (Auth::check()) {
+                db()->update('users', ['lang' => $target], 'id = :id', ['id' => (int) Auth::id()]);
+            }
+        } elseif ($this->defaultLangPrefix) {
+            $target = $default;
+        } elseif ($this->urlLang === null) {
+            $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+            if (!Stats::isBot($ua)) {
+                $pref = I18n::preferredLanguage();
+                if ($pref !== null && $pref !== $default) {
+                    $target = $pref;
+                }
+            }
+        }
+        if ($target === null) {
+            return;
+        }
+        $current = $this->urlLang ?? $default;
+        if ($target === $current && !$this->defaultLangPrefix && !isset($_GET['lang'])) {
+            return;
+        }
+        header('Vary: Accept-Language, Cookie');
+        redirect(url($this->path, $query, $target), 302);
     }
 
     private function sendSecurityHeaders(): void
@@ -260,7 +319,7 @@ final class App
             try {
                 echo view('errors/500', ['debug' => $debug ? (string) $e : null]);
             } catch (Throwable $inner) {
-                echo 'Errore interno del server.';
+                echo 'Internal server error.';
             }
         });
     }

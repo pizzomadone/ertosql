@@ -11,7 +11,8 @@ import { guessType } from './types.js';
 import { camel } from './names.js';
 
 export const MODEL_VERSION = 1;
-export const NOTATIONS = ['box', 'chen'];
+export const NOTATIONS = ['box', 'chen', 'crow'];
+export const ENTITY_COLORS = ['blue', 'yellow', 'orange', 'cyan', 'pink', 'green', 'gray'];
 
 let counter = 0;
 export function uid(prefix = 'x') {
@@ -23,7 +24,7 @@ export function emptyModel(notation = 'box') {
   return {
     version: MODEL_VERSION,
     notation: NOTATIONS.includes(notation) ? notation : 'box',
-    settings: { cardinality: 'minmax', showTypes: false },
+    settings: { cardinality: 'minmax', showTypes: false, showRelNames: true },
     entities: [],
     relationships: [],
     notes: [],
@@ -48,7 +49,7 @@ export function newAttribute(name = '', opts = {}) {
 }
 
 export function newEntity(name, x, y) {
-  return { id: uid('e'), name, x: Math.round(x), y: Math.round(y), attributes: [] };
+  return { id: uid('e'), name, x: Math.round(x), y: Math.round(y), color: null, attributes: [] };
 }
 
 export function newRelationship(name, aId, bId) {
@@ -116,6 +117,7 @@ export function normalize(raw) {
   const s = raw.settings || {};
   m.settings.cardinality = s.cardinality === 'simple' ? 'simple' : 'minmax';
   m.settings.showTypes = !!s.showTypes;
+  m.settings.showRelNames = s.showRelNames === undefined ? true : !!s.showRelNames;
 
   for (const e of Array.isArray(raw.entities) ? raw.entities : []) {
     let id = str(e && e.id, 40) || uid('e');
@@ -126,6 +128,7 @@ export function normalize(raw) {
       name: str(e.name, 100),
       x: Math.round(num(e.x)),
       y: Math.round(num(e.y)),
+      color: ENTITY_COLORS.includes(e.color) ? e.color : null,
       attributes: (Array.isArray(e.attributes) ? e.attributes : []).map((a) => normAttr(a, ids)),
     });
   }
@@ -280,15 +283,20 @@ export function removeNote(model, id) {
   model.notes = model.notes.filter((n) => n.id !== id);
 }
 
+/** Nome della chiave creata in automatico: pattern "{entity}ID", "Codice{entity}", ... */
+export function defaultKeyName(pattern, entityName) {
+  return String(pattern || '{entity}ID').replace('{entity}', camel(entityName || ''));
+}
+
 /**
  * Rinomina un'entità aggiornando anche la chiave creata in automatico
- * ("CodiceEntità1" → "CodiceMuseo").
+ * ("Entity1ID" → "MuseumID", "CodiceEntità1" → "CodiceMuseo").
  */
-export function renameEntity(entity, newName) {
-  const oldKey = 'Codice' + camel(entity.name);
+export function renameEntity(entity, newName, pattern = '{entity}ID') {
+  const oldKey = defaultKeyName(pattern, entity.name);
   for (const a of entity.attributes) {
     if (a.pk && a.name === oldKey && camel(newName)) {
-      a.name = 'Codice' + camel(newName);
+      a.name = defaultKeyName(pattern, newName);
     }
   }
   entity.name = newName;

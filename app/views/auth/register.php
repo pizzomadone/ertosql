@@ -4,7 +4,7 @@
         <p class="lead"><?= e(t('auth.registration_closed')) ?></p>
     <?php else: ?>
     <p class="lead"><?= e(t('auth.register_lead')) ?></p>
-    <form method="post" action="<?= e(url('/registrati')) ?>">
+    <form method="post" action="<?= e(url('/register')) ?>">
         <?= csrf_field() ?>
         <label class="field"><span class="field-label"><?= e(t('auth.name')) ?></span>
             <input class="input" type="text" name="name" value="<?= e(old('name')) ?>" required minlength="2" maxlength="100" autocomplete="name" autofocus></label>

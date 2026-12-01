@@ -7,10 +7,15 @@
         </div>
         <nav class="footer-nav" aria-label="<?= e(t('footer.nav')) ?>">
             <a href="<?= e(url('/editor')) ?>"><?= e(t('nav.editor')) ?></a>
-            <a href="<?= e(url('/esempi')) ?>"><?= e(t('nav.examples')) ?></a>
-            <a href="<?= e(url('/guida')) ?>"><?= e(t('nav.guide')) ?></a>
+            <a href="<?= e(url('/examples')) ?>"><?= e(t('nav.examples')) ?></a>
+            <a href="<?= e(url('/guide')) ?>"><?= e(t('nav.guide')) ?></a>
             <a href="<?= e(url('/privacy')) ?>"><?= e(t('footer.privacy')) ?></a>
         </nav>
-        <p class="footer-small">© <?= date('Y') ?> ERtoSQL.com</p>
+        <div class="footer-langs">
+            <?php foreach (language_alternates() as $code => $alt): ?>
+                <a href="<?= e(url(app()->path, ['lang' => $code], $code)) ?>" hreflang="<?= e($code) ?>" lang="<?= e($code) ?>"<?= $code === \App\I18n::lang() ? ' aria-current="true"' : '' ?>><?= e($alt['label']) ?></a>
+            <?php endforeach; ?>
+            <p class="footer-small">© <?= date('Y') ?> ERtoSQL.com</p>
+        </div>
     </div>
 </footer>

@@ -30,7 +30,7 @@ final class ShareController
             }
         }
 
-        $config = [
+        $config = js_config([
             'project' => [
                 'id' => (int) $p['id'],
                 'title' => (string) $p['title'],
@@ -38,16 +38,12 @@ final class ShareController
                 'data' => json_decode((string) $p['data'], true),
                 'shareToken' => (string) $p['share_token'],
             ],
-            'csrf' => csrf_token(),
-            'base' => url('/'),
-            'lang' => \App\I18n::lang(),
-            'i18n' => \App\I18n::jsStrings(),
             'fonts' => [
                 'regular' => asset('fonts/atkinson-hyperlegible-latin-400-normal.woff2'),
                 'bold' => asset('fonts/atkinson-hyperlegible-latin-700-normal.woff2'),
                 'italic' => asset('fonts/atkinson-hyperlegible-latin-400-italic.woff2'),
             ],
-        ];
+        ]);
 
         page('share', [
             'title' => (string) $p['title'],

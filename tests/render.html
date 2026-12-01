@@ -6,12 +6,15 @@ body{margin:0;background:#fff;font-family:'Atkinson Hyperlegible'}</style></head
 <body><div id="out"></div>
 <script type="module">
 import { loadExample } from '/public/assets/js/core/examples.js';
+import { setI18n } from '/public/assets/js/core/i18n.js';
 import { computeLayout, clearMeasureCache } from '/public/assets/js/render/geometry.js';
 import { standaloneSVG } from '/public/assets/js/render/svg.js';
 await document.fonts.load('700 15px "Atkinson Hyperlegible"'); await document.fonts.load('400 14px "Atkinson Hyperlegible"');
 clearMeasureCache();
 const p = new URLSearchParams(location.search);
-const ex = loadExample(p.get('ex') || 'musei');
+const lang = p.get('lang') || 'en';
+setI18n(lang, { model: { fk_order: ['en', 'de'].includes(lang) ? 'entity_first' : 'key_first' } });
+const ex = loadExample(p.get('ex') || 'museums', lang);
 if (p.get('notation')) ex.model.notation = p.get('notation');
 document.getElementById('out').innerHTML = standaloneSVG(ex.model, computeLayout(ex.model));
 document.body.dataset.ready = '1';

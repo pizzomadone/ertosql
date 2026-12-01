@@ -2,6 +2,8 @@
 // diagramma, per entrambe le notazioni. Il risultato serve al disegno,
 // alla selezione con il mouse e all'esportazione.
 
+import { layoutCrow } from './crow.js';
+
 export const FONT = "'Atkinson Hyperlegible', Arial, Helvetica, sans-serif";
 
 export const SIZES = {
@@ -139,10 +141,33 @@ function boxRows(attrs, showTypes) {
 // Layout completo
 // ---------------------------------------------------------------------
 export function computeLayout(model) {
-  const notation = model.notation === 'chen' ? 'chen' : 'box';
+  const notation = ['chen', 'crow'].includes(model.notation) ? model.notation : 'box';
   const showTypes = !!(model.settings && model.settings.showTypes);
   const L = { notation, entities: new Map(), rels: new Map(), attrs: new Map(), notes: new Map(), obstacles: [] };
 
+  if (notation === 'crow') layoutCrow(model, L);
+  else layoutClassic(model, L, notation, showTypes);
+
+  // Commenti
+  for (const nt of model.notes) {
+    const S = SIZES.note;
+    const lines = wrapText(nt.text || '', nt.w - S.pad * 2, S.size);
+    const h = Math.max(36, lines.length * S.line + S.pad * 2 - 2);
+    const g = { id: nt.id, x: nt.x, y: nt.y, w: nt.w, h, cx: nt.x + nt.w / 2, cy: nt.y + h / 2, lines, target: null };
+    const anchor = targetAnchor(L, nt.target, g);
+    if (anchor) {
+      g.target = anchor;
+      g.start = rectBorder(g, anchor.x, anchor.y);
+    }
+    L.notes.set(nt.id, g);
+  }
+
+  L.bounds = computeBounds(L);
+  return L;
+}
+
+/** Notazione a riquadri e notazione di Chen */
+function layoutClassic(model, L, notation, showTypes) {
   // Entità
   for (const e of model.entities) {
     const name = e.name || '—';
@@ -506,22 +531,6 @@ export function computeLayout(model) {
     }
   }
 
-  // Commenti
-  for (const nt of model.notes) {
-    const S = SIZES.note;
-    const lines = wrapText(nt.text || '', nt.w - S.pad * 2, S.size);
-    const h = Math.max(36, lines.length * S.line + S.pad * 2 - 2);
-    const g = { id: nt.id, x: nt.x, y: nt.y, w: nt.w, h, cx: nt.x + nt.w / 2, cy: nt.y + h / 2, lines, target: null };
-    const anchor = targetAnchor(L, nt.target, g);
-    if (anchor) {
-      g.target = anchor;
-      g.start = rectBorder(g, anchor.x, anchor.y);
-    }
-    L.notes.set(nt.id, g);
-  }
-
-  L.bounds = computeBounds(L);
-  return L;
 }
 
 function targetAnchor(L, target, noteG) {

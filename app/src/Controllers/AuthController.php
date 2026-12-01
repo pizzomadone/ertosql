@@ -13,7 +13,7 @@ final class AuthController
     public function showLogin(): void
     {
         if (Auth::check()) {
-            redirect('/progetti');
+            redirect('/projects');
         }
         page('auth/login', ['title' => t('auth.login_title'), 'noindex' => false]);
     }
@@ -40,7 +40,7 @@ final class AuthController
         }
         RateLimiter::clear($mailKey);
         clear_old();
-        $intended = (string) ($_SESSION['_intended'] ?? '/progetti');
+        $intended = (string) ($_SESSION['_intended'] ?? '/projects');
         unset($_SESSION['_intended']);
         flash('success', t('auth.welcome_back', ['name' => (string) (Auth::user()['name'] ?? '')]));
         redirect($this->safePath($intended));
@@ -49,7 +49,7 @@ final class AuthController
     public function showRegister(): void
     {
         if (Auth::check()) {
-            redirect('/progetti');
+            redirect('/projects');
         }
         page('auth/register', ['title' => t('auth.register_title'), 'open' => (bool) config('registration_open', true)]);
     }
@@ -72,7 +72,7 @@ final class AuthController
         }
         if (!RateLimiter::hit('register:' . client_ip(), 10, 3600)) {
             flash('error', t('auth.too_many_attempts'));
-            redirect('/registrati');
+            redirect('/register');
         }
 
         $errors = [];
@@ -98,7 +98,7 @@ final class AuthController
             foreach ($errors as $err) {
                 flash('error', $err);
             }
-            redirect('/registrati');
+            redirect('/register');
         }
 
         $id = db()->insert('users', [
@@ -114,7 +114,7 @@ final class AuthController
         $user = db()->one('SELECT * FROM users WHERE id = ?', [$id]);
         Auth::login((array) $user, true);
         flash('success', t('auth.registered', ['name' => $name]));
-        redirect('/progetti');
+        redirect('/projects');
     }
 
     public function logout(): void
@@ -136,7 +136,7 @@ final class AuthController
         $email = mb_strtolower(trim((string) ($_POST['email'] ?? '')));
         if (!RateLimiter::hit('forgot:' . client_ip(), 5, 3600) || !RateLimiter::hit('forgot:' . $email, 3, 3600)) {
             flash('error', t('auth.too_many_attempts'));
-            redirect('/password-dimenticata');
+            redirect('/forgot-password');
         }
         $user = db()->one('SELECT id, name, email FROM users WHERE email = ?', [$email]);
         if ($user) {
@@ -148,7 +148,7 @@ final class AuthController
                 'expires_at' => date('Y-m-d H:i:s', time() + 3600),
                 'created_at' => now(),
             ]);
-            $link = absolute_url('/reimposta-password/' . $token);
+            $link = absolute_url('/reset-password/' . $token);
             Mailer::send(
                 (string) $user['email'],
                 t('auth.reset_mail_subject'),
@@ -164,7 +164,7 @@ final class AuthController
     {
         if (!$this->findReset($token)) {
             flash('error', t('auth.reset_invalid'));
-            redirect('/password-dimenticata');
+            redirect('/forgot-password');
         }
         page('auth/reset', ['title' => t('auth.reset_title'), 'token' => $token, 'noindex' => true]);
     }
@@ -175,16 +175,16 @@ final class AuthController
         $row = $this->findReset($token);
         if (!$row) {
             flash('error', t('auth.reset_invalid'));
-            redirect('/password-dimenticata');
+            redirect('/forgot-password');
         }
         $password = (string) ($_POST['password'] ?? '');
         if (mb_strlen($password) < 8) {
             flash('error', t('auth.err_password_short'));
-            redirect('/reimposta-password/' . $token);
+            redirect('/reset-password/' . $token);
         }
         if ($password !== (string) ($_POST['password_confirm'] ?? '')) {
             flash('error', t('auth.err_password_match'));
-            redirect('/reimposta-password/' . $token);
+            redirect('/reset-password/' . $token);
         }
         db()->update('users', ['password_hash' => Auth::hashPassword($password)], 'id = :id', ['id' => (int) $row['user_id']]);
         db()->run('DELETE FROM password_resets WHERE user_id = ?', [(int) $row['user_id']]);
@@ -209,7 +209,7 @@ final class AuthController
     private function safePath(string $path): string
     {
         if ($path === '' || $path[0] !== '/' || strpos($path, '//') === 0) {
-            return '/progetti';
+            return '/projects';
         }
         return $path;
     }

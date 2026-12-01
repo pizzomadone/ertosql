@@ -1,7 +1,7 @@
 <div class="auth-card">
     <h1><?= e(t('auth.forgot_title')) ?></h1>
     <p class="lead"><?= e(t('auth.forgot_lead')) ?></p>
-    <form method="post" action="<?= e(url('/password-dimenticata')) ?>">
+    <form method="post" action="<?= e(url('/forgot-password')) ?>">
         <?= csrf_field() ?>
         <label class="field"><span class="field-label"><?= e(t('auth.email')) ?></span>
             <input class="input" type="email" name="email" required autocomplete="email" autofocus></label>

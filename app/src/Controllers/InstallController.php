@@ -110,7 +110,7 @@ final class InstallController
                 'email' => $in['admin_email'],
                 'password_hash' => Auth::hashPassword($in['admin_password']),
                 'role' => 'admin',
-                'lang' => 'it',
+                'lang' => \App\I18n::lang(),
                 'created_at' => now(),
                 'last_login_at' => null,
             ]);

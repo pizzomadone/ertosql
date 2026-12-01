@@ -1,20 +1,9 @@
 <?php
-push_script('js/pages/diagrams.js');
-$fig = function (array $model, string $caption): string {
-    return '<figure><div class="squared" data-diagram="' . e(json_encode($model, JSON_UNESCAPED_UNICODE)) . '"></div><figcaption>' . e($caption) . '</figcaption></figure>';
-};
-$cittaMuseo = function (string $notation, array $cittaEnd, array $museoEnd) {
-    return [
-        'notation' => $notation,
-        'entities' => [
-            ['id' => 'c', 'name' => 'Città', 'x' => 0, 'y' => 0, 'attributes' => [['id' => 'c1', 'name' => 'CodiceCittà', 'pk' => true], ['id' => 'c2', 'name' => 'Nome']]],
-            ['id' => 'm', 'name' => 'Museo', 'x' => 380, 'y' => 0, 'attributes' => [['id' => 'm1', 'name' => 'CodiceMuseo', 'pk' => true], ['id' => 'm2', 'name' => 'Denominazione']]],
-        ],
-        'relationships' => [['id' => 'r', 'name' => 'Ospitare', 'ends' => [
-            array_merge(['entity' => 'c'], $cittaEnd), array_merge(['entity' => 'm'], $museoEnd),
-        ]]],
-    ];
-};
+include __DIR__ . '/_guide_figures.php';
+$names = [
+    'city' => 'Città', 'city_key' => 'CodiceCittà', 'city_name' => 'Nome',
+    'museum' => 'Museo', 'museum_key' => 'CodiceMuseo', 'museum_name' => 'Denominazione', 'rel' => 'Ospitare',
+];
 ?>
 <header class="page-head wrap">
     <h1>Guida a ERtoSQL</h1>
@@ -24,7 +13,7 @@ $cittaMuseo = function (string $notation, array $cittaEnd, array $museoEnd) {
 <div class="wrap guide-layout">
     <nav class="toc" aria-label="Indice della guida">
         <ol>
-            <li><a href="#notazioni">Le due notazioni</a></li>
+            <li><a href="#notazioni">Le tre notazioni</a></li>
             <li><a href="#disegnare">Disegnare</a></li>
             <li><a href="#cardinalita">Cardinalità e lettura</a></li>
             <li><a href="#attributi">Attributi</a></li>
@@ -37,12 +26,12 @@ $cittaMuseo = function (string $notation, array $cittaEnd, array $museoEnd) {
     </nav>
 
     <article class="prose">
-        <h2 id="notazioni">Le due notazioni</h2>
+        <h2 id="notazioni">Le tre notazioni</h2>
         <p>All'inizio di un nuovo progetto scegli come disegnare il diagramma. Puoi cambiare notazione in qualsiasi momento dalla barra in alto: il modello resta lo stesso, cambia solo il disegno.</p>
 
         <h3>Notazione a riquadri</h3>
         <p>È quella usata in molti libri di testo delle scuole superiori. Ogni entità è un riquadro con il nome in alto e l'elenco degli attributi; l'identificatore è segnato con <code>{PK}</code>.</p>
-        <?= $fig($cittaMuseo('box', ['min' => 0, 'max' => 'N'], ['min' => 1, 'max' => '1']), 'Città e Museo nella notazione a riquadri.') ?>
+        <?= $fig($cityMuseum('box', $names, ['min' => 0, 'max' => 'N'], ['min' => 1, 'max' => '1']), 'Città e Museo nella notazione a riquadri.') ?>
         <ul>
             <li><strong>Linea continua</strong> vicino a un'entità: la partecipazione è obbligatoria («ogni museo <em>deve</em>…»).</li>
             <li><strong>Linea tratteggiata</strong>: la partecipazione è facoltativa («ogni città <em>può</em>…»).</li>
@@ -52,8 +41,21 @@ $cittaMuseo = function (string $notation, array $cittaEnd, array $museoEnd) {
 
         <h3>Notazione classica con i rombi</h3>
         <p>È la notazione di Chen, usata nei corsi universitari: entità come rettangoli, associazioni come rombi, attributi come ellissi. L'identificatore è sottolineato. Accanto a ogni entità compare la coppia <strong>(min,max)</strong>: quante volte ogni istanza di quell'entità partecipa all'associazione.</p>
-        <?= $fig($cittaMuseo('chen', ['min' => 0, 'max' => 'N'], ['min' => 1, 'max' => '1']), 'Lo stesso modello con rombi ed ellissi: (0,N) per Città, (1,1) per Museo.') ?>
+        <?= $fig($cityMuseum('chen', $names, ['min' => 0, 'max' => 'N'], ['min' => 1, 'max' => '1']), 'Lo stesso modello con rombi ed ellissi: (0,N) per Città, (1,1) per Museo.') ?>
         <p>Nelle impostazioni del progetto puoi mostrare le cardinalità anche nella forma semplice 1 e N.</p>
+
+        <h3>Tabelle con zampa di gallina</h3>
+        <p>È l'aspetto dei programmi di progettazione come Visual Paradigm o MySQL Workbench. Ogni entità è disegnata come una tabella: un'intestazione colorata e una riga per ogni colonna, con il tipo di dato. Disegni comunque il modello concettuale, ma mentre lavori vedi già le tabelle che ne derivano.</p>
+        <?= $fig($cityMuseum('crow', $names, ['min' => 0, 'max' => 'N'], ['min' => 1, 'max' => '1'], ['showTypes' => true]), 'Città e Museo come tabelle: la chiave esterna CodiceCittà compare da sola in Museo.') ?>
+        <ul>
+            <li>L'icona della <strong>chiave</strong> segna la chiave primaria; l'icona con la <strong>freccia</strong> e il corsivo segnano una chiave esterna.</li>
+            <li>La <strong>N</strong> a destra indica che la colonna accetta valori nulli.</li>
+            <li>Alle estremità delle linee la <strong>barretta</strong> vuol dire «uno», la <strong>zampa di gallina</strong> «molti», il <strong>cerchietto</strong> che il legame è facoltativo.</li>
+            <li>Le linee sono <strong>tratteggiate</strong> per le associazioni normali e <strong>continue</strong> per quelle che fanno da identificatore esterno.</li>
+        </ul>
+        <p>Le chiavi esterne non si aggiungono a mano: nascono dalle associazioni che disegni. Un'associazione molti a molti mostra da sola la tabella di collegamento, con una chiave per ciascun lato.</p>
+        <?= $fig($categoryFilm(['category' => 'Categoria', 'category_key' => 'CodiceCategoria', 'category_name' => 'Nome', 'film' => 'Film', 'film_key' => 'CodiceFilm', 'title' => 'Titolo', 'year' => 'AnnoUscita', 'rel' => 'Classificare']), 'Associazione N:N tra Categoria e Film: la tabella di collegamento Classificare è disegnata in grigio.') ?>
+        <p>Selezionando un'entità puoi cambiare il colore dell'intestazione. L'opzione «Mostra i nomi delle associazioni sulle linee» li nasconde o li mostra: in questi programmi di solito non compaiono.</p>
 
         <h2 id="disegnare">Disegnare</h2>
         <table>
@@ -95,7 +97,7 @@ $cittaMuseo = function (string $notation, array $cittaEnd, array $museoEnd) {
         <p>Un'associazione può collegare un'entità a se stessa: un corso è propedeutico a un altro corso, un dipendente è responsabile di altri dipendenti. In questi casi indica il <strong>ruolo</strong> di ciascun lato: i ruoli danno il nome alle chiavi esterne (<code>CodiceCorsoPropedeutico</code>, <code>CodiceCorsoSuccessivo</code>).</p>
 
         <h2 id="deboli">Identificatore esterno</h2>
-        <p>Un'entità debole non si identifica da sola: il numero di un'aula è unico solo all'interno dell'edificio. Nel lato dell'associazione con partecipazione (1,1) attiva «identificatore esterno»: la chiave dell'altra entità entra nella chiave primaria. Nella notazione di Chen l'entità e l'associazione vengono disegnate con il bordo doppio.</p>
+        <p>Un'entità debole non si identifica da sola: il numero di un'aula è unico solo all'interno dell'edificio. Nel lato dell'associazione con partecipazione (1,1) attiva «identificatore esterno»: la chiave dell'altra entità entra nella chiave primaria. Nella notazione di Chen l'entità e l'associazione vengono disegnate con il bordo doppio, in quella a tabelle la linea diventa continua.</p>
 
         <h2 id="conversione">Regole di conversione</h2>
         <table>

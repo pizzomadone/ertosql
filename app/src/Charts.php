@@ -61,7 +61,7 @@ final class Charts
         foreach ($ticks as $tv) {
             $ty = round($y((int) $tv), 1);
             $svg .= '<line x1="' . $ml . '" x2="' . ($ml + $pw) . '" y1="' . $ty . '" y2="' . $ty . '" stroke="' . self::GRID . '" stroke-width="1"/>';
-            $svg .= '<text x="' . ($ml - 8) . '" y="' . ($ty + 4) . '" text-anchor="end" font-size="12" fill="' . self::TEXT . '">' . number_format((int) $tv, 0, ',', '.') . '</text>';
+            $svg .= '<text x="' . ($ml - 8) . '" y="' . ($ty + 4) . '" text-anchor="end" font-size="12" fill="' . self::TEXT . '">' . format_number((int) $tv) . '</text>';
         }
         // etichette asse X: al massimo ~8
         $every = max(1, (int) ceil($n / 8));
@@ -71,7 +71,7 @@ final class Charts
             if (($i % $every !== 0 && !$isLast) || ($isLast && $i % $every !== 0 && $i % $every < $every * 0.6)) {
                 continue;
             }
-            $svg .= '<text x="' . round($x($i), 1) . '" y="' . ($H - 8) . '" text-anchor="middle" font-size="12" fill="' . self::TEXT . '">' . e(date('d/m', (int) strtotime($d))) . '</text>';
+            $svg .= '<text x="' . round($x($i), 1) . '" y="' . ($H - 8) . '" text-anchor="middle" font-size="12" fill="' . self::TEXT . '">' . e(date(t('format.short_date'), (int) strtotime($d))) . '</text>';
         }
         foreach ($series as $si => $s) {
             $color = self::SERIES[$si % count(self::SERIES)];
@@ -100,7 +100,7 @@ final class Charts
         $svg .= '</svg>';
 
         $payload = [
-            'labels' => array_map(function ($d) { return date('d/m/Y', (int) strtotime($d)); }, $labels),
+            'labels' => array_map(function ($d) { return format_date($d); }, $labels),
             'series' => array_map(function ($s, $i) {
                 return ['name' => $s['name'], 'values' => array_map('intval', $s['values']), 'color' => self::SERIES[$i % 2]];
             }, $series, array_keys($series)),
@@ -134,7 +134,7 @@ final class Charts
         foreach ($ticks as $tv) {
             $ty = round($mt + $ph - $ph * $tv / $top, 1);
             $svg .= '<line x1="' . $ml . '" x2="' . ($ml + $pw) . '" y1="' . $ty . '" y2="' . $ty . '" stroke="' . self::GRID . '" stroke-width="1"/>';
-            $svg .= '<text x="' . ($ml - 8) . '" y="' . ($ty + 4) . '" text-anchor="end" font-size="12" fill="' . self::TEXT . '">' . number_format((int) $tv, 0, ',', '.') . '</text>';
+            $svg .= '<text x="' . ($ml - 8) . '" y="' . ($ty + 4) . '" text-anchor="end" font-size="12" fill="' . self::TEXT . '">' . format_number((int) $tv) . '</text>';
         }
         foreach ($items as $i => $it) {
             $v = (int) $it['value'];
@@ -142,7 +142,7 @@ final class Charts
             $h = $ph * $v / $top;
             $x0 = round($cx - $bw / 2, 1);
             $y0 = round($mt + $ph - $h, 1);
-            $title = $it['label'] . ': ' . number_format($v, 0, ',', '.') . ' ' . $unit;
+            $title = $it['label'] . ': ' . format_number($v) . ' ' . $unit;
             $svg .= '<g class="col" tabindex="0" aria-label="' . e($title) . '" data-tip="' . e($title) . '">';
             $svg .= '<rect x="' . round($cx - $band / 2, 1) . '" y="' . $mt . '" width="' . round($band, 1) . '" height="' . $ph . '" fill="transparent"/>';
             if ($v > 0) {

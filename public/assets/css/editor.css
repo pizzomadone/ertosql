@@ -236,3 +236,16 @@ body.output-collapsed .output-toggle svg { transform: rotate(180deg); }
   .start-options { grid-template-columns: 1fr; }
   .start-preview { height: 110px; }
 }
+
+.notation-pick { grid-template-columns: repeat(3, 1fr); }
+.notation-icon-crow { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 30'%3E%3Crect x='1' y='5' width='20' height='20' rx='3' fill='%23fffbd9' stroke='%231c2333'/%3E%3Crect x='43' y='5' width='20' height='20' rx='3' fill='%23e1f9fc' stroke='%231c2333'/%3E%3Cpath d='M21 15h22' stroke='%231c2333' stroke-dasharray='3 2'/%3E%3Cpath d='M25 11v8M28 11v8M43 15l-6-4M43 15l-6 4' stroke='%231c2333' fill='none'/%3E%3C/svg%3E"); }
+.start-options { grid-template-columns: repeat(3, 1fr); }
+.swatch-e-blue { background: #bcd0f0; border-color: #3d5a8a; }
+.swatch-e-yellow { background: #f8ec9c; border-color: #8a7a2b; }
+.swatch-e-orange { background: #f5d0ab; border-color: #8a5a2b; }
+.swatch-e-cyan { background: #b4ecf3; border-color: #2b7486; }
+.swatch-e-pink { background: #eec3ee; border-color: #7a3a7a; }
+.swatch-e-green { background: #c2e9c6; border-color: #2f6f3a; }
+.swatch-e-gray { background: #dde2ea; border-color: #55607a; }
+.swatches { flex-wrap: wrap; }
+@media (max-width: 860px) { .start-options { grid-template-columns: 1fr; } }

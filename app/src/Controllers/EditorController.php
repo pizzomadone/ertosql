@@ -57,19 +57,15 @@ final class EditorController
     private function render(array $boot): void
     {
         $user = Auth::user();
-        $config = array_merge($boot, [
+        $config = js_config(array_merge($boot, [
             'user' => $user ? ['name' => $user['name'], 'email' => $user['email']] : null,
             'guestDays' => (int) config('guest_retention_days', 15),
-            'csrf' => csrf_token(),
-            'base' => url('/'),
-            'lang' => \App\I18n::lang(),
-            'i18n' => \App\I18n::jsStrings(),
             'fonts' => [
                 'regular' => asset('fonts/atkinson-hyperlegible-latin-400-normal.woff2'),
                 'bold' => asset('fonts/atkinson-hyperlegible-latin-700-normal.woff2'),
                 'italic' => asset('fonts/atkinson-hyperlegible-latin-400-italic.woff2'),
             ],
-        ]);
+        ]));
         $title = $boot['project']['title'] ?? t('editor.page_title');
         echo view('editor', ['config' => $config, 'title' => $title]);
     }

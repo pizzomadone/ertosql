@@ -8,15 +8,15 @@ namespace App;
  * annidato di stringhe. Le sezioni elencate in JS_SECTIONS vengono passate
  * anche al JavaScript dell'editor.
  *
- * Ordine di scelta della lingua: ?lang=xx → cookie → preferenza utente →
- * intestazione Accept-Language del browser → lingua predefinita.
+ * La lingua dipende dall'URL: /it/..., /es/... ; senza prefisso è la lingua
+ * predefinita (inglese). App::languageRedirect porta il visitatore alla sua lingua.
  */
 final class I18n
 {
     public const JS_SECTIONS = ['common', 'editor', 'model', 'sql', 'reading', 'warnings', 'share'];
 
     /** @var string */
-    private static $lang = 'it';
+    private static $lang = 'en';
     /** @var array<string,mixed> */
     private static $strings = [];
     /** @var array<string,mixed> */
@@ -24,49 +24,90 @@ final class I18n
 
     public static function init(App $app): void
     {
-        $default = (string) $app->config('default_lang', 'it');
+        $default = (string) $app->config('default_lang', 'en');
         $available = self::available();
         $lang = $default;
-
-        $requested = isset($_GET['lang']) ? (string) $_GET['lang'] : '';
-        if ($requested !== '' && isset($available[$requested])) {
-            $lang = $requested;
-            if (PHP_SAPI !== 'cli') {
-                Session::setCookie('ertosql_lang', $lang, time() + 365 * 86400);
+        if ($app->urlLang !== null && isset($available[$app->urlLang])) {
+            $lang = $app->urlLang;
+        } elseif (strpos($app->path, '/api/') === 0) {
+            // le chiamate API indicano la lingua della pagina
+            $h = (string) ($_SERVER['HTTP_X_LANG'] ?? '');
+            if (isset($available[$h])) {
+                $lang = $h;
             }
-        } elseif (!empty($_COOKIE['ertosql_lang']) && isset($available[(string) $_COOKIE['ertosql_lang']])) {
-            $lang = (string) $_COOKIE['ertosql_lang'];
-        } elseif (!empty($_SERVER['HTTP_ACCEPT_LANGUAGE'])) {
-            foreach (explode(',', (string) $_SERVER['HTTP_ACCEPT_LANGUAGE']) as $part) {
-                $code = strtolower(substr(trim($part), 0, 2));
-                if (isset($available[$code])) {
-                    $lang = $code;
-                    break;
-                }
+        } elseif (strpos($app->path, '/install') === 0) {
+            $pref = self::fromAcceptLanguage();
+            if ($pref !== null) {
+                $lang = $pref;
             }
         }
         self::setLang($lang);
+    }
+
+    /** Lingua preferita dal visitatore: cookie, account, browser. null se nessuna */
+    public static function preferredLanguage(): ?string
+    {
+        $available = self::available();
+        $cookie = (string) ($_COOKIE['ertosql_lang'] ?? '');
+        if (isset($available[$cookie])) {
+            return $cookie;
+        }
+        $user = Auth::user();
+        if ($user && !empty($user['lang']) && isset($available[(string) $user['lang']])) {
+            return (string) $user['lang'];
+        }
+        return self::fromAcceptLanguage();
+    }
+
+    /** Prima lingua disponibile tra quelle indicate dal browser (Accept-Language) */
+    public static function fromAcceptLanguage(): ?string
+    {
+        $header = (string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '');
+        if ($header === '') {
+            return null;
+        }
+        $available = self::available();
+        $items = [];
+        foreach (explode(',', $header) as $i => $part) {
+            $bits = explode(';', trim($part));
+            $q = 1.0;
+            foreach (array_slice($bits, 1) as $b) {
+                if (strpos(trim($b), 'q=') === 0) {
+                    $q = (float) substr(trim($b), 2);
+                }
+            }
+            $items[] = [strtolower(substr(trim($bits[0]), 0, 2)), $q, $i];
+        }
+        usort($items, function ($a, $b) {
+            return $a[1] === $b[1] ? $a[2] <=> $b[2] : ($b[1] <=> $a[1]);
+        });
+        foreach ($items as [$code]) {
+            if (isset($available[$code])) {
+                return $code;
+            }
+        }
+        return null;
     }
 
     /** @return array<string,string> lingue configurate che hanno un file di traduzione */
     public static function available(): array
     {
         $out = [];
-        $configured = (array) App::get()->config('languages', ['it' => 'Italiano']);
+        $configured = (array) App::get()->config('languages', ['en' => 'English']);
         foreach ($configured as $code => $label) {
             if (is_file(ERTOSQL_ROOT . '/lang/' . $code . '.php')) {
                 $out[(string) $code] = (string) $label;
             }
         }
         if (!$out) {
-            $out['it'] = 'Italiano';
+            $out['en'] = 'English';
         }
         return $out;
     }
 
     public static function setLang(string $lang): void
     {
-        $default = (string) App::get()->config('default_lang', 'it');
+        $default = (string) App::get()->config('default_lang', 'en');
         self::$lang = $lang;
         self::$strings = self::load($lang);
         self::$fallback = $lang === $default ? [] : self::load($default);

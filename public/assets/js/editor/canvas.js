@@ -4,9 +4,8 @@ import { computeLayout } from '../render/geometry.js';
 import { renderDiagram, renderSelection, THEME } from '../render/svg.js';
 import {
   newEntity, newRelationship, newAttribute, newNote, nextName,
-  findEntity, findRelationship, findNote, findAttribute, renameEntity,
+  findEntity, findRelationship, findNote, findAttribute, renameEntity, defaultKeyName,
 } from '../core/model.js';
-import { camel } from '../core/names.js';
 import { guessType } from '../core/types.js';
 import { t } from '../core/i18n.js';
 
@@ -185,7 +184,7 @@ export class Canvas {
   hit(ev) {
     const el = ev.target && ev.target.closest ? ev.target.closest('[data-kind]') : null;
     if (!el) return null;
-    return { kind: el.dataset.kind, id: el.dataset.id, owner: el.dataset.owner || null };
+    return { kind: el.dataset.kind, id: el.dataset.id, owner: el.dataset.owner || null, entity: el.dataset.entity || null };
   }
 
   onWheel(ev) {
@@ -253,8 +252,8 @@ export class Canvas {
       return;
     }
     if (this.tool === 'relationship') {
-      if (hit && (hit.kind === 'entity' || (hit.kind === 'attribute' && findEntity(model, hit.owner)))) {
-        const entityId = hit.kind === 'entity' ? hit.id : hit.owner;
+      if (hit && (hit.kind === 'entity' || (hit.kind === 'attribute' && (hit.entity || findEntity(model, hit.owner))))) {
+        const entityId = hit.kind === 'entity' ? hit.id : (hit.entity || hit.owner);
         if (!this.pending) {
           this.pending = entityId;
           this.pointerWorld = world;
@@ -334,7 +333,11 @@ export class Canvas {
         const f = findAttribute(model, hit.id);
         if (!f) return;
         store.select(key('attribute', hit.id), { toggle: add });
-        if (this.layout.notation === 'chen') {
+        if (hit.entity) {
+          // notazione a zampa di gallina: la riga appartiene alla tabella dell'entità
+          const ent = findEntity(model, hit.entity);
+          if (ent) this.startMove(ev, world, [{ kind: 'entity', ref: ent }]);
+        } else if (this.layout.notation === 'chen') {
           this.startDrag(ev, { type: 'attr', attr: f.attr, ownerKind: f.ownerKind, owner: f.owner, start: world });
         } else if (f.ownerKind === 'entity') {
           this.startMove(ev, world, [{ kind: 'entity', ref: f.owner }]);
@@ -365,7 +368,7 @@ export class Canvas {
     let name;
     let pk = false;
     if (ownerKind === 'entity' && !owner.attributes.length) {
-      name = 'Codice' + camel(owner.name || '');
+      name = defaultKeyName(t('editor.default_pk'), owner.name);
       pk = true;
     } else {
       name = nextName(owner.attributes, t('editor.default_attribute'));
@@ -545,13 +548,14 @@ export class Canvas {
       target = findEntity(model, id);
       const g = L.entities.get(id);
       if (!target || !g) return;
-      rect = L.notation === 'box' ? { x: g.x, y: g.y, w: g.w, h: 34 } : { x: g.x, y: g.y, w: g.w, h: g.h };
+      rect = L.notation === 'chen' ? { x: g.x, y: g.y, w: g.w, h: g.h } : { x: g.x, y: g.y, w: g.w, h: L.notation === 'crow' ? 26 : 34 };
       value = target.name;
     } else if (kind === 'relationship') {
       target = findRelationship(model, id);
       const rg = L.rels.get(id);
       if (!target || !rg) return;
       if (rg.diamond) rect = { x: rg.diamond.x + 10, y: rg.P.y - 15, w: rg.diamond.w - 20, h: 30 };
+      else if (rg.junction) rect = { x: rg.junction.x, y: rg.junction.y, w: rg.junction.w, h: 26 };
       else rect = { x: rg.P.x - 80, y: rg.label ? rg.label.y - 19 : rg.P.y - 15, w: 160, h: 28 };
       value = target.name;
     } else if (kind === 'attribute') {
@@ -588,7 +592,7 @@ export class Canvas {
       input.remove();
       if (!save) return;
       if (kind === 'note') target.text = v.slice(0, 2000);
-      else if (kind === 'entity') renameEntity(target, v.trim().slice(0, 100));
+      else if (kind === 'entity') renameEntity(target, v.trim().slice(0, 100), t('editor.default_pk'));
       else {
         target.name = v.trim().slice(0, 100);
         if (kind === 'attribute' && target.typeAuto) target.type = guessType(target.name, target.pk);

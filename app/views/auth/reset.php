@@ -1,7 +1,7 @@
 <div class="auth-card">
     <h1><?= e(t('auth.reset_title')) ?></h1>
     <p class="lead"><?= e(t('auth.reset_lead')) ?></p>
-    <form method="post" action="<?= e(url('/reimposta-password/' . $token)) ?>">
+    <form method="post" action="<?= e(url('/reset-password/' . $token)) ?>">
         <?= csrf_field() ?>
         <label class="field"><span class="field-label"><?= e(t('auth.new_password')) ?></span>
             <input class="input" type="password" name="password" required minlength="8" autocomplete="new-password" autofocus>

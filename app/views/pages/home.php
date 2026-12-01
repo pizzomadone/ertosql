@@ -6,7 +6,7 @@
             <p class="hero-lead"><?= e(t('home.lead')) ?></p>
             <div class="hero-actions">
                 <a class="btn btn-primary btn-large" href="<?= e(url('/editor')) ?>"><?= e(t('home.cta_start')) ?></a>
-                <a class="btn btn-ghost btn-large" href="<?= e(url('/esempi')) ?>"><?= e(t('home.cta_examples')) ?></a>
+                <a class="btn btn-ghost btn-large" href="<?= e(url('/examples')) ?>"><?= e(t('home.cta_examples')) ?></a>
             </div>
             <p class="hero-note"><?= e(t('home.no_account', ['days' => (string) config('guest_retention_days', 15)])) ?></p>
         </div>
@@ -44,6 +44,14 @@
                     <a class="btn btn-ghost" href="<?= e(url('/editor', ['notation' => 'chen'])) ?>"><?= e(t('home.start_with_chen')) ?></a>
                 </div>
             </article>
+            <article class="notation-card">
+                <div class="preview squared" data-preview="crow"></div>
+                <div class="notation-card-body">
+                    <h3><?= e(t('editor.notation_crow')) ?></h3>
+                    <p><?= e(t('home.notation_crow_text')) ?></p>
+                    <a class="btn btn-ghost" href="<?= e(url('/editor', ['notation' => 'crow'])) ?>"><?= e(t('home.start_with_crow')) ?></a>
+                </div>
+            </article>
         </div>
     </div>
 </section>
@@ -78,7 +86,7 @@
     <div class="wrap teacher">
         <div>
             <h2><?= e(t('home.teacher_title')) ?></h2>
-            <p><?= e(t('home.teacher_text')) ?> <a href="<?= e(url('/guida')) ?>"><?= e(t('home.teacher_link')) ?></a></p>
+            <p><?= e(t('home.teacher_text')) ?> <a href="<?= e(url('/guide')) ?>"><?= e(t('home.teacher_link')) ?></a></p>
         </div>
         <aside class="callout">
             <strong><?= e(t('home.callout_title')) ?></strong>

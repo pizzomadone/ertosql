@@ -6,11 +6,12 @@
 import { t, getLang } from './i18n.js';
 import { grammarFor } from './grammar.js';
 
-function noun(name, plural, g) {
+export function noun(name, plural, g) {
   let n = String(name || '?').trim() || '?';
   if (plural) n = g.plural(n);
   // "Museo" → "museo" solo per i nomi di una parola con iniziale maiuscola
-  if (/^[A-ZÀ-Ý][a-zà-ÿ]+$/.test(n)) n = n.charAt(0).toLowerCase() + n.slice(1);
+  // (non in tedesco, dove i nomi hanno sempre la maiuscola)
+  if (g.lowerNouns && /^[A-ZÀ-Ý][a-zà-ÿ]+$/.test(n)) n = n.charAt(0).toLowerCase() + n.slice(1);
   return n;
 }
 
@@ -32,6 +33,7 @@ export function sentenceFor(model, rel, i) {
   const objGender = g.gender(obj ? obj.name : '');
   const subjGender = g.gender(subj ? subj.name : '');
   const quantity = t('reading.' + (many ? 'many' : 'one') + '_' + objGender);
+  const linkQuantity = t('reading.link_' + (many ? 'many' : 'one') + '_' + objGender);
   const modal = t(subjEnd.min === 1 ? 'reading.must' : 'reading.may');
   const params = {
     subject: noun(subj && subj.name, false, g),
@@ -50,7 +52,7 @@ export function sentenceFor(model, rel, i) {
   if (!isSubject && rel.inverse.trim()) {
     return t('reading.sentence', { ...params, verb: verb(rel.inverse) });
   }
-  return t('reading.sentence_generic_' + subjGender, params);
+  return t('reading.sentence_generic_' + subjGender, { ...params, quantity: linkQuantity });
 }
 
 /** Tutte le frasi del modello: [{ rel, sentences: [s0, s1] }] */

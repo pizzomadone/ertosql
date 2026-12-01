@@ -190,4 +190,68 @@ return [
             "CREATE INDEX IF NOT EXISTS ix_events_date_name ON stat_events(event_date, name)",
         ],
     ],
+
+    // v2: statistiche dettagliate (paese, versioni, dispositivo, dati del browser) e bot
+    2 => [
+        'mysql' => [
+            "ALTER TABLE visits
+                ADD COLUMN view_token CHAR(16) NULL,
+                ADD COLUMN page_lang VARCHAR(5) NULL,
+                ADD COLUMN country CHAR(2) NULL,
+                ADD COLUMN country_src VARCHAR(6) NULL,
+                ADD COLUMN browser_ver VARCHAR(12) NULL,
+                ADD COLUMN os_ver VARCHAR(16) NULL,
+                ADD COLUMN device_brand VARCHAR(30) NULL,
+                ADD COLUMN device_model VARCHAR(40) NULL,
+                ADD COLUMN in_app VARCHAR(30) NULL,
+                ADD COLUMN ref_page VARCHAR(191) NULL,
+                ADD COLUMN utm_source VARCHAR(60) NULL,
+                ADD COLUMN utm_medium VARCHAR(60) NULL,
+                ADD COLUMN utm_campaign VARCHAR(80) NULL,
+                ADD COLUMN screen VARCHAR(11) NULL,
+                ADD COLUMN viewport_w SMALLINT UNSIGNED NULL,
+                ADD COLUMN dpr VARCHAR(4) NULL,
+                ADD COLUMN timezone VARCHAR(40) NULL,
+                ADD COLUMN dark TINYINT(1) NULL,
+                ADD COLUMN touch TINYINT(1) NULL,
+                ADD COLUMN connection VARCHAR(8) NULL,
+                ADD COLUMN load_ms INT UNSIGNED NULL,
+                ADD COLUMN engaged_s INT UNSIGNED NULL,
+                ADD COLUMN scroll_pct TINYINT UNSIGNED NULL,
+                ADD KEY ix_visits_token (view_token)",
+            "CREATE TABLE IF NOT EXISTS bot_hits (
+                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                created_at DATETIME NOT NULL,
+                visit_date DATE NOT NULL,
+                bot VARCHAR(40) NOT NULL,
+                category VARCHAR(10) NOT NULL,
+                path VARCHAR(191) NOT NULL,
+                KEY ix_bot_date (visit_date)
+            )" . $mysqlTable,
+        ],
+        'sqlite' => array_merge(
+            array_map(function ($col) {
+                return 'ALTER TABLE visits ADD COLUMN ' . $col;
+            }, [
+                'view_token TEXT NULL', 'page_lang TEXT NULL', 'country TEXT NULL', 'country_src TEXT NULL',
+                'browser_ver TEXT NULL', 'os_ver TEXT NULL', 'device_brand TEXT NULL', 'device_model TEXT NULL',
+                'in_app TEXT NULL', 'ref_page TEXT NULL', 'utm_source TEXT NULL', 'utm_medium TEXT NULL',
+                'utm_campaign TEXT NULL', 'screen TEXT NULL', 'viewport_w INTEGER NULL', 'dpr TEXT NULL',
+                'timezone TEXT NULL', 'dark INTEGER NULL', 'touch INTEGER NULL', 'connection TEXT NULL',
+                'load_ms INTEGER NULL', 'engaged_s INTEGER NULL', 'scroll_pct INTEGER NULL',
+            ]),
+            [
+                "CREATE INDEX IF NOT EXISTS ix_visits_token ON visits(view_token)",
+                "CREATE TABLE IF NOT EXISTS bot_hits (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    created_at TEXT NOT NULL,
+                    visit_date TEXT NOT NULL,
+                    bot TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    path TEXT NOT NULL
+                )",
+                "CREATE INDEX IF NOT EXISTS ix_bot_date ON bot_hits(visit_date)",
+            ]
+        ),
+    ],
 ];

@@ -2,7 +2,7 @@
 
 import { readPageConfig, t } from '../core/i18n.js';
 import { emptyModel, normalize, findEntity, findNote, findRelationship } from '../core/model.js';
-import { loadExample, exampleList } from '../core/examples.js';
+import { loadExample, exampleList, sampleModel } from '../core/examples.js';
 import { computeLayout, clearMeasureCache } from '../render/geometry.js';
 import { standaloneSVG } from '../render/svg.js';
 import { OutputPanel } from '../ui/outputs.js';
@@ -14,6 +14,7 @@ import { Panel } from './panel.js';
 const cfg = readPageConfig();
 const $ = (id) => document.getElementById(id);
 const base = (cfg.base || '/').replace(/\/?$/, '/');
+const home = (cfg.home || cfg.base || '/').replace(/\/?$/, '/');
 const DRAFT_KEY = 'ertosql_draft';
 
 const state = {
@@ -469,7 +470,7 @@ async function share() {
   const body = [h('p', {}, t('share.link_label')), h('div', { class: 'input-row' }, link, copyBtn)];
   if (p.isGuest && p.expiresLabel) {
     body.push(h('p', { class: 'notice' }, t('share.guest_expiry', { date: p.expiresLabel }), ' ',
-      h('a', { href: base + 'registrati' }, t('editor.register_cta'))));
+      h('a', { href: home + 'register' }, t('editor.register_cta'))));
   } else {
     body.push(h('label', { class: 'check' }, h('input', {
       type: 'checkbox', checked: p.shareEnabled,
@@ -605,14 +606,7 @@ function chooseExample() {
 // Avvio: scelta della notazione e bozze non salvate
 // ---------------------------------------------------------------------
 function previewSVG(notation) {
-  const mdl = normalize({
-    notation,
-    entities: [
-      { id: 'c', name: 'Città', x: 0, y: 0, attributes: [{ id: 'c1', name: 'CodiceCittà', pk: true }, { id: 'c2', name: 'Nome' }] },
-      { id: 'm', name: 'Museo', x: 330, y: 0, attributes: [{ id: 'm1', name: 'CodiceMuseo', pk: true }, { id: 'm2', name: 'Denominazione' }] },
-    ],
-    relationships: [{ id: 'r', name: 'Ospitare', ends: [{ entity: 'c', min: 0, max: 'N' }, { entity: 'm', min: 1, max: '1' }] }],
-  });
+  const mdl = sampleModel(notation);
   return standaloneSVG(mdl, computeLayout(mdl), { padding: 14, background: '' });
 }
 
@@ -625,7 +619,7 @@ function startDialog() {
     }, h('span', { class: 'start-preview', html: previewSVG(n) }),
     h('strong', {}, t('editor.notation_' + n)), h('span', {}, t('editor.notation_' + n + '_desc')));
     const body = [
-      h('div', { class: 'start-options' }, option('box'), option('chen')),
+      h('div', { class: 'start-options' }, option('box'), option('chen'), option('crow')),
       h('p', { class: 'start-foot' }, t('editor.start_switch_hint'), ' ',
         h('button', { type: 'button', class: 'linkish', onclick: () => { chosen = true; m.close(); resolve(null); chooseExample(); } }, t('editor.start_examples'))),
     ];
@@ -650,7 +644,7 @@ async function boot() {
   if (!state.project && !cfg.example && !(cfg.project && cfg.project.data)) {
     const draft = readDraft();
     if (draft) {
-      const when = new Date(draft.ts).toLocaleString(cfg.lang || 'it');
+      const when = new Date(draft.ts).toLocaleString(cfg.lang || 'en');
       const resume = await confirmDialog(t('editor.draft_found', { date: when }), { okLabel: t('editor.draft_resume') });
       if (resume) {
         store.replace(normalize(draft.model));

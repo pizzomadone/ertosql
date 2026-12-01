@@ -11,7 +11,7 @@ define('ERTOSQL_VERSION', '1.0.0');
 
 if (PHP_VERSION_ID < 70400) {
     http_response_code(500);
-    exit('ERtoSQL richiede PHP 7.4 o superiore. Versione attuale: ' . PHP_VERSION);
+    exit('ERtoSQL requires PHP 7.4 or later. Current version: ' . PHP_VERSION);
 }
 
 spl_autoload_register(function ($class) {

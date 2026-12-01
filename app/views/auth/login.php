@@ -11,7 +11,7 @@
         <button type="submit" class="btn btn-primary"><?= e(t('auth.login_submit')) ?></button>
     </form>
     <p class="auth-alt">
-        <a href="<?= e(url('/password-dimenticata')) ?>"><?= e(t('auth.forgot_link')) ?></a><br>
-        <?= e(t('auth.no_account')) ?> <a href="<?= e(url('/registrati')) ?>"><?= e(t('auth.register_link')) ?></a>
+        <a href="<?= e(url('/forgot-password')) ?>"><?= e(t('auth.forgot_link')) ?></a><br>
+        <?= e(t('auth.no_account')) ?> <a href="<?= e(url('/register')) ?>"><?= e(t('auth.register_link')) ?></a>
     </p>
 </div>

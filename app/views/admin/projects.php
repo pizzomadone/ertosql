@@ -7,11 +7,11 @@
     <?php include __DIR__ . '/nav.php'; ?>
     <div class="range-pick">
         <div class="seg" role="group">
-            <?php foreach (['tutti' => t('admin.filter_all'), 'utenti' => t('admin.filter_users'), 'ospiti' => t('admin.filter_guests')] as $k => $label): ?>
-                <a class="seg-btn" href="<?= e(url('/admin/progetti', ['tipo' => $k])) ?>" aria-pressed="<?= $filter === $k ? 'true' : 'false' ?>"><?= e($label) ?></a>
+            <?php foreach (['all' => t('admin.filter_all'), 'users' => t('admin.filter_users'), 'guests' => t('admin.filter_guests')] as $k => $label): ?>
+                <a class="seg-btn" href="<?= e(url('/admin/projects', ['type' => $k])) ?>" aria-pressed="<?= $filter === $k ? 'true' : 'false' ?>"><?= e($label) ?></a>
             <?php endforeach; ?>
         </div>
-        <form method="post" action="<?= e(url('/admin/manutenzione')) ?>" class="live">
+        <form method="post" action="<?= e(url('/admin/maintenance')) ?>" class="live">
             <?= csrf_field() ?>
             <button class="btn btn-ghost btn-small" type="submit"><?= e(t('admin.run_cleanup')) ?></button>
         </form>
@@ -32,7 +32,7 @@
                     <td><?= e(format_date((string) $p['updated_at'], true)) ?></td>
                     <td><?= e($p['expires_at'] ? format_date((string) $p['expires_at']) : '—') ?></td>
                     <td>
-                        <form method="post" action="<?= e(url('/admin/progetti/' . (int) $p['id'] . '/elimina')) ?>" data-confirm="<?= e(t('dashboard.delete_confirm', ['title' => $p['title']])) ?>">
+                        <form method="post" action="<?= e(url('/admin/projects/' . (int) $p['id'] . '/delete')) ?>" data-confirm="<?= e(t('dashboard.delete_confirm', ['title' => $p['title']])) ?>">
                             <?= csrf_field() ?>
                             <button class="linkish" type="submit"><?= e(t('common.delete')) ?></button>
                         </form>
@@ -44,9 +44,9 @@
     </div>
     <?php if ($pages > 1): ?>
         <nav class="pagination" aria-label="<?= e(t('admin.pagination')) ?>">
-            <?php if ($page > 1): ?><a class="btn btn-ghost btn-small" href="<?= e(url('/admin/progetti', ['tipo' => $filter, 'pagina' => $page - 1])) ?>">‹</a><?php endif; ?>
+            <?php if ($page > 1): ?><a class="btn btn-ghost btn-small" href="<?= e(url('/admin/projects', ['type' => $filter, 'page' => $page - 1])) ?>">‹</a><?php endif; ?>
             <span><?= e(t('admin.page_of', ['page' => (string) $page, 'pages' => (string) $pages])) ?></span>
-            <?php if ($page < $pages): ?><a class="btn btn-ghost btn-small" href="<?= e(url('/admin/progetti', ['tipo' => $filter, 'pagina' => $page + 1])) ?>">›</a><?php endif; ?>
+            <?php if ($page < $pages): ?><a class="btn btn-ghost btn-small" href="<?= e(url('/admin/projects', ['type' => $filter, 'page' => $page + 1])) ?>">›</a><?php endif; ?>
         </nav>
     <?php endif; ?>
 </div>

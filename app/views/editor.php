@@ -48,6 +48,7 @@ $tools = [
     <div class="seg ed-notation" role="group" aria-label="<?= e(t('editor.notation')) ?>">
         <button type="button" class="seg-btn" data-notation="box" aria-pressed="false"><?= e(t('editor.notation_short_box')) ?></button>
         <button type="button" class="seg-btn" data-notation="chen" aria-pressed="false"><?= e(t('editor.notation_short_chen')) ?></button>
+        <button type="button" class="seg-btn" data-notation="crow" aria-pressed="false"><?= e(t('editor.notation_short_crow')) ?></button>
     </div>
 
     <div class="ed-group">
@@ -67,7 +68,7 @@ $tools = [
         <button type="button" id="btn-file" class="btn btn-ghost btn-small" aria-haspopup="true" aria-expanded="false" aria-controls="file-menu"><?= e(t('editor.file')) ?> <?= $icon('chevron') ?></button>
         <div id="file-menu" class="menu" role="menu" hidden>
             <a role="menuitem" href="<?= e(url('/editor')) ?>"><?= e(t('editor.new_project')) ?></a>
-            <a role="menuitem" href="<?= e(url('/progetti')) ?>"><?= e(t('editor.my_projects')) ?></a>
+            <a role="menuitem" href="<?= e(url('/projects')) ?>"><?= e(t('editor.my_projects')) ?></a>
             <button role="menuitem" type="button" data-action="examples"><?= e(t('editor.open_example')) ?></button>
             <hr>
             <button role="menuitem" type="button" data-action="png"><?= e(t('editor.export_png')) ?></button>
@@ -82,7 +83,7 @@ $tools = [
     <button type="button" id="btn-share" class="btn btn-ghost btn-small"><?= e(t('editor.share')) ?></button>
     <button type="button" id="btn-save" class="btn btn-primary btn-small"><?= e(t('common.save')) ?></button>
     <?php if ($user): ?>
-        <a class="ed-user" href="<?= e(url('/progetti')) ?>" title="<?= e($user['email']) ?>"><?= e(mb_strtoupper(mb_substr($user['name'], 0, 1))) ?></a>
+        <a class="ed-user" href="<?= e(url('/projects')) ?>" title="<?= e($user['email']) ?>"><?= e(mb_strtoupper(mb_substr($user['name'], 0, 1))) ?></a>
     <?php else: ?>
         <a class="btn btn-ghost btn-small ed-login" href="<?= e(url('/login')) ?>"><?= e(t('nav.login')) ?></a>
     <?php endif; ?>
@@ -91,7 +92,7 @@ $tools = [
 <?php if (!$user): ?>
 <div id="guest-banner" class="guest-banner" hidden>
     <span data-text></span>
-    <a href="<?= e(url('/registrati')) ?>"><?= e(t('editor.register_cta')) ?></a>
+    <a href="<?= e(url('/register')) ?>"><?= e(t('editor.register_cta')) ?></a>
 </div>
 <?php endif; ?>
 
@@ -133,5 +134,6 @@ $tools = [
 
 <script type="application/json" id="app-config"><?= json_encode($config, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 <script type="module" src="<?= e(asset('js/editor/main.js')) ?>"></script>
+<?= stats_beacon_tag() ?>
 </body>
 </html>

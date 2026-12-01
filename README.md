@@ -1,82 +1,88 @@
 # ERtoSQL.com
 
-Web app in PHP per disegnare diagrammi E/R e ottenere in automatico il
-modello logico relazionale e il codice SQL.
+A PHP web app for drawing entity-relationship diagrams that turns them, as you
+draw, into a relational model and SQL code.
 
-- Due notazioni: **a riquadri** (come nei libri di testo delle superiori:
-  attributi dentro le entità, linee continue/tratteggiate, zampa di gallina,
-  freccia del verso di lettura) e **classica di Chen** (rombi ed ellissi,
-  cardinalità `(min,max)`). Si sceglie all'inizio e si può cambiare in ogni momento.
-- Commenti sul diagramma collegati a entità, associazioni o attributi.
-- Attributi delle associazioni, associazioni ricorsive con ruoli,
-  identificatori esterni (entità deboli), attributi multivalore, chiavi composte.
-- Conversione in tempo reale: modello logico (testuale e a tabelle), vincoli
-  di integrità referenziale, vincoli non esprimibili con le chiavi esterne,
-  «lettura del modello» in italiano, avvisi sugli errori tipici.
-- SQL per MySQL/MariaDB, PostgreSQL, SQLite e SQL Server.
-- Account utente: progetti salvati senza scadenza, link di condivisione
-  attivabile/disattivabile. Senza account i progetti si salvano e si
-  condividono lo stesso, ma vengono eliminati dopo 15 giorni; se l'ospite si
-  registra dallo stesso browser, i suoi progetti passano nell'account.
-- Esportazione PNG, SVG, SQL e JSON; importazione JSON.
-- Statistiche delle visite senza cookie e senza IP, con pannello di amministrazione.
-- Predisposta per più lingue (oggi solo italiano).
+- **Three notations**, chosen when you start and switchable at any time:
+  - **boxes**, the high school textbook style: attributes inside the entities,
+    solid or dashed lines, crow’s foot, reading-direction arrow;
+  - **Chen**, with diamonds, ovals and `(min,max)` cardinalities;
+  - **crow’s foot with tables**, in the style of Visual Paradigm or MySQL
+    Workbench: each entity is a table with columns, data types, PK/FK icons and
+    nullable badges, colored headers, dashed or solid (identifying) lines, and
+    N:N relationships drawn with their junction table.
+- Comments on the diagram, attached to entities, relationships or attributes.
+- Relationship attributes, recursive relationships with roles, external
+  identifiers (weak entities), multivalued attributes, composite keys.
+- Live conversion: relational model (text and tables), referential integrity
+  constraints, constraints that foreign keys cannot express, the model read
+  back as sentences, warnings about common mistakes.
+- SQL for MySQL/MariaDB, PostgreSQL, SQLite and SQL Server.
+- Accounts: saved projects never expire, share links can be turned on and
+  off. Guests can save and share too, but their projects are deleted after
+  15 days; if a guest signs up in the same browser, the projects move into
+  the new account.
+- PNG, SVG, SQL and JSON export; JSON import.
+- **English first, plus Italian, Spanish, French, German and Portuguese.**
+- Cookieless visitor statistics with an admin dashboard (country, versions,
+  devices, in-app browsers, campaigns, engagement, bots and AI crawlers).
 
-Nessuna dipendenza esterna: PHP puro, JavaScript in moduli ES senza build,
-font inclusi nel repository (nessuna chiamata a Google Fonts).
+No external dependencies: plain PHP, ES-module JavaScript with no build step,
+fonts bundled in the repository (no calls to Google Fonts).
 
-## Requisiti
+## Requirements
 
-- PHP 7.4 o superiore (consigliato 8.1+) con le estensioni `pdo_mysql`
-  (oppure `pdo_sqlite`), `mbstring`, `dom`.
-- MySQL 5.7+ / MariaDB 10.3+ oppure SQLite 3.24+.
-- Apache con `mod_rewrite` (standard su cPanel).
+- PHP 7.4 or later (8.1+ recommended) with `pdo_mysql` (or `pdo_sqlite`),
+  `mbstring` and `dom`. `intl` is optional: with it, the admin dashboard shows
+  country and language names instead of codes.
+- MySQL 5.7+ / MariaDB 10.3+, or SQLite 3.24+.
+- Apache with `mod_rewrite` (standard on cPanel).
 
-## Installazione su cPanel con «Git Version Control»
+## Installing on cPanel with “Git Version Control”
 
-### 1. Crea il database (consigliato MySQL)
+### 1. Create the database (MySQL recommended)
 
-cPanel → **Database MySQL**: crea un database (es. `account_ertosql`), un
-utente con password e assegna all'utente **tutti i privilegi** sul database.
-Se preferisci non usare MySQL puoi scegliere SQLite durante l'installazione.
+cPanel → **MySQL Databases**: create a database (e.g. `account_ertosql`) and a
+user with a password, then give the user **all privileges** on the database.
+If you would rather not use MySQL, pick SQLite during installation.
 
-### 2. Clona il repository
+### 2. Clone the repository
 
-cPanel → **Git Version Control** → **Crea**:
+cPanel → **Git Version Control** → **Create**:
 
 - *Clone URL*: `https://github.com/pizzomadone/ertosql.git`
-- *Repository Path*: per esempio `repositories/ertosql`
+- *Repository Path*: for example `repositories/ertosql`
 
-### 3. Collega il dominio — scegli una delle due strade
+### 3. Point the domain at it (pick one)
 
-**A. Dominio dedicato (consigliata).** Se `ertosql.com` è un dominio
-aggiuntivo o un sottodominio, in cPanel → **Domini** imposta come *document
-root* la cartella `repositories/ertosql/public`. Il codice resta fuori dalla
-parte pubblica e per gli aggiornamenti basta «Update from Remote».
+**A. Dedicated domain (recommended).** If `ertosql.com` is an addon domain or
+a subdomain, set its *document root* in cPanel → **Domains** to
+`repositories/ertosql/public`. The code stays out of the public folder and
+updating is just “Update from Remote”.
 
-**B. Dominio principale (`public_html`).** Se il sito deve stare in
-`public_html`, usa il deploy di cPanel: in *Git Version Control* → *Manage* →
-*Pull or Deploy* premi **Deploy HEAD Commit**. Il file `.cpanel.yml` copia il
-codice in `~/ertosql_app` (non raggiungibile dal web) e il contenuto di
-`public/` in `~/public_html`. Attenzione: i file di `public/` sovrascrivono
-quelli con lo stesso nome già presenti in `public_html`.
+**B. Main domain (`public_html`).** If the site must live in `public_html`,
+use the cPanel deploy: *Git Version Control* → *Manage* → *Pull or Deploy* →
+**Deploy HEAD Commit**. The `.cpanel.yml` file copies the code to
+`~/ertosql_app` (not reachable from the web) and the contents of `public/` to
+`~/public_html`. Files from `public/` overwrite files with the same name that
+are already in `public_html`.
 
-In alternativa la document root può puntare alla cartella del repository: il
-file `.htaccess` principale inoltra tutto a `public/` e blocca l'accesso a
-codice, configurazione e dati.
+**C.** The document root can also point at the repository folder itself: the
+top-level `.htaccess` forwards everything to `public/` and blocks access to
+code, configuration and data.
 
-### 4. Installazione guidata
+### 4. Guided installation
 
-Apri il sito nel browser: compare l'installazione guidata. Inserisci i dati
-del database e dell'amministratore. Le impostazioni vengono scritte in
-`config/config.php`, escluso da Git, quindi gli aggiornamenti non le
-toccano. Se la cartella `config/` non è scrivibile, la pagina mostra il
-contenuto del file da creare a mano.
+Open the site in a browser and the installer starts. Enter the database
+details and the administrator account. Settings are written to
+`config/config.php`, which is excluded from Git, so updates never touch it.
+If the `config/` folder is not writable, the page shows the file content to
+create by hand.
 
 ### 5. HTTPS
 
-Attiva il certificato da cPanel → **SSL/TLS Status** (AutoSSL). Se vuoi
-forzare HTTPS aggiungi in cima a `public/.htaccess`:
+Turn on the certificate in cPanel → **SSL/TLS Status** (AutoSSL). To force
+HTTPS, add at the top of `public/.htaccess`:
 
 ```apache
 RewriteEngine On
@@ -84,85 +90,144 @@ RewriteCond %{HTTPS} off
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 ```
 
-## Aggiornamenti
+## Administrator
+
+The administrator account is created by the installer. It signs in from the
+normal sign-in page (`/login`) and then sees **Admin** in the menu, which
+opens `/admin` with three sections: statistics, users (promote to admin,
+delete) and projects (browse, delete, clean up expired guest projects).
+
+To create another administrator, or to get back in if you forgot the
+password, use the cPanel **Terminal** (or SSH):
+
+```bash
+php ~/repositories/ertosql/cli/create-admin.php you@example.com
+php ~/repositories/ertosql/cli/create-admin.php you@example.com --name="Your Name" --password="..."
+```
+
+If the email does not exist a new administrator is created; if it exists the
+user becomes an administrator and, if you give a password, the password is
+replaced. Without `--password` the script asks for it without showing it.
+(With deploy option B the path is `~/ertosql_app/cli/create-admin.php`.)
+
+## Updates
 
 *Git Version Control* → *Manage* → *Pull or Deploy* → **Update from Remote**
-(e, se usi la strada B, anche **Deploy HEAD Commit**). Eventuali modifiche al
-database vengono applicate da sole alla prima visita (migrazioni in
+(and, with option B, **Deploy HEAD Commit** as well). Database changes are
+applied automatically on the first visit after the update (migrations in
 `app/migrations.php`).
 
-## Pulizia automatica
+## Automatic cleanup
 
-I progetti ospite scaduti, i token vecchi e le statistiche oltre il periodo
-di conservazione vengono eliminati in automatico al massimo una volta l'ora,
-durante le normali visite. Se preferisci un orario fisso, in cPanel → **Cron
-Job** aggiungi per esempio ogni notte:
+Expired guest projects, old tokens and statistics older than the retention
+period are removed automatically, at most once an hour, during normal visits.
+If you prefer a fixed time, add a cPanel **Cron Job**, for example every night:
 
 ```
 php /home/ACCOUNT/repositories/ertosql/cli/cleanup.php
 ```
 
-(con la strada B il percorso è `/home/ACCOUNT/ertosql_app/cli/cleanup.php`).
+(with option B the path is `/home/ACCOUNT/ertosql_app/cli/cleanup.php`).
 
-## Configurazione
+## Configuration
 
-Tutte le opzioni, con i valori predefiniti, sono in `config/defaults.php`;
-si sovrascrivono in `config/config.php`. Le principali:
+All options and their defaults are in `config/defaults.php`; override them in
+`config/config.php`. The main ones:
 
-| Opzione | Significato |
+| Option | Meaning |
 |---|---|
-| `app_url` | URL pubblico del sito, usato nei link di condivisione e nelle email |
-| `guest_retention_days` | giorni di vita dei progetti creati senza account (15) |
-| `registration_open` | `false` per chiudere le nuove registrazioni |
-| `mail_from` | mittente delle email di recupero password |
-| `stats.enabled`, `stats.retention_days`, `stats.exclude_admins` | statistiche delle visite |
-| `languages`, `default_lang` | lingue disponibili (vedi sotto) |
-| `debug` | `true` mostra i dettagli degli errori (solo in sviluppo) |
+| `app_url` | public URL of the site, used in share links, emails, canonical and hreflang tags |
+| `guest_retention_days` | how long projects created without an account live (15) |
+| `registration_open` | `false` closes new sign-ups |
+| `mail_from` | sender of password reset emails |
+| `stats.enabled`, `stats.retention_days`, `stats.exclude_admins` | visitor statistics |
+| `languages`, `default_lang` | available languages and the default one (English) |
+| `debug` | `true` shows error details (development only) |
 
-## Statistiche delle visite
+## Languages
 
-Ogni pagina vista viene registrata con percorso, sito di provenienza,
-dispositivo, browser, sistema operativo e lingua. I visitatori sono contati
-con un'impronta anonima (IP + browser + sale giornaliero) che cambia ogni
-giorno: nessun cookie, nessun IP salvato. Bot e crawler sono esclusi, così
-come (per impostazione) le visite degli amministratori. Vengono contate anche
-alcune azioni nell'editor (SQL copiato/scaricato, esportazioni, esempi aperti).
-Il pannello è in `/admin` per gli utenti con ruolo amministratore.
+English is the default language and has no URL prefix (`/guide`). The other
+languages live under their own prefix: `/it/guide`, `/es/guide`, `/fr/guide`,
+`/de/guide`, `/pt/guide`. Every page declares its translations with
+`hreflang` tags and the sitemap (`/sitemap.xml`) lists all of them, so search
+engines index each language separately.
 
-## Lingue
+A visitor arriving on an English page without a prefix is sent to their
+language when they prefer another one: first the language picked from the
+menu (remembered in a cookie), then the one saved in their account, then the
+browser’s `Accept-Language`. Search engines are never redirected.
 
-Il sito è predisposto per la traduzione: tutte le stringhe sono in
-`lang/it.php` e le pagine lunghe (guida, privacy) hanno una versione per
-lingua (`app/views/pages/guide.it.php`). Le istruzioni per aggiungere una
-lingua sono in [`lang/README.md`](lang/README.md).
+Interface strings are in `lang/<code>.php`; the long pages (guide, privacy)
+have one file per language in `app/views/pages/`. See
+[`lang/README.md`](lang/README.md) to add a language.
 
-## Struttura
+## Visitor statistics
+
+No cookies and no stored IP addresses. Visitors are counted with an anonymous
+fingerprint (IP + browser + a salt that changes every day), so the same
+person is recognized only within one day. Administrators are excluded by
+default.
+
+Recorded on the server for each page view:
+
+- page, date and hour, referring site **and page**, UTM parameters
+  (`utm_source`, `utm_medium`, `utm_campaign`);
+- browser and version, operating system and version, device type, brand and
+  model (Android), **in-app browsers** (Instagram, Facebook, TikTok,
+  LinkedIn, Snapchat, WeChat, Google app, Android WebView…);
+- browser language, site language viewed, **country**: from the hosting or
+  CDN header when present (Cloudflare `CF-IPCountry`, CloudFront, mod_geoip…),
+  otherwise from the browser time zone (sent by the browser, mapped with the
+  IANA database in `app/data/timezones.php`) or from the region in
+  `Accept-Language`. No IP geolocation database is needed.
+
+Sent by the browser after the page loads (`public/assets/js/beacon.js`, via
+`navigator.sendBeacon` to `/api/hit`): screen resolution, window width, pixel
+density, time zone, dark mode, touch screen, connection type, load time, the
+real OS version and phone model through User-Agent Client Hints (this is how
+Windows 11 is told apart from Windows 10), and, when the visitor leaves, the
+active time on the page and the scroll depth. Browsers that send Do Not
+Track or Global Privacy Control skip these extra details.
+
+**Bots and crawlers** are not counted as visits but stored separately by
+name and category: search engines (Googlebot, Bingbot…), AI crawlers
+(GPTBot, ClaudeBot, PerplexityBot, CCBot, Bytespider…), SEO tools, link
+previews (WhatsApp, Telegram, Slack…), monitoring, scripts.
+
+The dashboard at `/admin` shows traffic, countries, languages, time zones,
+bounce rate, active time, scroll depth, load time, entry and exit pages,
+referrers and campaigns, devices and versions, screens, in-app browsers, bots
+and editor actions (SQL copied/downloaded, exports, examples opened).
+
+## Structure
 
 ```
 app/
   bootstrap.php, helpers.php, routes.php, migrations.php
-  src/            classi PHP (App, Router, Database, Auth, Stats, ...)
+  data/           time zone → country map
+  src/            PHP classes (App, Router, Database, Auth, Stats, UserAgent, ...)
   src/Controllers/
-  views/          pagine PHP
-cli/cleanup.php   pulizia da riga di comando
-config/           defaults.php (+ config.php creato in installazione)
-lang/             traduzioni
+  views/          PHP templates; pages/*.xx.php are the per-language long pages
+cli/              cleanup.php, create-admin.php
+config/           defaults.php (+ config.php written by the installer)
+lang/             translations (en is the reference)
 public/           document root: index.php, .htaccess, assets/
-  assets/js/core/     modello, conversione E/R → relazionale → SQL
-  assets/js/render/   disegno SVG delle due notazioni
-  assets/js/editor/   editor grafico
-storage/          database SQLite e log (non pubblico)
-tests/            test della conversione e controllo delle traduzioni
+  assets/js/core/     model, E/R → relational → SQL conversion, examples
+  assets/js/render/   SVG drawing of the three notations
+  assets/js/editor/   graphic editor
+  assets/js/beacon.js statistics sent by the browser
+storage/          SQLite database and logs (not public)
+tests/            conversion tests and translation check
 ```
 
-## Sviluppo in locale
+## Local development
 
 ```bash
-php -S 127.0.0.1:8000 -t public public/index.php   # poi apri http://127.0.0.1:8000
-node tests/convert.test.mjs                         # test della conversione
-python3 tests/i18n-keys.py                          # chiavi di traduzione mancanti
+php -S 127.0.0.1:8000 -t public public/index.php   # then open http://127.0.0.1:8000
+node tests/convert.test.mjs                         # conversion tests, all languages
+python3 tests/i18n-keys.py                          # missing or extra translation keys
 ```
 
-`tests/render.html` mostra gli esempi disegnati dal motore grafico se il
-server viene avviato sulla cartella del repository
-(`php -S 127.0.0.1:8090 -t .` e poi `/tests/render.html?ex=scuola`).
+`tests/render.html` draws the examples with the rendering engine when the
+server runs on the repository folder (`php -S 127.0.0.1:8090 -t .`, then
+`/tests/render.html?ex=movies&lang=en`).

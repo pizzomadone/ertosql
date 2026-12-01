@@ -11,7 +11,7 @@ return [
     // Chiave segreta casuale, generata in installazione.
     'app_key' => '',
     'debug' => false,
-    'timezone' => 'Europe/Rome',
+    'timezone' => 'Europe/Rome',  // fuso orario usato per date e statistiche
 
     'db' => [
         'driver' => 'mysql',          // mysql | sqlite
@@ -24,10 +24,16 @@ return [
         'sqlite_path' => 'storage/database.sqlite',
     ],
 
-    // Lingue: aggiungere un file in lang/ e la voce qui sotto (vedi lang/README.md)
-    'default_lang' => 'it',
+    // Lingue: aggiungere un file in lang/ e la voce qui sotto (vedi lang/README.md).
+    // La lingua predefinita non ha prefisso negli URL; le altre sì (/it/, /es/, ...).
+    'default_lang' => 'en',
     'languages' => [
+        'en' => 'English',
         'it' => 'Italiano',
+        'es' => 'Español',
+        'fr' => 'Français',
+        'de' => 'Deutsch',
+        'pt' => 'Português',
     ],
 
     'mail_from' => '',               // es. noreply@ertosql.com (vuoto = noreply@dominio)

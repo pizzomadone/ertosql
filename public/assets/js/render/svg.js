@@ -3,6 +3,15 @@
 // SVG funziona nell'editor, nelle anteprime e nei file esportati.
 
 import { FONT, SIZES, measure, unit } from './geometry.js';
+import { ENTITY_PALETTE, renderCrowEntity, renderCrowRelationship } from './crow.js';
+
+function entityColors(e) {
+  if (e.color && ENTITY_PALETTE[e.color] && e.color !== 'blue') {
+    const [header, body] = ENTITY_PALETTE[e.color];
+    return { header, body };
+  }
+  return { header: THEME.header, body: THEME.body };
+}
 
 export const THEME = {
   ink: '#1c2333',
@@ -55,10 +64,11 @@ function cards(rg) {
 // ---------------------------------------------------------------------
 function boxEntity(e, g, opts) {
   const S = SIZES.box;
+  const col = entityColors(e);
   let s = `<g data-kind="entity" data-id="${esc(e.id)}">`;
   s += `<rect x="${f(g.x + 3)}" y="${f(g.y + 3)}" width="${g.w}" height="${g.h}" fill="${THEME.shadow}"/>`;
-  s += `<rect x="${f(g.x)}" y="${f(g.y)}" width="${g.w}" height="${g.h}" fill="${THEME.body}" stroke="${THEME.stroke}" stroke-width="1.2"/>`;
-  s += `<rect x="${f(g.x)}" y="${f(g.y)}" width="${g.w}" height="${S.header}" fill="${THEME.header}" stroke="${THEME.stroke}" stroke-width="1.2"/>`;
+  s += `<rect x="${f(g.x)}" y="${f(g.y)}" width="${g.w}" height="${g.h}" fill="${col.body}" stroke="${THEME.stroke}" stroke-width="1.2"/>`;
+  s += `<rect x="${f(g.x)}" y="${f(g.y)}" width="${g.w}" height="${S.header}" fill="${col.header}" stroke="${THEME.stroke}" stroke-width="1.2"/>`;
   if (g.weak) s += `<rect x="${f(g.x + 3)}" y="${f(g.y + 3)}" width="${g.w - 6}" height="${g.h - 6}" fill="none" stroke="${THEME.stroke}" stroke-width="1"/>`;
   s += text(g.cx, g.y + S.header / 2 + 5.5, g.name, { size: S.nameSize, weight: 700, anchor: 'middle' });
   for (const row of g.rows) {
@@ -140,8 +150,9 @@ function boxRelationship(r, rg, opts) {
 // Notazione classica di Chen (rombi ed ellissi)
 // ---------------------------------------------------------------------
 function chenEntity(e, g) {
+  const col = entityColors(e);
   let s = `<g data-kind="entity" data-id="${esc(e.id)}">`;
-  s += `<rect x="${f(g.x)}" y="${f(g.y)}" width="${g.w}" height="${g.h}" fill="${THEME.body}" stroke="${THEME.stroke}" stroke-width="1.5"/>`;
+  s += `<rect x="${f(g.x)}" y="${f(g.y)}" width="${g.w}" height="${g.h}" fill="${col.body}" stroke="${THEME.stroke}" stroke-width="1.5"/>`;
   if (g.weak) s += `<rect x="${f(g.x + 4)}" y="${f(g.y + 4)}" width="${g.w - 8}" height="${g.h - 8}" fill="none" stroke="${THEME.stroke}" stroke-width="1.2"/>`;
   s += text(g.cx, g.cy + 5.5, g.name, { size: 15, weight: 700, anchor: 'middle' });
   s += '</g>';
@@ -209,12 +220,14 @@ export function renderDiagram(model, L, opts = {}) {
   for (const r of model.relationships) {
     const rg = L.rels.get(r.id);
     if (!rg) continue;
-    rels += L.notation === 'chen' ? chenRelationship(r, rg, model, o) : boxRelationship(r, rg, o);
+    if (L.notation === 'crow') rels += renderCrowRelationship(r, rg, o);
+    else rels += L.notation === 'chen' ? chenRelationship(r, rg, model, o) : boxRelationship(r, rg, o);
   }
   for (const e of model.entities) {
     const g = L.entities.get(e.id);
     if (!g) continue;
-    ents += L.notation === 'chen' ? chenEntity(e, g) : boxEntity(e, g, o);
+    if (L.notation === 'crow') ents += renderCrowEntity(e, g, o);
+    else ents += L.notation === 'chen' ? chenEntity(e, g) : boxEntity(e, g, o);
   }
   if (L.notation === 'chen') {
     const all = [...model.entities.flatMap((e) => e.attributes), ...model.relationships.flatMap((r) => r.attributes)];
@@ -243,7 +256,7 @@ export function renderSelection(model, L, selection) {
       const rg = L.rels.get(id);
       if (!rg) continue;
       if (rg.bbox) s += outline(rg.bbox.x, rg.bbox.y, rg.bbox.w, rg.bbox.h);
-      if (!rg.diamond) s += `<circle data-kind="rel-handle" data-id="${esc(id)}" cx="${f(rg.P.x)}" cy="${f(rg.P.y)}" r="6" fill="#fff" stroke="${THEME.select}" stroke-width="2" style="cursor:move"/>`;
+      if (!rg.diamond && !rg.junction) s += `<circle data-kind="rel-handle" data-id="${esc(id)}" cx="${f(rg.P.x)}" cy="${f(rg.P.y)}" r="6" fill="#fff" stroke="${THEME.select}" stroke-width="2" style="cursor:move"/>`;
       if (rg.attrBox) s += outline(rg.attrBox.x, rg.attrBox.y, rg.attrBox.w, rg.attrBox.h, 2);
     } else if (kind === 'attribute') {
       const g = L.attrs.get(id);

@@ -6,7 +6,7 @@
 <div class="wrap wrap-narrow">
     <section class="card">
         <h2><?= e(t('account.profile')) ?></h2>
-        <form method="post" action="<?= e(url('/account/profilo')) ?>">
+        <form method="post" action="<?= e(url('/account/profile')) ?>">
             <?= csrf_field() ?>
             <label class="field"><span class="field-label"><?= e(t('auth.name')) ?></span>
                 <input class="input" type="text" name="name" value="<?= e($user['name']) ?>" required maxlength="100"></label>
@@ -41,7 +41,7 @@
     <section class="card">
         <h2><?= e(t('account.delete_title')) ?></h2>
         <p><?= e(t('account.delete_text')) ?></p>
-        <form method="post" action="<?= e(url('/account/elimina')) ?>" data-confirm="<?= e(t('account.delete_confirm')) ?>">
+        <form method="post" action="<?= e(url('/account/delete')) ?>" data-confirm="<?= e(t('account.delete_confirm')) ?>">
             <?= csrf_field() ?>
             <label class="field"><span class="field-label"><?= e(t('account.current_password')) ?></span>
                 <input class="input" type="password" name="password" required autocomplete="current-password"></label>

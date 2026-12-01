@@ -1,5 +1,6 @@
 // Test del motore di conversione: node tests/convert.test.mjs
-// Usa le stringhe italiane reali (lette da lang/it.php tramite PHP).
+// Usa le stringhe reali delle lingue (lette da lang/*.php tramite PHP):
+// prima l'italiano, poi l'inglese e le altre lingue.
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { setI18n } from '../public/assets/js/core/i18n.js';
@@ -10,8 +11,8 @@ import { loadExample } from '../public/assets/js/core/examples.js';
 import { normalize, newRelationship } from '../public/assets/js/core/model.js';
 import { grammarFor } from '../public/assets/js/core/grammar.js';
 
-const strings = JSON.parse(execFileSync('php', ['-r', 'echo json_encode(require "lang/it.php");']));
-setI18n('it', strings);
+const loadLang = (lang) => JSON.parse(execFileSync('php', ['-r', `echo json_encode(require "lang/${lang}.php");`]));
+setI18n('it', loadLang('it'));
 
 let passed = 0;
 function test(name, fn) {
@@ -147,6 +148,75 @@ test('relazione di default 1:N e normalize robusto', () => {
   assert.equal(r.ends[0].max, 'N');
   const m = normalize({ entities: [{ id: 'a', name: 'A' }], relationships: [{ ends: [{ entity: 'a' }, { entity: 'zzz' }] }] });
   assert.equal(m.relationships.length, 0, 'associazioni verso entità inesistenti scartate');
+});
+
+// ---------------------------------------------------------------------------
+// Inglese (lingua principale) e altre lingue
+// ---------------------------------------------------------------------------
+setI18n('en', loadLang('en'));
+
+test('en: museums, foreign keys named entity first (CityID)', () => {
+  const { model } = loadExample('museums', 'en');
+  const res = convert(model);
+  assert.deepEqual(res.tables.map((t) => t.name), ['Museum', 'Artwork', 'City', 'Artist']);
+  assert.deepEqual(cols(table(res, 'Museum')), ['MuseumID', 'Name', 'CityID']);
+  assert.equal(res.warnings.filter((w) => w.level === 'error').length, 0);
+});
+
+test('en: generic keys get the entity name in front (SurgeonID, RoomNumber)', () => {
+  const { model } = loadExample('hospital', 'en');
+  const names = cols(table(convert(model), 'Patient'));
+  assert.ok(names.includes('SurgeonID'), names.join(','));
+  assert.ok(names.includes('RoomNumber'), names.join(','));
+});
+
+test('en: model in words', () => {
+  const r = readModel(loadExample('museums', 'en').model);
+  const host = r.find((x) => x.rel.name === 'Host');
+  assert.equal(host.sentences[0], 'Each city may host one or more museums.');
+  assert.equal(host.sentences[1], 'Each museum must be hosted in one and only one city.');
+});
+
+test('en: movies example in crow notation with a junction table', () => {
+  const { model } = loadExample('movies', 'en');
+  assert.equal(model.notation, 'crow');
+  const res = convert(model);
+  const classify = table(res, 'Classify');
+  assert.ok(classify, 'N:N becomes a table');
+  assert.deepEqual(classify.pk.slice().sort(), ['CategoryID', 'FilmID']);
+});
+
+test('en: surrogate key when an entity has no identifier', () => {
+  const m = normalize({ entities: [{ id: 'a', name: 'Order', attributes: [{ id: 'x', name: 'Total' }] }] });
+  const res = convert(m);
+  assert.equal(table(res, 'Order').pk[0], 'OrderID');
+});
+
+for (const lang of ['en', 'it', 'es', 'fr', 'de', 'pt']) {
+  test(`${lang}: all examples convert and produce clean SQL and sentences`, () => {
+    setI18n(lang, loadLang(lang));
+    for (const key of ['museums', 'hospital', 'school', 'movies']) {
+      const ex = loadExample(key, lang);
+      assert.ok(ex && ex.title, `${lang}/${key} exists`);
+      const res = convert(ex.model);
+      assert.equal(res.warnings.filter((w) => w.level === 'error').length, 0, `${lang}/${key} errors`);
+      for (const dialect of ['mysql', 'postgresql', 'sqlite', 'sqlserver']) {
+        const sql = generateSQL(res, ex.title, { dialect, dropTables: true, createDatabase: true });
+        assert.ok(!/undefined|NaN|\[object|\{[a-z_]+\}/.test(sql), `${lang}/${key}/${dialect}`);
+        assert.ok(!/\b(sql|model)\.[a-z_]+/.test(sql), `missing translation in ${lang}/${key}/${dialect}`);
+      }
+      for (const r of readModel(ex.model)) {
+        for (const s of r.sentences) assert.ok(!/\{|reading\.|undefined/.test(s), `${lang}: ${s}`);
+      }
+    }
+  });
+}
+
+test('de: sentences use "Instanz von" and keep the verb at the end', () => {
+  setI18n('de', loadLang('de'));
+  const r = readModel(loadExample('museums', 'de').model);
+  assert.ok(r.length > 0);
+  for (const x of r) for (const s of x.sentences) assert.match(s, /^Jede Instanz von /);
 });
 
 console.log(`\n${passed} test superati`);

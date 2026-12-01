@@ -40,6 +40,7 @@ final class Maintenance
             $limit = date('Y-m-d', strtotime('-' . $days . ' days'));
             $out['visits'] = $db->run('DELETE FROM visits WHERE visit_date < ?', [$limit])->rowCount();
             $out['events'] = $db->run('DELETE FROM stat_events WHERE event_date < ?', [$limit])->rowCount();
+            $out['bots'] = $db->run('DELETE FROM bot_hits WHERE visit_date < ?', [$limit])->rowCount();
         }
         return $out;
     }

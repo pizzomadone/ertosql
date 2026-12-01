@@ -16,15 +16,34 @@
 
 import { nameKey, camel, firstFree } from './names.js';
 import { guessType, isIntegerType } from './types.js';
+import { t } from './i18n.js';
 
 // Nomi di chiave troppo generici per essere riusati così come sono
 // in un'altra tabella ("Codice" → "CodiceChirurgo").
 const GENERIC = new Set([
   'id', 'codice', 'cod', 'code', 'numero', 'num', 'nr', 'n', 'nome', 'name', 'key', 'chiave',
   'number', 'no', 'identificativo', 'identificatore', 'progressivo', 'sigla',
+  'codigo', 'nombre', 'clave', 'nom', 'cle', 'identifiant', 'nummer', 'schluessel', 'schlussel', 'kennung', 'chave', 'identificador',
 ]);
 
-export function convert(model) {
+/**
+ * Opzioni che dipendono dalla lingua:
+ *  fkOrder: 'key_first' → CodiceChirurgo (italiano, spagnolo...), 'entity_first' → SurgeonID (inglese, tedesco)
+ *  surrogate: nome della chiave aggiunta alle entità senza identificatore
+ */
+export function defaultOptions() {
+  const order = t('model.fk_order');
+  const surrogate = t('model.surrogate_key');
+  return {
+    fkOrder: order === 'entity_first' ? 'entity_first' : 'key_first',
+    surrogate: surrogate.includes('{entity}') ? surrogate : 'Id{entity}',
+  };
+}
+
+export function convert(model, options) {
+  const opt = { ...defaultOptions(), ...(options || {}) };
+  const entityFirst = opt.fkOrder === 'entity_first';
+  const compose = (modifier, base) => (entityFirst ? modifier + base : base + modifier);
   const warnings = [];
   const constraints = [];
   const tables = [];
@@ -169,7 +188,7 @@ export function convert(model) {
     }
 
     if (!t.columns.some((c) => c.pk)) {
-      const idName = firstFree(['Id' + camel(e.name || 'Entita'), 'Id'], new Set(t.columns.map((c) => nameKey(c.name))));
+      const idName = firstFree([opt.surrogate.replace('{entity}', camel(e.name || 'Entity')), 'Id'], new Set(t.columns.map((c) => nameKey(c.name))));
       t.columns.unshift({
         name: idName, type: 'INT', pk: true, nullable: false, unique: false, auto: true,
         origin: 'surrogate', sourceId: null, fk: null,
@@ -200,12 +219,12 @@ export function convert(model) {
     for (const rc of refPk) {
       const base = rc.name;
       const cands = [];
-      if (opts.role) cands.push(base + camel(opts.role));
-      else if (opts.recursive) cands.push(base + camel(opts.relName || 'Rif'));
-      const withEntity = nameKey(base).includes(nameKey(refName)) ? base : base + camel(refName);
+      if (opts.role) cands.push(compose(camel(opts.role), base));
+      else if (opts.recursive) cands.push(compose(camel(opts.relName || 'Ref'), base));
+      const withEntity = nameKey(base).includes(nameKey(refName)) ? base : compose(camel(refName), base);
       if (!GENERIC.has(nameKey(base))) cands.push(base);
       cands.push(withEntity);
-      if (opts.relName) cands.push(withEntity + camel(opts.relName));
+      if (opts.relName) cands.push(compose(camel(opts.relName), withEntity));
       const name = firstFree(cands, taken);
 
       // Lo studente ha già inserito a mano la chiave esterna come attributo?

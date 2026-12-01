@@ -21,6 +21,7 @@
 <script type="application/json" id="app-config"><?= json_encode($config, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 <?php endif; ?>
 <script src="<?= e(asset('js/site.js')) ?>" defer></script>
+<?= stats_beacon_tag() ?>
 <?php foreach (pushed_scripts() as $s): ?>
 <script type="module" src="<?= e(asset($s)) ?>"></script>
 <?php endforeach; ?>

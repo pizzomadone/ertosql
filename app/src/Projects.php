@@ -6,7 +6,7 @@ namespace App;
 /** Accesso ai progetti salvati. */
 final class Projects
 {
-    public const NOTATIONS = ['box', 'chen'];
+    public const NOTATIONS = ['box', 'chen', 'crow'];
 
     /** @return array<string,mixed>|null */
     public static function find(int $id): ?array
@@ -117,7 +117,7 @@ final class Projects
                 return $tok;
             }
         }
-        throw new \RuntimeException('Impossibile generare un token univoco');
+        throw new \RuntimeException('Could not generate a unique token');
     }
 
     /**
@@ -158,7 +158,7 @@ final class Projects
             'title' => (string) $p['title'],
             'notation' => (string) $p['notation'],
             'shareToken' => (string) $p['share_token'],
-            'shareUrl' => absolute_url('/p/' . $p['share_token']),
+            'shareUrl' => absolute_url('/p/' . $p['share_token'], ''),
             'shareEnabled' => (bool) $p['share_enabled'],
             'editUrl' => url('/editor/' . (int) $p['id']),
             'isGuest' => empty($p['user_id']),

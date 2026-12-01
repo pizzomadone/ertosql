@@ -3,10 +3,11 @@ $user = current_user();
 $path = app()->path;
 $nav = [
     '/editor' => t('nav.editor'),
-    '/esempi' => t('nav.examples'),
-    '/guida' => t('nav.guide'),
+    '/examples' => t('nav.examples'),
+    '/guide' => t('nav.guide'),
 ];
-$languages = \App\I18n::available();
+$alternates = language_alternates();
+$currentLang = \App\I18n::lang();
 ?>
 <a class="skip-link" href="#main"><?= e(t('nav.skip')) ?></a>
 <header class="site-header">
@@ -21,18 +22,18 @@ $languages = \App\I18n::available();
             <?php endforeach; ?>
         </nav>
         <div class="header-actions">
-            <?php if (count($languages) > 1): ?>
-                <form method="get" action="" class="lang-form">
-                    <label class="visually-hidden" for="lang-select"><?= e(t('nav.language')) ?></label>
-                    <select id="lang-select" name="lang" class="select select-small" data-autosubmit>
-                        <?php foreach ($languages as $code => $label): ?>
-                            <option value="<?= e($code) ?>"<?= $code === \App\I18n::lang() ? ' selected' : '' ?>><?= e($label) ?></option>
+            <?php if (count($alternates) > 1): ?>
+                <details class="lang-menu">
+                    <summary aria-label="<?= e(t('nav.language')) ?>"><?= e(strtoupper($currentLang)) ?></summary>
+                    <ul class="lang-menu-panel">
+                        <?php foreach ($alternates as $code => $alt): ?>
+                            <li><a href="<?= e(url(app()->path, ['lang' => $code], $code)) ?>" hreflang="<?= e($code) ?>" lang="<?= e($code) ?>"<?= $code === $currentLang ? ' aria-current="true"' : '' ?>><?= e($alt['label']) ?></a></li>
                         <?php endforeach; ?>
-                    </select>
-                </form>
+                    </ul>
+                </details>
             <?php endif; ?>
             <?php if ($user): ?>
-                <a href="<?= e(url('/progetti')) ?>" class="nav-link"><?= e(t('nav.my_projects')) ?></a>
+                <a href="<?= e(url('/projects')) ?>" class="nav-link"><?= e(t('nav.my_projects')) ?></a>
                 <?php if (is_admin()): ?>
                     <a href="<?= e(url('/admin')) ?>" class="nav-link"><?= e(t('nav.admin')) ?></a>
                 <?php endif; ?>
@@ -48,7 +49,7 @@ $languages = \App\I18n::available();
                 </details>
             <?php else: ?>
                 <a href="<?= e(url('/login')) ?>" class="nav-link"><?= e(t('nav.login')) ?></a>
-                <a href="<?= e(url('/registrati')) ?>" class="btn btn-primary btn-small"><?= e(t('nav.register')) ?></a>
+                <a href="<?= e(url('/register')) ?>" class="btn btn-primary btn-small"><?= e(t('nav.register')) ?></a>
             <?php endif; ?>
         </div>
     </div>

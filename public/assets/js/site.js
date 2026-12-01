@@ -14,7 +14,7 @@
 
   // Chiude il menu utente cliccando fuori
   document.addEventListener('click', function (ev) {
-    document.querySelectorAll('details.user-menu[open]').forEach(function (d) {
+    document.querySelectorAll('details.user-menu[open], details.lang-menu[open]').forEach(function (d) {
       if (!d.contains(ev.target)) d.removeAttribute('open');
     });
   });

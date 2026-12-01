@@ -4,7 +4,7 @@ $sqliteOk = extension_loaded('pdo_sqlite');
 $mysqlOk = extension_loaded('pdo_mysql');
 $driver = old('driver', $mysqlOk ? 'mysql' : 'sqlite');
 ?><!doctype html>
-<html lang="it">
+<html lang="<?= e(\App\I18n::lang()) ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

@@ -4,12 +4,12 @@ import { t, getLang } from '../core/i18n.js';
 import { h } from '../ui/dom.js';
 import {
   findEntity, findRelationship, findNote, findAttribute, relationshipsOf, relKind, setRelKind,
-  removeEntity, removeRelationship, removeAttribute, removeNote, newAttribute, nextName, uid, renameEntity,
+  removeEntity, removeRelationship, removeAttribute, removeNote, newAttribute, nextName, uid, renameEntity, defaultKeyName, ENTITY_COLORS,
 } from '../core/model.js';
 import { guessType, COMMON_TYPES } from '../core/types.js';
 import { grammarFor } from '../core/grammar.js';
+import { noun } from '../core/reading.js';
 import { exampleList } from '../core/examples.js';
-import { camel } from '../core/names.js';
 
 export class Panel {
   constructor(root, { store, canvas, onLoadExample, onNotation }) {
@@ -189,7 +189,7 @@ export class Panel {
       let name;
       let pk = false;
       if (ownerKind === 'entity' && !owner.attributes.length) {
-        name = 'Codice' + camel(owner.name || '');
+        name = defaultKeyName(t('editor.default_pk'), owner.name);
         pk = true;
       } else name = nextName(owner.attributes, t('editor.default_attribute'));
       const a = newAttribute(name, { pk });
@@ -214,7 +214,7 @@ export class Panel {
   renderProject() {
     const m = this.model;
     const notation = h('div', { class: 'notation-pick', role: 'radiogroup', 'aria-label': t('editor.notation') },
-      ['box', 'chen'].map((n) => h('button', {
+      ['box', 'chen', 'crow'].map((n) => h('button', {
         type: 'button', role: 'radio', class: 'notation-option', 'aria-checked': m.notation === n ? 'true' : 'false',
         onclick: () => this.onNotation(n),
       }, h('span', { class: 'notation-icon notation-icon-' + n, 'aria-hidden': 'true' }), h('span', {}, t('editor.notation_' + n)))));
@@ -226,6 +226,12 @@ export class Panel {
         onchange: (ev) => { m.settings.cardinality = ev.target.value; this.commit(); },
       }, h('option', { value: 'minmax', selected: m.settings.cardinality !== 'simple' ? 'selected' : null }, t('editor.cardinality_minmax')),
       h('option', { value: 'simple', selected: m.settings.cardinality === 'simple' ? 'selected' : null }, t('editor.cardinality_simple')))));
+    } else if (m.notation === 'crow') {
+      settings.push(h('label', { class: 'check' }, h('input', {
+        type: 'checkbox', checked: m.settings.showRelNames !== false,
+        onchange: (ev) => { m.settings.showRelNames = ev.target.checked; this.commit(); },
+      }), ' ', t('editor.show_rel_names')));
+      settings.push(h('p', { class: 'field-hint' }, t('editor.crow_hint')));
     } else {
       settings.push(h('label', { class: 'check' }, h('input', {
         type: 'checkbox', checked: m.settings.showTypes,
@@ -281,7 +287,15 @@ export class Panel {
     this.root.append(
       this.head(t('editor.kind_entity'), e.name || '—'),
       h('section', { class: 'panel-section' },
-        this.field(t('editor.name'), this.textInput(e.name, 'entity-name', (v) => { renameEntity(e, v); }))),
+        this.field(t('editor.name'), this.textInput(e.name, 'entity-name', (v) => { renameEntity(e, v, t('editor.default_pk')); })),
+        h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('editor.entity_color')),
+          h('div', { class: 'swatches', role: 'radiogroup', 'aria-label': t('editor.entity_color') },
+            ENTITY_COLORS.map((c) => h('button', {
+              type: 'button', role: 'radio', class: 'swatch swatch-e-' + c,
+              'aria-checked': (e.color || 'blue') === c ? 'true' : 'false',
+              'aria-label': t('editor.ecolor_' + c), title: t('editor.ecolor_' + c),
+              onclick: () => { e.color = c === 'blue' ? null : c; this.commit(true); },
+            }))))),
       h('section', { class: 'panel-section' }, h('h3', {}, t('editor.attributes')), this.attributesEditor(e, 'entity', currentAttrId)),
       h('section', { class: 'panel-section' }, h('h3', {}, t('editor.relationships')), relList),
       this.actions(
@@ -348,14 +362,21 @@ export class Panel {
       const qty = h('select', {
         class: 'select select-inline', 'aria-label': t('editor.max_cardinality'),
         onchange: (ev) => { en.max = ev.target.value; if (en.max !== '1') en.identifying = false; this.commit(true); },
-      }, h('option', { value: '1', selected: en.max === '1' ? 'selected' : null }, t('reading.one_' + objG)),
-      h('option', { value: 'N', selected: en.max === 'N' ? 'selected' : null }, t('reading.many_' + objG)));
-      const objLabel = en.max === 'N' ? g.plural(obj) : obj;
+      }, h('option', { value: '1', selected: en.max === '1' ? 'selected' : null }, t('reading.link_one_' + objG)),
+      h('option', { value: 'N', selected: en.max === 'N' ? 'selected' : null }, t('reading.link_many_' + objG)));
+      const objLabel = noun(obj, en.max === 'N', { ...g, lowerNouns: false });
+
+      // La frase segue il modello della lingua: "Each {subject} {modal} be linked to {quantity} {object}"
+      const parts = { subject: h('strong', {}, subj), modal, quantity: qty, object: h('strong', {}, objLabel) };
+      const sentence = h('p', { class: 'end-sentence' },
+        t('editor.end_sentence_' + subjG).split(/(\{\w+\})/).filter(Boolean).map((piece) => {
+          const m = piece.match(/^\{(\w+)\}$/);
+          return m && parts[m[1]] ? parts[m[1]] : piece;
+        }));
 
       const block = h('fieldset', { class: 'end-block' },
         h('legend', {}, h('span', { class: 'end-num' }, i === 0 ? t('editor.side_a') : t('editor.side_b')), entitySelect),
-        h('p', { class: 'end-sentence' },
-          t('editor.every'), ' ', h('strong', {}, subj), ' ', modal, ' ', t('editor.associated_' + subjG), ' ', qty, ' ', h('strong', {}, objLabel)),
+        sentence,
         h('div', { class: 'end-extra' },
           this.field(t('editor.role'), this.textInput(en.role, 'role-' + i, (v) => { en.role = v; }, { placeholder: t('editor.role_placeholder') }))));
       if (en.max === '1' && en.min === 1 && r.ends[0].entity !== r.ends[1].entity) {

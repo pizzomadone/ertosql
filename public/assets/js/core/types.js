@@ -9,35 +9,42 @@ export const COMMON_TYPES = [
   'DATE', 'TIME', 'DATETIME', 'TIMESTAMP', 'BLOB',
 ];
 
+// Parole chiave in italiano, inglese, spagnolo, francese, tedesco e portoghese
+// (confrontate senza accenti e in minuscolo).
 const RULES = [
-  [/^(codicefiscale|codfiscale|codfisc|cf)$/, 'CHAR(16)'],
-  [/^(partitaiva|piva)$/, 'CHAR(11)'],
-  [/^cap$|^codicepostale$/, 'CHAR(5)'],
-  [/^(sigla)?provincia$|^sigla/, 'CHAR(2)'],
-  [/email|mail/, 'VARCHAR(100)'],
-  [/telefon|^tel$|^tel[^e]|numtel|cellulare|phone|fax/, 'VARCHAR(20)'],
-  [/^(is|has|ha|flag)|attiv|disponibil|televisore|ariacond|climatizz|wifi|parcheggio|pagato|completat|abilitat/, 'BOOLEAN'],
-  [/^(data|date|dt|inizio|fine)|nascita|morte|scadenza|assunzione/, 'DATE'],
-  [/^(ora|orario|time)/, 'TIME'],
-  [/prezzo|importo|costo|totale|stipendio|salario|price|amount|cost|saldo|tariffa|retribuzione|budget|valore/, 'DECIMAL(10,2)'],
-  [/^(anno|year)|anno$/, 'INT'],
-  [/descrizione|note$|^note|testo|commento|description|biografia|trama/, 'VARCHAR(255)'],
-  [/^(quantita|qta|eta|age|count|posti|pagine|durata|peso|altezza|superficie|piano|capienza|numposti|voto|punteggio|punti|crediti|ore$|cfu)/, 'INT'],
-  [/^(id|cod)|^codice|^numero|^num(?!tel)|^nr|matricola$/, 'INT'],
+  [/^(codicefiscale|codfiscale|codfisc|cf|ssn|nif|dni|cpf|steuerid)$/, 'CHAR(16)'],
+  [/^(partitaiva|piva|vatnumber|vat|cif|siret|ustid|cnpj)$/, 'CHAR(11)'],
+  [/^(cep)$/, 'CHAR(8)'],
+  [/^(postcode)$/, 'VARCHAR(10)'],
+  [/^(cap|codicepostale|zip|zipcode|postalcode|codigopostal|cp|codepostal|plz|postleitzahl)$/, 'CHAR(5)'],
+  [/^(sigla)?provincia$|^sigla|^(state|countrycode|iso)$/, 'CHAR(2)'],
+  [/email|mail|correo|courriel/, 'VARCHAR(100)'],
+  [/^(url|website|sito|sitoweb|web|homepage)$/, 'VARCHAR(255)'],
+  [/telefon|telephon|^tel$|^tel[^e]|numtel|cellulare|phone|fax|movil|celular|mobile|portable|handy/, 'VARCHAR(20)'],
+  [/^(is|has|ha|flag)[a-z]|attiv|disponibil|televisore|ariacond|climatizz|wifi|parcheggio|pagato|completat|abilitat|^(active|activo|actif|aktiv|ativo|enabled|available|paid|deleted|visible|tv|television|televisao|fernseher)$|airconditioning|aireacondicionado|climatisation|klimaanlage|arcondicionado|parking/, 'BOOLEAN'],
+  [/^(hours|horas|heures|stunden|ore|horasemana)$/, 'INT'],
+  [/^(data|date|dt|fecha|datum|inizio|fine)|(date|datum|fecha)$|nascita|morte|scadenza|assunzione|birth|death|naissance|deces|geburt|nacimiento|muerte|nascimento|admission|discharge|ingreso|alta$|entree|sortie|aufnahme|entlassung|internacao/, 'DATE'],
+  [/^(ora|orario|time|hora|heure|uhrzeit)|(time|uhrzeit|hora|heure)$/, 'TIME'],
+  [/^(timestamp|createdat|updatedat|modifiedat)$|^(created|updated|modified)/, 'DATETIME'],
+  [/prezzo|importo|costo|totale|stipendio|salario|price|amount|cost|saldo|tariffa|retribuzione|budget|valore|precio|importe|coste|sueldo|prix|cout|montant|salaire|preis|kosten|betrag|gehalt|preco|custo|valor|total|fee|rate$|tarifa|tarif|gebuehr/, 'DECIMAL(10,2)'],
+  [/^(anno|year|ano|annee|jahr)$|anno$|year$|jahr$/, 'INT'],
+  [/descrizione|note$|^note|testo|commento|description|descripcion|descricao|beschreibung|biografia|biography|trama|plot|comment|comentario|kommentar|^text$|texto|texte/, 'VARCHAR(255)'],
+  [/^(quantita|qta|eta|age(?!n)|count(?!r)|posti|pagine|durata|peso|altezza|superficie|piano|capienza|numposti|voto|punteggio|punti|crediti|cfu|quantity|qty|amountof|seats|pages|length|duration|weight|height|area|floor|capacity|grade|score|points|credits|cantidad|edad|plazas|paginas|duracion|peso|altura|planta|capacidad|puntos|creditos|quantite|places|duree|poids|hauteur|etage|capacite|menge|anzahl|alter|seiten|dauer|gewicht|hoehe|flaeche|stock|stockwerk|punkte|quantidade|idade|lugares|paginas|duracao|altura|andar|capacidade|pontos|laenge)/, 'INT'],
 ];
+
+const PK_INT = /^(id|cod|codice|codigo|code|numero|number|nummer|num|nr|no)|(id|nr|nummer|number|numero|no)$/;
 
 /** Suggerisce un tipo SQL generico partendo dal nome dell'attributo. */
 export function guessType(name, isPk = false) {
   const k = nameKey(name);
   if (!k) return isPk ? 'INT' : 'VARCHAR(50)';
   for (const [re, type] of RULES) {
-    if (re.test(k)) {
-      // "CodiceMuseo" come chiave: numero intero; "Codice" generico non chiave: stringa
-      if (type === 'INT' && !isPk && /^(cod|codice)/.test(k)) return 'VARCHAR(20)';
-      return type;
-    }
+    if (re.test(k)) return type;
   }
-  if (/matricola/.test(k)) return 'VARCHAR(10)';
+  if (/matricol|matricul|matrikel|studentnumber/.test(k)) return isPk ? 'VARCHAR(10)' : 'VARCHAR(10)';
+  if (isPk && PK_INT.test(k)) return 'INT';
+  if (!isPk && /^(cod|codice|codigo|code)/.test(k)) return 'VARCHAR(20)';
+  if (/^(numero|number|nummer|num|nr)/.test(k)) return 'INT';
   return isPk ? 'VARCHAR(20)' : 'VARCHAR(50)';
 }
 

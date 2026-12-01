@@ -1,6 +1,6 @@
 // Piccole utilità per costruire l'interfaccia senza librerie esterne.
 
-import { t } from '../core/i18n.js';
+import { t, getLang } from '../core/i18n.js';
 
 /**
  * h('button', { class: 'btn', onclick: fn }, 'Testo')
@@ -133,7 +133,7 @@ export function confirmDialog(message, { okLabel, danger = false } = {}) {
 
 /** Richiesta JSON al server con il token CSRF */
 export async function api(url, { method = 'GET', body = null, csrf = '' } = {}) {
-  const opts = { method, headers: { Accept: 'application/json' }, credentials: 'same-origin' };
+  const opts = { method, headers: { Accept: 'application/json', 'X-Lang': getLang() }, credentials: 'same-origin' };
   if (body !== null) {
     opts.headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(body);
@@ -163,7 +163,7 @@ export function trackEvent(cfg, name, meta) {
     fetch(cfg.base.replace(/\/$/, '') + '/api/event', {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': cfg.csrf },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': cfg.csrf, 'X-Lang': getLang() },
       body: JSON.stringify({ name, meta }),
       keepalive: true,
     }).catch(() => {});

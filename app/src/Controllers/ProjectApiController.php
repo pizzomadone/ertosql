@@ -132,6 +132,24 @@ final class ProjectApiController
         json_response(['ok' => true]);
     }
 
+    /**
+     * Dati inviati dal browser con navigator.sendBeacon (schermo, fuso orario,
+     * tempo sulla pagina...). Non serve il token CSRF: la richiesta vale solo
+     * per la pagina vista identificata dal token casuale e può soltanto
+     * completare quella riga delle statistiche.
+     */
+    public function hit(): void
+    {
+        if (Stats::enabled()) {
+            try {
+                Stats::recordBeacon(json_input());
+            } catch (\Throwable $e) {
+                \App\Log::error('Stats::recordBeacon ' . $e->getMessage());
+            }
+        }
+        http_response_code(204);
+    }
+
     /** @return array<string,mixed> */
     private function editable(int $id): array
     {

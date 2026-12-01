@@ -37,23 +37,41 @@ function e($value): string
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-/** URL interno: url('/editor') → '/sottocartella/editor' */
-function url(string $path = '/', array $query = []): string
+/**
+ * URL interno nella lingua corrente: url('/editor') → '/it/editor' quando la pagina è in italiano.
+ * $lang: codice di lingua da usare, '' per un URL senza prefisso (API, file, link neutri).
+ */
+function url(string $path = '/', array $query = [], ?string $lang = null): string
 {
-    $base = App::get()->basePath;
+    $app = App::get();
+    $base = $app->basePath;
+    if ($lang === null) {
+        $lang = I18n::lang();
+    }
+    $prefix = '';
+    if ($lang !== '' && $lang !== (string) $app->config('default_lang', 'en')) {
+        $prefix = '/' . $lang;
+    }
     $path = '/' . ltrim($path, '/');
-    $u = $base . ($path === '/' ? '/' : $path);
+    $u = $base . $prefix . ($path === '/' ? ($prefix === '' ? '/' : '/') : $path);
     if ($query) {
         $u .= '?' . http_build_query($query);
     }
     return $u;
 }
 
-/** URL assoluto */
-function absolute_url(string $path = '/'): string
+/** URL assoluto (stesse regole di url()) */
+function absolute_url(string $path = '/', ?string $lang = null): string
 {
-    // baseUrl() include già l'eventuale sottocartella
-    return App::get()->baseUrl() . '/' . ltrim($path, '/');
+    $app = App::get();
+    $configured = rtrim((string) $app->config('app_url', ''), '/');
+    $rel = url($path, [], $lang);
+    if ($configured !== '') {
+        // app_url include già l'eventuale sottocartella
+        return $configured . substr($rel, strlen($app->basePath));
+    }
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    return ($app->isHttps() ? 'https' : 'http') . '://' . $host . $rel;
 }
 
 /** URL di un file statico con versione per l'invalidazione della cache */
@@ -62,7 +80,7 @@ function asset(string $path): string
     $path = ltrim($path, '/');
     $file = ERTOSQL_PUBLIC . '/assets/' . $path;
     $v = is_file($file) ? (string) filemtime($file) : ERTOSQL_VERSION;
-    return url('/assets/' . $path) . '?v=' . $v;
+    return url('/assets/' . $path, [], '') . '?v=' . $v;
 }
 
 /** Rende una vista dentro app/views */
@@ -74,7 +92,7 @@ function view(string $name, array $data = []): string
     if (is_file($localized)) {
         $file = $localized;
     } elseif (!is_file($file)) {
-        $fallback = ERTOSQL_ROOT . '/app/views/' . $name . '.' . config('default_lang', 'it') . '.php';
+        $fallback = ERTOSQL_ROOT . '/app/views/' . $name . '.' . config('default_lang', 'en') . '.php';
         if (is_file($fallback)) {
             $file = $fallback;
         }
@@ -244,6 +262,12 @@ function format_date(?string $datetime, bool $withTime = false): string
     return $withTime ? date(t('format.datetime'), $ts) : date(t('format.date'), $ts);
 }
 
+/** Numero con i separatori della lingua corrente (1,234.5 oppure 1.234,5) */
+function format_number($value, int $decimals = 0): string
+{
+    return number_format((float) $value, $decimals, t('format.decimal'), t('format.thousands'));
+}
+
 /** "3 giorni fa", "tra 5 giorni" */
 function relative_days(string $datetime): int
 {
@@ -262,3 +286,64 @@ function pushed_scripts(): array
 {
     return array_values(array_unique($GLOBALS['__ertosql_scripts'] ?? []));
 }
+
+/**
+ * Configurazione comune passata al JavaScript delle pagine.
+ * base = radice del sito (per le API), home = radice nella lingua corrente.
+ */
+function js_config(array $extra = [], array $extraSections = []): array
+{
+    return array_merge([
+        'lang' => I18n::lang(),
+        'i18n' => I18n::jsStrings($extraSections),
+        'base' => url('/', [], ''),
+        'home' => url('/'),
+        'csrf' => csrf_token(),
+    ], $extra);
+}
+
+/** Indirizzi della pagina corrente in tutte le lingue (per hreflang e selettore lingua) */
+function language_alternates(): array
+{
+    $app = App::get();
+    $out = [];
+    $query = $_GET;
+    unset($query['lang']);
+    foreach (I18n::available() as $code => $label) {
+        $rel = url($app->path, $query, $code);
+        $out[$code] = ['label' => $label, 'url' => $rel, 'absolute' => absolute_url($app->path, $code) . ($query ? '?' . http_build_query($query) : '')];
+    }
+    return $out;
+}
+
+/** Tag dello script delle statistiche, solo se la visita è stata registrata */
+function stats_beacon_tag(): string
+{
+    $token = \App\Stats::$viewToken;
+    if ($token === null) {
+        return '';
+    }
+    return '<script src="' . e(asset('js/beacon.js')) . '" defer data-t="' . e($token) . '" data-u="' . e(url('/api/hit', [], '')) . '"></script>';
+}
+
+/** Nome del paese nella lingua dell'interfaccia, con la bandierina */
+function country_label(string $code): string
+{
+    $code = strtoupper($code);
+    if (!preg_match('/^[A-Z]{2}$/', $code)) {
+        return $code;
+    }
+    $name = $code;
+    if (class_exists('Locale')) {
+        $n = \Locale::getDisplayRegion('-' . $code, \App\I18n::lang());
+        if (is_string($n) && $n !== '' && $n !== $code) {
+            $name = $n;
+        }
+    }
+    $flag = '';
+    foreach (str_split($code) as $ch) {
+        $flag .= mb_chr(0x1F1E6 + ord($ch) - 65, 'UTF-8');
+    }
+    return $flag . ' ' . $name;
+}
+

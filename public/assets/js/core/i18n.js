@@ -2,10 +2,10 @@
 // dentro il JSON di configurazione della pagina.
 
 let STRINGS = {};
-let LANG = 'it';
+let LANG = 'en';
 
 export function setI18n(lang, strings) {
-  LANG = lang || 'it';
+  LANG = lang || 'en';
   STRINGS = strings || {};
 }
 

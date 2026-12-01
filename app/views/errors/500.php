@@ -13,7 +13,7 @@ try {
     $css = '/assets/css/app.css';
 }
 ?><!doctype html>
-<html lang="it">
+<html lang="<?= e(\App\I18n::lang()) ?>">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title><?= e(t('errors.http_500')) ?> — ERtoSQL</title>
 <link rel="stylesheet" href="<?= e($css) ?>"></head>
