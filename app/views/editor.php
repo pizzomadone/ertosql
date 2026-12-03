@@ -64,6 +64,16 @@ include __DIR__ . '/partials/head.php';
     <div class="ed-menu">
         <button type="button" id="btn-file" class="btn btn-ghost btn-small" aria-haspopup="true" aria-expanded="false" aria-controls="file-menu"><?= e(t('editor.file')) ?> <?= $icon('chevron') ?></button>
         <div id="file-menu" class="menu" role="menu" hidden>
+            <?php /* Su telefono la barra ha poco spazio: notazione e Condividi stanno qui */ ?>
+            <div class="menu-narrow">
+                <span class="menu-label"><?= e(t('editor.notation')) ?></span>
+                <?php foreach (['box', 'chen', 'crow'] as $n): ?>
+                    <button role="menuitemradio" type="button" data-action="notation" data-notation="<?= e($n) ?>" aria-checked="false"><?= e(t('editor.notation_short_' . $n)) ?></button>
+                <?php endforeach; ?>
+                <hr>
+                <button role="menuitem" type="button" data-action="share"><?= e(t('editor.share')) ?></button>
+                <hr>
+            </div>
             <a role="menuitem" href="<?= e(url('/editor')) ?>"><?= e(t('editor.new_project')) ?></a>
             <a role="menuitem" href="<?= e(url('/projects')) ?>"><?= e(t('editor.my_projects')) ?></a>
             <button role="menuitem" type="button" data-action="examples"><?= e(t('editor.open_example')) ?></button>
@@ -94,6 +104,7 @@ include __DIR__ . '/partials/head.php';
 <div id="guest-banner" class="guest-banner" hidden>
     <span data-text></span>
     <a href="<?= e(url('/register')) ?>"><?= e(t('editor.register_cta')) ?></a>
+    <button type="button" class="banner-close" data-banner-close aria-label="<?= e(t('common.close')) ?>" title="<?= e(t('common.close')) ?>">×</button>
 </div>
 <?php endif; ?>
 

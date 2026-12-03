@@ -59,6 +59,18 @@ body.editor-body {
 }
 .menu a:hover, .menu button:hover, .menu a:focus-visible, .menu button:focus-visible { background: var(--paper-3); }
 .menu hr { border: 0; border-top: 1px solid var(--line); margin: 0.3rem 0; }
+.menu-narrow { display: none; }
+.menu-label { display: block; padding: 0.4em 0.7em 0.2em; font-size: 0.75rem; font-weight: 700; color: var(--ink-3); }
+.menu [role="menuitemradio"][aria-checked="true"] { font-weight: 700; color: var(--pen-dark); }
+.menu [role="menuitemradio"][aria-checked="true"]::after { content: ' ✓'; }
+.banner-close {
+  margin-left: auto; flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent;
+  font-size: 1.3rem; line-height: 1; color: var(--ink-2); cursor: pointer;
+}
+.banner-close:hover { background: rgba(0, 0, 0, 0.06); }
+.panel-close { display: none; }
+/* il trascinamento sul foglio lo gestisce l'editor, non lo scorrimento del browser */
+.canvas-svg { touch-action: none; }
 .save-status { font-size: 0.8125rem; color: var(--ink-3); white-space: nowrap; min-width: 0; }
 .save-status[data-state="dirty"] { color: var(--warn); }
 .save-status[data-state="error"] { color: var(--red); font-weight: 700; }
@@ -75,7 +87,11 @@ body.editor-body {
 .guest-banner a { font-weight: 700; }
 
 /* Area principale ---------------------------------------------------- */
-.ed-main { display: grid; grid-template-columns: 68px minmax(0, 1fr) 340px; min-height: 0; }
+/* Righe fisse: senza l'avviso per gli ospiti (utenti registrati, o avviso chiuso)
+   l'area di lavoro deve restare nella riga che occupa tutto lo spazio rimasto */
+.ed-top { grid-row: 1; }
+.guest-banner { grid-row: 2; }
+.ed-main { grid-row: 3; display: grid; grid-template-columns: 68px minmax(0, 1fr) 340px; min-height: 0; }
 
 .ed-tools {
   display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px;
@@ -247,22 +263,48 @@ body.output-collapsed .output-toggle svg { transform: rotate(180deg); }
   .ed-main { grid-template-columns: 64px minmax(0, 1fr) 300px; }
   .ed-zoom #btn-fit { display: none; }
 }
+/* Telefoni e tablet in verticale: il foglio deve avere quasi tutto lo schermo */
 @media (max-width: 860px) {
-  .ed-top { flex-wrap: wrap; gap: 0.4rem; padding: 0.4rem 0.5rem; }
-  .ed-title { width: auto; flex: 1; min-width: 120px; }
-  .ed-group { display: none; }
-  .save-status { display: none; }
-  .ed-login { display: none; }
+  @supports (height: 100dvh) { html, body.editor-body { height: 100dvh; } }
+  /* una sola riga: logo, titolo, File, Salva (notazione e Condividi sono nel menu File) */
+  .ed-top { gap: 0.4rem; min-height: 50px; padding: 0.3rem 0.5rem; }
+  .ed-top > .ed-title { flex: 1 1 auto; width: auto; min-width: 60px; font-size: 1rem; }
+  .ed-brand img { width: 24px; height: 24px; }
+  .ed-notation, .ed-group, .save-status, .ed-login, #btn-share, .ed-spacer { display: none; }
+  .menu-narrow { display: block; }
+  /* il menu File resta dentro lo schermo */
+  .menu {
+    position: fixed; top: 52px; right: 8px; left: auto; width: min(280px, calc(100vw - 16px)); min-width: 0;
+    max-height: calc(100vh - 64px); overflow-y: auto;
+  }
+  @supports (height: 100dvh) { .menu { max-height: calc(100dvh - 64px); } }
+  .guest-banner { padding: 0.25rem 0.25rem 0.25rem 0.75rem; gap: 0.5rem; font-size: 0.78rem; line-height: 1.3; }
   .ed-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .ed-tools { flex-direction: row; justify-content: center; border-right: 0; border-bottom: 1px solid var(--line); padding: 4px; overflow-x: auto; }
-  .tools-sep { width: 1px; height: 30px; margin: 0 4px; }
-  .tool-btn { width: 52px; }
+  .ed-tools {
+    flex-direction: row; justify-content: flex-start; gap: 2px; border-right: 0; border-bottom: 1px solid var(--line);
+    padding: 3px 4px; overflow-x: auto; scrollbar-width: none;
+  }
+  .ed-tools::-webkit-scrollbar { display: none; }
+  .tools-sep { width: 1px; height: 30px; margin: 0 4px; flex: none; }
+  .tool-btn { width: auto; min-width: 50px; flex: 1 0 auto; padding: 4px 3px 3px; }
+  .tool-btn svg { width: 20px; height: 20px; }
+  .tool-label { font-size: 0.625rem; }
+  .canvas-empty { padding: 1rem 1.1rem; top: 50%; }
+  .canvas-empty h2 { font-size: 1.05rem; margin-bottom: 0.3rem; }
+  .canvas-empty p { font-size: 0.875rem; margin-bottom: 0.8rem; }
+  .canvas-empty .btn { min-height: 38px; padding-top: 0.3em; padding-bottom: 0.3em; }
+  .canvas-hint { top: 8px; font-size: 0.75rem; white-space: normal; text-align: center; width: max-content; }
+  /* risultati: chiusi all'avvio (main.js), aperti occupano metà schermo */
+  .ed-output { height: 50vh !important; }
+  .output-resize { display: none; }
+  /* proprietà: foglio che sale dal basso, con il pulsante per chiuderlo */
   .ed-panel {
-    position: fixed; left: 0; right: 0; bottom: 0; max-height: 55vh; z-index: 40; border-left: 0; border-top: 1.5px solid var(--ink);
-    box-shadow: 0 -6px 20px rgba(28, 35, 51, 0.15); border-radius: 12px 12px 0 0; display: none;
+    position: fixed; left: 0; right: 0; bottom: 0; max-height: 50vh; z-index: 40; border-left: 0; border-top: 1.5px solid var(--ink);
+    box-shadow: 0 -6px 20px rgba(28, 35, 51, 0.15); border-radius: 12px 12px 0 0; display: none; padding-top: 0.75rem;
   }
   body.has-selection .ed-panel { display: block; }
-  .ed-output { height: 34vh; }
+  .panel-head { position: relative; padding-right: 40px; }
+  .panel-close { display: grid; place-items: center; position: absolute; right: -4px; top: -4px; font-size: 1.4rem; }
   .start-options { grid-template-columns: 1fr; }
   .start-preview { height: 110px; }
 }

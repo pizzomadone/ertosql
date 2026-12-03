@@ -85,7 +85,12 @@ export class Panel {
   // Componenti
   // ---------------------------------------------------------------
   head(label, title) {
-    return h('div', { class: 'panel-head' }, h('span', { class: 'panel-kind' }, label), title ? h('h2', { class: 'panel-title' }, title) : null);
+    return h('div', { class: 'panel-head' },
+      h('button', {
+        type: 'button', class: 'icon-btn panel-close', 'aria-label': t('common.close'), title: t('common.close'),
+        onclick: () => this.store.clearSelection(),
+      }, '×'),
+      h('span', { class: 'panel-kind' }, label), title ? h('h2', { class: 'panel-title' }, title) : null);
   }
 
   field(label, control, hint) {

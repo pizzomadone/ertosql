@@ -13,6 +13,8 @@ import { Panel } from './panel.js';
 
 const cfg = readPageConfig();
 const $ = (id) => document.getElementById(id);
+let currentTool = 'select'; // strumento attivo (aggiornato da updateTools)
+let bannerClosed = false;   // l'utente ha chiuso l'avviso per gli ospiti
 const base = (cfg.base || '/').replace(/\/?$/, '/');
 const home = (cfg.home || cfg.base || '/').replace(/\/?$/, '/');
 const DRAFT_KEY = 'ertosql_draft';
@@ -99,6 +101,7 @@ store.subscribe((type, info) => {
     canvas.renderOverlay();
     panel.render();
     document.body.classList.toggle('has-selection', store.selection.size > 0);
+    keepAboveSheet();
   }
 });
 
@@ -136,7 +139,8 @@ document.querySelectorAll('[data-notation]').forEach((btn) => {
 });
 function updateNotationButtons() {
   document.querySelectorAll('[data-notation]').forEach((btn) => {
-    btn.setAttribute('aria-pressed', btn.dataset.notation === store.model.notation ? 'true' : 'false');
+    const on = btn.dataset.notation === store.model.notation ? 'true' : 'false';
+    btn.setAttribute(btn.getAttribute('role') === 'menuitemradio' ? 'aria-checked' : 'aria-pressed', on);
   });
 }
 function setNotation(n) {
@@ -197,10 +201,17 @@ fileMenu.addEventListener('click', (ev) => {
   else if (action === 'json') exportJSON();
   else if (action === 'import') $('import-file').click();
   else if (action === 'examples') chooseExample();
+  else if (action === 'share') share();
+  // 'notation': la cambia già il gestore comune dei pulsanti [data-notation]
 });
 $('import-file').addEventListener('change', (ev) => importJSON(ev.target.files && ev.target.files[0]));
 
 $('btn-save').addEventListener('click', () => save());
+document.querySelectorAll('[data-banner-close]').forEach((btn) => btn.addEventListener('click', () => {
+  bannerClosed = true;
+  $('guest-banner').hidden = true;
+  canvas.applyView();
+}));
 $('btn-share').addEventListener('click', () => share());
 
 // ---------------------------------------------------------------------
@@ -234,6 +245,8 @@ if (typeof MutationObserver !== 'undefined' && $('save-status')) {
 fitTopBar();
 
 function updateTools(tool, info = {}) {
+  currentTool = tool;
+  updateEmpty();
   toolButtons.forEach((btn) => btn.setAttribute('aria-pressed', btn.dataset.tool === tool ? 'true' : 'false'));
   let key = 'hint_' + tool;
   if (tool === 'relationship' && info.pending) key = 'hint_relationship_pending';
@@ -277,9 +290,44 @@ function selectTarget(target) {
   }
 }
 
+/**
+ * Su telefono le proprietà salgono dal basso e coprono metà del foglio:
+ * se l'elemento selezionato finisce sotto, il foglio scorre per mostrarlo.
+ */
+function keepAboveSheet() {
+  if (!window.matchMedia('(max-width: 860px)').matches || !store.primary || !canvas.layout) return;
+  const [kind, id] = store.primary.split(':');
+  const centerOf = (L) => {
+    if (kind === 'entity' && L.entities.get(id)) { const g = L.entities.get(id); return { x: g.cx, y: g.cy }; }
+    if (kind === 'relationship' && L.rels.get(id)) return { ...L.rels.get(id).P };
+    if (kind === 'note' && L.notes.get(id)) { const g = L.notes.get(id); return { x: g.cx, y: g.cy }; }
+    if (kind === 'generalization' && L.gens.get(id)) return { ...L.gens.get(id).hub };
+    if (kind === 'attribute' && L.attrs.get(id)) { const g = L.attrs.get(id); return { x: g.cx, y: g.cy }; }
+    return null;
+  };
+  let c = centerOf(canvas.layout);
+  if (!c) {
+    // elemento appena creato: il disegno non è ancora aggiornato
+    canvas.render();
+    c = centerOf(canvas.layout);
+  }
+  if (!c) return;
+  const wrapRect = canvas.svg.getBoundingClientRect();
+  const panelRect = $('panel').getBoundingClientRect();
+  const visibleBottom = Math.min(wrapRect.bottom, panelRect.height ? panelRect.top : wrapRect.bottom) - wrapRect.top;
+  const p = canvas.toScreen(c.x, c.y);
+  const margin = 60;
+  if (p.y > visibleBottom - margin || p.y < margin) {
+    canvas.view.y += Math.round(Math.max(margin, visibleBottom / 2) - p.y);
+    canvas.userMoved = true;
+    canvas.applyView();
+  }
+}
+
 function updateEmpty() {
   const empty = !store.model.entities.length && !store.model.notes.length;
-  $('canvas-empty').hidden = !empty;
+  // con uno strumento attivo il riquadro sparisce: il foglio deve restare libero per il clic
+  $('canvas-empty').hidden = !empty || currentTool !== 'select';
 }
 $('empty-entity').addEventListener('click', () => canvas.setTool('entity'));
 $('empty-example').addEventListener('click', () => chooseExample());
@@ -357,11 +405,25 @@ document.addEventListener('keydown', (ev) => {
 // Pannello dei risultati: ridimensionamento
 // ---------------------------------------------------------------------
 const outputEl = $('output');
+const narrow = () => window.matchMedia('(max-width: 860px)').matches;
 try {
-  const hgt = parseInt(localStorage.getItem('ertosql_output_h') || '', 10);
-  if (hgt > 80) outputEl.style.height = hgt + 'px';
-  if (localStorage.getItem('ertosql_output_collapsed') === '1') document.body.classList.add('output-collapsed');
+  if (narrow()) {
+    // su telefono il foglio ha bisogno di tutto lo spazio: i risultati si aprono toccando una scheda
+    document.body.classList.add('output-collapsed');
+  } else {
+    const hgt = parseInt(localStorage.getItem('ertosql_output_h') || '', 10);
+    if (hgt > 80) outputEl.style.height = hgt + 'px';
+    if (localStorage.getItem('ertosql_output_collapsed') === '1') document.body.classList.add('output-collapsed');
+  }
 } catch (e) { /* ignorato */ }
+$('btn-output-toggle').setAttribute('aria-expanded', document.body.classList.contains('output-collapsed') ? 'false' : 'true');
+// Toccare una scheda quando il pannello è chiuso lo riapre
+outputEl.addEventListener('click', (ev) => {
+  if (!document.body.classList.contains('output-collapsed') || !ev.target.closest('.out-tab')) return;
+  document.body.classList.remove('output-collapsed');
+  $('btn-output-toggle').setAttribute('aria-expanded', 'true');
+  if (!narrow()) { try { localStorage.setItem('ertosql_output_collapsed', '0'); } catch (e) { /* ignorato */ } }
+});
 $('output-resize').addEventListener('pointerdown', (ev) => {
   ev.preventDefault();
   const startY = ev.clientY;
@@ -382,6 +444,7 @@ $('output-resize').addEventListener('pointerdown', (ev) => {
 $('btn-output-toggle').addEventListener('click', () => {
   const collapsed = document.body.classList.toggle('output-collapsed');
   $('btn-output-toggle').setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  if (narrow()) return;
   try { localStorage.setItem('ertosql_output_collapsed', collapsed ? '1' : '0'); } catch (e) { /* ignorato */ }
 });
 
@@ -477,7 +540,7 @@ window.addEventListener('beforeunload', (ev) => {
 function updateGuestBanner() {
   const banner = $('guest-banner');
   if (!banner) return;
-  if (cfg.user) { banner.hidden = true; return; }
+  if (cfg.user || bannerClosed) { banner.hidden = true; return; }
   const p = state.project;
   banner.hidden = false;
   banner.querySelector('[data-text]').textContent = p && p.expiresLabel
