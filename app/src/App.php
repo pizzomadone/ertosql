@@ -318,7 +318,10 @@ final class App
         header('Vary: Accept-Language, Cookie');
         // /en/... è solo un doppione dell'indirizzo senza prefisso: redirect permanente
         $permanent = $this->defaultLangPrefix && !isset($_GET['lang']);
-        redirect(url($this->path, $query, $target), $permanent ? 301 : 302);
+        // L'indirizzo contiene già il prefisso della lingua scelta: va inviato così com'è
+        // (redirect() aggiungerebbe di nuovo il prefisso della lingua attuale: /fr/de/...)
+        header('Location: ' . url($this->path, $query, $target), true, $permanent ? 301 : 302);
+        exit;
     }
 
     private function sendSecurityHeaders(): void
