@@ -77,10 +77,13 @@ include __DIR__ . '/partials/head.php';
             <a role="menuitem" href="<?= e(url('/editor')) ?>"><?= e(t('editor.new_project')) ?></a>
             <a role="menuitem" href="<?= e(url('/projects')) ?>"><?= e(t('editor.my_projects')) ?></a>
             <button role="menuitem" type="button" data-action="examples"><?= e(t('editor.open_example')) ?></button>
+            <button role="menuitem" type="button" data-action="import-sql"><?= e(t('sqlimport.menu')) ?></button>
             <hr>
             <button role="menuitem" type="button" data-action="png"><?= e(t('editor.export_png')) ?></button>
             <button role="menuitem" type="button" data-action="svg"><?= e(t('editor.export_svg')) ?></button>
             <button role="menuitem" type="button" data-action="sql"><?= e(t('editor.export_sql')) ?></button>
+            <button role="menuitem" type="button" data-action="mermaid"><?= e(t('editor.export_mermaid')) ?></button>
+            <button role="menuitem" type="button" data-action="dbml"><?= e(t('editor.export_dbml')) ?></button>
             <button role="menuitem" type="button" data-action="json"><?= e(t('editor.export_json')) ?></button>
             <button role="menuitem" type="button" data-action="import"><?= e(t('editor.import_json')) ?></button>
             <?php if (!$user): ?>
@@ -131,6 +134,7 @@ include __DIR__ . '/partials/head.php';
                 <div class="canvas-empty-actions">
                     <button type="button" id="empty-entity" class="btn btn-primary"><?= e(t('editor.empty_add_entity')) ?></button>
                     <button type="button" id="empty-example" class="btn btn-ghost"><?= e(t('editor.open_example')) ?></button>
+                    <button type="button" id="empty-sql" class="btn btn-ghost"><?= e(t('sqlimport.empty_button')) ?></button>
                 </div>
             </div>
         </div>

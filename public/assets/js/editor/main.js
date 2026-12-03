@@ -10,6 +10,9 @@ import { h, toast, api, modal, confirmDialog, copyText, downloadBlob, downloadTe
 import { Store } from './store.js';
 import { Canvas } from './canvas.js';
 import { Panel } from './panel.js';
+import { importSQL, SAMPLE_SQL, MAX_SQL_LENGTH, IMPORT_STORAGE_KEY } from '../core/sqlimport.js';
+import { autoLayout } from '../render/autolayout.js';
+import { EXPORT_FORMATS } from '../core/exports.js';
 
 const cfg = readPageConfig();
 const $ = (id) => document.getElementById(id);
@@ -45,8 +48,8 @@ if (cfg.project && cfg.project.data) {
   state.title = ex.title;
   trackEvent(cfg, 'example_opened', cfg.example);
 } else {
-  initialModel = emptyModel(cfg.notation || 'box');
-  needsStartDialog = !cfg.notation;
+  initialModel = emptyModel(cfg.notation || (cfg.import ? 'crow' : 'box'));
+  needsStartDialog = !cfg.notation && !cfg.import;
 }
 
 const store = new Store(initialModel);
@@ -197,9 +200,15 @@ fileMenu.addEventListener('click', (ev) => {
   const action = btn.dataset.action;
   if (action === 'png') exportPNG();
   else if (action === 'svg') exportSVG();
-  else if (action === 'sql') { downloadText(output.sql || '', fileName(state.title, 'sql'), 'application/sql'); trackEvent(cfg, 'sql_download', output.sqlOptions.dialect); }
+  else if (action === 'sql') { downloadText(output.sqlText(), fileName(state.title, 'sql'), 'application/sql'); trackEvent(cfg, 'sql_download', output.sqlOptions.dialect); }
+  else if (action === 'mermaid' || action === 'dbml') {
+    const f = EXPORT_FORMATS[action];
+    downloadText(output.formatText(action), fileName(state.title, f.ext), f.mime);
+    trackEvent(cfg, 'format_download', action);
+  }
   else if (action === 'json') exportJSON();
   else if (action === 'import') $('import-file').click();
+  else if (action === 'import-sql') importSQLDialog();
   else if (action === 'examples') chooseExample();
   else if (action === 'share') share();
   // 'notation': la cambia già il gestore comune dei pulsanti [data-notation]
@@ -331,6 +340,7 @@ function updateEmpty() {
 }
 $('empty-entity').addEventListener('click', () => canvas.setTool('entity'));
 $('empty-example').addEventListener('click', () => chooseExample());
+$('empty-sql').addEventListener('click', () => importSQLDialog());
 
 // ---------------------------------------------------------------------
 // Tastiera
@@ -696,6 +706,104 @@ function chooseExample() {
 }
 
 // ---------------------------------------------------------------------
+// Importazione da SQL (CREATE TABLE → diagramma)
+// ---------------------------------------------------------------------
+function importNoteText(w) {
+  const text = t('sqlimport.' + w.code, w.params || {});
+  return w.line ? t('sqlimport.line', { line: w.line }) + ': ' + text : text;
+}
+
+/** Applica lo script al foglio; restituisce il risultato o null se non c'è nessuna tabella */
+function applySQLImport(text, notation) {
+  const res = importSQL(text, { notation });
+  if (!res.stats.tables) return null;
+  autoLayout(res.model);
+  store.replace(res.model, { keepHistory: true });
+  if (!state.title) { state.title = t('sqlimport.default_title'); titleInput.value = state.title; state.titleRev++; }
+  canvas.setTool('select');
+  requestAnimationFrame(() => canvas.fit());
+  onChanged();
+  trackEvent(cfg, 'import_sql', String(res.stats.tables));
+  // resoconto: numeri e cose da controllare
+  const s = res.stats;
+  if (res.warnings.length) {
+    modal({
+      title: t('sqlimport.report_title', { tables: s.tables }),
+      body: [
+        h('p', {}, t('sqlimport.report_counts', { entities: s.entities, relationships: s.relationships, hierarchies: s.generalizations })),
+        h('p', { class: 'import-notes-title' }, t('sqlimport.report_notes')),
+        h('ul', { class: 'import-notes' }, res.warnings.slice(0, 40).map((w) => h('li', {}, importNoteText(w)))),
+      ],
+      actions: [{ label: t('common.close'), primary: true }],
+    });
+  } else {
+    toast(t('sqlimport.done', { tables: s.tables }));
+  }
+  return res;
+}
+
+function importSQLDialog(initial = '') {
+  const area = h('textarea', {
+    class: 'textarea sql-input', id: 'sql-import-text', rows: '12', spellcheck: 'false', autocapitalize: 'off',
+    autocomplete: 'off', placeholder: 'CREATE TABLE customers (\n  id INT PRIMARY KEY,\n  name VARCHAR(100) NOT NULL\n);',
+  });
+  area.value = initial;
+  const error = h('p', { class: 'field-error', role: 'alert', hidden: true });
+  const showError = (msg) => { error.textContent = msg; error.hidden = !msg; };
+  const file = h('input', {
+    type: 'file', accept: '.sql,.ddl,.txt,text/plain,application/sql', hidden: true,
+    onchange: async () => {
+      const f = file.files && file.files[0];
+      file.value = '';
+      if (!f) return;
+      if (f.size > MAX_SQL_LENGTH) { showError(t('sqlimport.too_long')); return; }
+      try { area.value = await f.text(); showError(''); } catch (e) { showError(t('sqlimport.file_error')); }
+    },
+  });
+  let notation = store.model.entities.length ? store.model.notation : 'crow';
+  const seg = h('div', { class: 'seg seg-small', role: 'radiogroup', 'aria-label': t('sqlimport.notation') });
+  const segBtns = ['crow', 'box', 'chen'].map((n) => h('button', {
+    type: 'button', class: 'seg-btn', role: 'radio', 'aria-checked': n === notation ? 'true' : 'false',
+    onclick: () => { notation = n; segBtns.forEach((b, i) => b.setAttribute('aria-checked', ['crow', 'box', 'chen'][i] === n ? 'true' : 'false')); },
+  }, t('editor.notation_short_' + n)));
+  seg.append(...segBtns);
+  const body = [
+    h('p', { class: 'import-intro' }, t('sqlimport.intro')),
+    h('label', { class: 'field-label', for: 'sql-import-text' }, t('sqlimport.label')),
+    area,
+    error,
+    h('div', { class: 'import-tools' },
+      h('button', { type: 'button', class: 'btn btn-ghost btn-small', onclick: () => file.click() }, t('sqlimport.open_file')),
+      h('button', { type: 'button', class: 'linkish', onclick: () => { area.value = SAMPLE_SQL; showError(''); area.focus(); } }, t('sqlimport.sample')),
+      h('span', { class: 'spacer' }),
+      h('span', { class: 'import-notation' }, h('span', {}, t('sqlimport.notation')), seg)),
+    file,
+    store.model.entities.length ? h('p', { class: 'field-hint' }, t('sqlimport.replace_note')) : null,
+  ];
+  modal({
+    title: t('sqlimport.title'),
+    body,
+    wide: true,
+    actions: [
+      { label: t('common.cancel') },
+      {
+        label: t('sqlimport.submit'),
+        primary: true,
+        onClick: () => {
+          const text = area.value;
+          if (text.length > MAX_SQL_LENGTH) { showError(t('sqlimport.too_long')); return false; }
+          let res = null;
+          try { res = applySQLImport(text, notation); } catch (e) { res = null; }
+          if (!res) { showError(t('sqlimport.none_found')); area.focus(); return false; }
+          return true;
+        },
+      },
+    ],
+  });
+  setTimeout(() => area.focus(), 30);
+}
+
+// ---------------------------------------------------------------------
 // Avvio: scelta della notazione e bozze non salvate
 // ---------------------------------------------------------------------
 function previewSVG(notation) {
@@ -717,6 +825,8 @@ function startDialog() {
       h('div', { class: 'start-options' }, option('box'), option('chen'), option('crow')),
       h('p', { class: 'start-foot' }, t('editor.start_switch_hint'), ' ',
         h('button', { type: 'button', class: 'linkish', onclick: () => { chosen = true; m.close(); resolve(null); chooseExample(); } }, t('editor.start_examples'))),
+      h('p', { class: 'start-foot' }, t('sqlimport.start_have_db'), ' ',
+        h('button', { type: 'button', class: 'linkish', onclick: () => { chosen = true; m.close(); resolve(null); importSQLDialog(); } }, t('sqlimport.start_link'))),
     ];
     const m = modal({ title: t('editor.start_title'), body, wide: true, onClose: () => { if (!chosen) resolve('box'); } });
   });
@@ -736,6 +846,19 @@ async function boot() {
   updateGuestBanner();
   setStatus(state.project ? 'saved' : 'local');
 
+  if (cfg.import && !state.project) {
+    let pending = null;
+    try {
+      pending = JSON.parse(sessionStorage.getItem(IMPORT_STORAGE_KEY) || 'null');
+      sessionStorage.removeItem(IMPORT_STORAGE_KEY);
+    } catch (e) { pending = null; }
+    // l'indirizzo torna quello normale dell'editor (ricaricando non si reimporta)
+    try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignorato */ }
+    const text = pending && typeof pending.sql === 'string' ? pending.sql : '';
+    const notation = pending && ['box', 'chen', 'crow'].includes(pending.notation) ? pending.notation : 'crow';
+    if (!text || !applySQLImport(text, notation)) importSQLDialog(text);
+    return;
+  }
   if (!state.project && !cfg.example && !(cfg.project && cfg.project.data)) {
     const draft = readDraft();
     if (draft) {

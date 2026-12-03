@@ -13,7 +13,7 @@ namespace App;
  */
 final class I18n
 {
-    public const JS_SECTIONS = ['common', 'editor', 'model', 'sql', 'reading', 'warnings', 'share'];
+    public const JS_SECTIONS = ['common', 'editor', 'model', 'sql', 'reading', 'warnings', 'share', 'formats', 'sqlimport'];
 
     /** @var string */
     private static $lang = 'en';

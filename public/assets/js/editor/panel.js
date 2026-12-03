@@ -377,7 +377,7 @@ export class Panel {
       const objG = g.gender(obj);
       const entitySelect = h('select', {
         class: 'select select-entity', 'aria-label': t('editor.end_entity'),
-        onchange: (ev) => { en.entity = ev.target.value; r.x = null; r.y = null; this.commit(true); },
+        onchange: (ev) => { en.entity = ev.target.value; en.fk = null; r.x = null; r.y = null; this.commit(true); },
       }, m.entities.map((e) => h('option', { value: e.id, selected: e.id === en.entity ? 'selected' : null }, e.name || '—')));
       const modal = h('select', {
         class: 'select select-inline', 'aria-label': t('editor.participation'),

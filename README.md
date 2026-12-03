@@ -22,11 +22,24 @@ draw, into a relational model and SQL code.
   constraints, constraints that foreign keys cannot express, the model read
   back as sentences, warnings about common mistakes.
 - SQL for MySQL/MariaDB, PostgreSQL, SQLite and SQL Server.
+- **Import from SQL**: paste `CREATE TABLE` statements (MySQL/MariaDB dumps,
+  pg_dump, SQLite, SQL Server scripts with `GO`, plain DDL) and get the
+  diagram, laid out automatically. Foreign keys become 1:N or 1:1
+  relationships, junction tables become N:N relationships, keys that include
+  a foreign key become weak entities, keys that *are* a foreign key become
+  hierarchies. Column names are kept when the SQL is generated again. If the
+  script declares no foreign keys at all, links are guessed from the column
+  names and listed for checking. Available from File → Import from SQL and
+  from the `/sql-to-er-diagram` landing page, which previews the diagram as
+  you type and hands the script to the editor through `sessionStorage`
+  (nothing is sent to the server).
+- **Mermaid and DBML export** (tab “Mermaid / DBML” and File menu), for
+  README files on GitHub/GitLab and for dbdiagram.io.
 - Accounts: saved projects never expire, share links can be turned on and
   off. Guests can save and share too, but their projects are deleted after
   15 days; if a guest signs up in the same browser, the projects move into
   the new account.
-- PNG, SVG, SQL and JSON export; JSON import.
+- PNG, SVG, SQL, Mermaid, DBML and JSON export; JSON and SQL import.
 - **English first, plus Italian, Spanish, French, German and Portuguese.**
 - Cookieless visitor statistics with an admin dashboard (country, versions,
   devices, in-app browsers, campaigns, engagement, bots and AI crawlers).
@@ -269,7 +282,8 @@ and editor actions (SQL copied/downloaded, exports, examples opened).
   languages, multilingual sitemap with modification dates.
 - Structured data (schema.org JSON-LD): WebSite, Organization,
   WebApplication (free, in the browser), TechArticle for the guide,
-  CollectionPage for the examples, breadcrumbs.
+  CollectionPage for the examples, WebPage and FAQPage for “SQL to ER
+  diagram”, breadcrumbs.
 - Link previews: Open Graph and Twitter tags with a 1200×630 image per
   language, icons for phones and the web app manifest.
 - `noindex` on sign-in, sign-up, password, account, dashboard, admin and
@@ -299,12 +313,13 @@ tools/            preview image template and generator (not public)
 config/           defaults.php (+ config.php written by the installer)
 lang/             translations (en is the reference)
 public/           document root: index.php, .htaccess, assets/
-  assets/js/core/     model, hierarchy restructuring, E/R → relational → SQL conversion, examples
-  assets/js/render/   SVG drawing of the three notations
+  assets/js/core/     model, hierarchy restructuring, E/R → relational → SQL conversion, examples,
+                      SQL import (sqlimport.js), Mermaid/DBML export (exports.js)
+  assets/js/render/   SVG drawing of the three notations, automatic layout (autolayout.js)
   assets/js/editor/   graphic editor
   assets/js/beacon.js statistics sent by the browser
 storage/          SQLite database and logs (not public)
-tests/            conversion tests and translation check
+tests/            conversion and SQL import tests, translation check
 ```
 
 ## Local development
@@ -312,6 +327,7 @@ tests/            conversion tests and translation check
 ```bash
 php -S 127.0.0.1:8000 -t public public/index.php   # then open http://127.0.0.1:8000
 node tests/convert.test.mjs                         # conversion tests, all languages
+node tests/sqlimport.test.mjs                       # SQL import, Mermaid and DBML export
 python3 tests/i18n-keys.py                          # missing or extra translation keys
 ```
 

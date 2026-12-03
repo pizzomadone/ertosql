@@ -52,7 +52,9 @@ export function sentenceFor(model, rel, i) {
   if (!isSubject && rel.inverse.trim()) {
     return t('reading.sentence', { ...params, verb: verb(rel.inverse) });
   }
-  return t('reading.sentence_generic_' + subjGender, { ...params, quantity: linkQuantity });
+  const generic = t('reading.sentence_generic_' + subjGender, { ...params, quantity: linkQuantity, rel: rel.name.trim() });
+  // associazione senza nome: niente parentesi vuote
+  return rel.name.trim() ? generic : generic.replace(/\s*[(（]\s*[)）]/g, '');
 }
 
 /** Tutte le frasi del modello: [{ rel, sentences: [s0, s1] }] */

@@ -46,6 +46,8 @@ const english = {
       return w.charAt(0) === w.charAt(0).toUpperCase() ? p.charAt(0).toUpperCase() + p.slice(1) : p;
     }
     if (/[^aeiou]y$/.test(lower)) return w.slice(0, -1) + 'ies';
+    // "customers", "order_items": nomi di tabella già al plurale
+    if (/[^su]s$/.test(lower)) return w;
     if (/(s|x|z|ch|sh)$/.test(lower)) return w + 'es';
     if (/[^f]fe$/.test(lower)) return w.slice(0, -2) + 'ves';
     return w + 's';

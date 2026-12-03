@@ -33,6 +33,8 @@ final class EditorController
             'project' => $initial,
             'notation' => $notation,
             'example' => $example,
+            // arrivo dalla pagina "Da SQL a diagramma E/R": lo script è nel sessionStorage
+            'import' => ($_GET['import'] ?? '') === '1' && !$initial && !$example,
         ]);
     }
 

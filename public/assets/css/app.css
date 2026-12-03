@@ -143,8 +143,8 @@ kbd {
   font-size: var(--fs-sm); color: var(--ink-2); cursor: pointer; min-height: 32px;
 }
 .seg-btn:last-child { border-right: 0; }
-.seg-btn[aria-pressed="true"] { background: var(--pen); color: #fff; font-weight: 700; }
-.seg-btn:hover:not([aria-pressed="true"]) { background: var(--paper-3); }
+.seg-btn[aria-pressed="true"], .seg-btn[aria-checked="true"] { background: var(--pen); color: #fff; font-weight: 700; }
+.seg-btn:hover:not([aria-pressed="true"]):not([aria-checked="true"]) { background: var(--paper-3); }
 .seg-small .seg-btn { padding: 0.25em 0.7em; min-height: 28px; font-size: 0.8125rem; }
 
 .badge {
@@ -512,6 +512,75 @@ kbd {
 pre.config { max-height: 300px; }
 
 /* ---------------------------------------------------------------
+   Da SQL a diagramma E/R (pagina e finestra dell'editor)
+   --------------------------------------------------------------- */
+.import-band {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2.5rem; align-items: center;
+}
+.import-band h2 { font-size: var(--fs-xl); letter-spacing: -0.015em; }
+.import-band p { color: var(--ink-2); font-size: var(--fs-md); max-width: 46ch; }
+.import-snippet { font-size: 0.9rem; box-shadow: var(--shadow); border-color: var(--line-strong); }
+
+.sqlp-head { padding-bottom: 1.25rem; }
+.sqlp-head h1 { font-size: var(--fs-2xl); letter-spacing: -0.025em; line-height: 1.08; }
+.sqlp-lead { font-size: var(--fs-md); color: var(--ink-2); max-width: 60ch; }
+.sqlp-grid {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  border: 1.5px solid var(--ink); border-radius: var(--radius-lg); overflow: hidden;
+  box-shadow: 6px 6px 0 rgba(28, 35, 51, 0.18); background: var(--paper);
+}
+.sqlp-input { display: flex; flex-direction: column; border-right: 1.5px solid var(--ink); min-width: 0; }
+.sqlp-bar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.8rem; padding: 0.55rem 0.8rem;
+  border-bottom: 1px solid var(--line); background: var(--paper-2);
+}
+.sqlp-bar label { font-weight: 700; font-size: var(--fs-sm); margin-right: auto; }
+.sqlp-bar-actions { display: flex; align-items: center; gap: 0.8rem; font-size: var(--fs-sm); }
+.sqlp-code {
+  flex: 1; width: 100%; min-height: 440px; border: 0; resize: vertical; padding: 0.9rem 1rem; margin: 0;
+  font-family: var(--mono); font-size: 0.8125rem; line-height: 1.6; tab-size: 2; white-space: pre; overflow: auto;
+  color: var(--ink); background: #fbfcfe;
+}
+.sqlp-code:focus { outline: none; box-shadow: inset 0 0 0 3px rgba(30, 79, 163, 0.35); }
+.sqlp-preview { position: relative; min-height: 440px; display: flex; align-items: center; justify-content: center; padding: 1.25rem 1.25rem 2.5rem; overflow: hidden; }
+.sqlp-preview-empty { margin: 0; max-width: 28ch; text-align: center; color: var(--ink-3); font-size: var(--fs-md); }
+.sqlp-preview.has-diagram .sqlp-preview-empty { display: none; }
+.sqlp-svg { position: absolute; inset: 1rem 1rem 2.4rem; }
+.sqlp-svg:empty { display: none; }
+.sqlp-svg svg { width: 100%; height: 100%; display: block; }
+.sqlp-count { position: absolute; left: 1rem; bottom: 0.6rem; margin: 0; font-size: var(--fs-sm); color: var(--ink-2); background: rgba(255, 255, 255, 0.85); padding: 0 0.3em; }
+.sqlp-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.25rem; }
+.sqlp-notation { display: flex; align-items: center; gap: 0.7rem; font-size: var(--fs-sm); font-weight: 700; }
+.sqlp-notation .seg-btn { font-weight: 400; }
+.sqlp-error { margin: 0.75rem 0 0; }
+.sqlp-privacy { margin: 0.75rem 0 0; font-size: var(--fs-sm); color: var(--ink-3); }
+.sqlp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+.sqlp-two h2 { font-size: var(--fs-lg); }
+.sqlp-two p { color: var(--ink-2); }
+.sqlp-map { width: 100%; border-collapse: collapse; font-size: 1rem; }
+.sqlp-map th, .sqlp-map td { text-align: left; vertical-align: top; padding: 0.85rem 1rem 0.85rem 0; border-top: 1px solid var(--line); }
+.sqlp-map thead th { border-top: 0; font-size: var(--fs-sm); color: var(--ink-3); padding-bottom: 0.5rem; }
+.sqlp-map tbody th { width: 38%; font-weight: 700; padding-right: 2rem; }
+.sqlp-map td { color: var(--ink-2); }
+.sqlp-faq h2 { font-size: var(--fs-lg); }
+.sqlp-faq details { border-top: 1px solid var(--line); padding: 0.85rem 0; }
+.sqlp-faq details:last-child { border-bottom: 1px solid var(--line); }
+.sqlp-faq summary { cursor: pointer; font-weight: 700; }
+.sqlp-faq details p { color: var(--ink-2); margin: 0.6rem 0 0; }
+.sqlp-faq-section { padding-bottom: 4rem; }
+
+/* finestra "Importa da SQL" nell'editor */
+.import-intro { margin-top: 0; color: var(--ink-2); font-size: var(--fs-sm); }
+.sql-input { font-family: var(--mono); font-size: 0.8125rem; line-height: 1.55; white-space: pre; min-height: 260px; tab-size: 2; margin-top: 0.35rem; }
+.import-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; margin-top: 0.7rem; font-size: var(--fs-sm); }
+.import-tools .spacer { flex: 1; }
+.import-notation { display: inline-flex; align-items: center; gap: 0.5rem; }
+.import-notes-title { font-weight: 700; margin-bottom: 0.3rem; }
+.import-notes { margin: 0; padding-left: 1.2rem; font-size: var(--fs-sm); color: var(--ink-2); max-height: 50vh; overflow: auto; }
+.import-notes li + li { margin-top: 0.35rem; }
+.format-hint { margin: 0.2rem 0 0.6rem; }
+
+/* ---------------------------------------------------------------
    Schermi piccoli
    --------------------------------------------------------------- */
 @media (max-width: 900px) {
@@ -531,6 +600,22 @@ pre.config { max-height: 300px; }
   .header-actions { gap: 0.6rem; }
   .header-actions .nav-link { font-size: 0.875rem; }
   .grid-2, .checks, .radio-cards { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .import-band, .sqlp-two { grid-template-columns: 1fr; gap: 1.5rem; }
+  .sqlp-grid { grid-template-columns: 1fr; }
+  .sqlp-input { border-right: 0; border-bottom: 1.5px solid var(--ink); }
+  .sqlp-code { min-height: 260px; }
+  .sqlp-preview { min-height: 280px; }
+  .sqlp-map tbody th { width: 45%; padding-right: 1rem; }
+}
+@media (max-width: 560px) {
+  .sqlp-map, .sqlp-map tbody, .sqlp-map tr, .sqlp-map th, .sqlp-map td { display: block; width: auto; }
+  .sqlp-map thead { display: none; }
+  .sqlp-map tbody th { width: auto; padding: 0.85rem 0 0.2rem; }
+  .sqlp-map td { border-top: 0; padding-top: 0; }
+  .sqlp-actions .btn-large { width: 100%; }
+  .sql-input { min-height: 170px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

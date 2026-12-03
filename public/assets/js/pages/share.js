@@ -17,7 +17,7 @@ const canvas = new Canvas({ wrap: viewer, store, readOnly: true });
 
 const output = new OutputPanel(document.getElementById('share-output'), {
   getTitle: () => project.title || t('editor.untitled'),
-  tabs: ['sql', 'model', 'reading'],
+  tabs: ['sql', 'model', 'formats', 'reading'],
   initialTab: 'sql',
   onEvent: (name, meta) => trackEvent(cfg, name, meta),
 });

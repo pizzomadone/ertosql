@@ -36,6 +36,8 @@
         <li><code>ertosql_draft</code>: el borrador del diagrama que aún no has guardado, para no perderlo si cierras la página;</li>
         <li><code>ertosql_sql_options</code>: las opciones elegidas para el código SQL;</li>
         <li><code>ertosql_snap</code>: el ajuste a la cuadrícula;</li>
+        <li><code>ertosql_export_format</code>: si en el panel de resultados elegiste Mermaid o DBML;</li>
+        <li><code>ertosql_import</code> (almacenamiento de sesión, <code>sessionStorage</code>): el SQL que pegas en la página «De SQL a diagrama E/R», que se pasa al editor y se borra en cuanto el editor lo lee;</li>
         <li><code>ertosql_output_h</code> y <code>ertosql_output_collapsed</code>: altura y estado del panel de resultados.</li>
     </ul>
     <p>Permanecen hasta que los borras del navegador; el borrador también se elimina al guardar el proyecto o vaciar la hoja.</p>

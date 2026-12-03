@@ -20,6 +20,7 @@ $router->post('/install', [InstallController::class, 'run']);
 $router->get('/', [PagesController::class, 'home'], ['name' => 'home', 'track' => true]);
 $router->get('/guide', [PagesController::class, 'guide'], ['name' => 'guide', 'track' => true]);
 $router->get('/examples', [PagesController::class, 'examples'], ['name' => 'examples', 'track' => true]);
+$router->get('/sql-to-er-diagram', [PagesController::class, 'sqlImport'], ['name' => 'sql_import', 'track' => true]);
 // Pagine legali (non indicizzate); i dati del titolare arrivano solo con il pulsante
 $router->get('/privacy', [LegalController::class, 'privacy'], ['name' => 'privacy', 'track' => true]);
 $router->post('/privacy/contact', [LegalController::class, 'contact']);

@@ -112,6 +112,25 @@ function str(v, max = 200) {
   return String(v ?? '').slice(0, max);
 }
 
+/**
+ * Nomi delle colonne di chiave esterna (dall'importazione SQL):
+ * { colonnaRiferita: nomeColonna }. Vuoto → null.
+ */
+export function normFkNames(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const out = {};
+  let n = 0;
+  for (const [k, val] of Object.entries(v)) {
+    if (n >= 16) break;
+    const key = str(k, 100).trim();
+    const name = str(val, 100).trim();
+    if (!key || !name) continue;
+    out[key] = name;
+    n++;
+  }
+  return n ? out : null;
+}
+
 function normAttr(a, ids) {
   let id = str(a && a.id, 40) || uid('a');
   if (ids.has(id)) id = uid('a');
@@ -167,6 +186,7 @@ export function normalize(raw) {
       max: en && String(en.max).toUpperCase() === '1' ? '1' : 'N',
       role: str(en && en.role, 60),
       identifying: !!(en && en.identifying),
+      fk: normFkNames(en && en.fk),
     }));
     if (!entityIds.has(ends[0].entity) || !entityIds.has(ends[1].entity)) continue;
     let id = str(r.id, 40) || uid('r');
@@ -184,6 +204,8 @@ export function normalize(raw) {
       y: optNum(r.y),
       attrBox: box,
       fkSide: r.fkSide === 0 || r.fkSide === 1 ? r.fkSide : 'auto',
+      // nome della tabella delle associazioni N:N importate da SQL
+      table: str(r.table, 100).trim(),
     });
   }
 
@@ -207,6 +229,13 @@ export function normalize(raw) {
     if (ids.has(id)) id = uid('g');
     ids.add(id);
     children.forEach((c) => childOf.set(c, parent));
+    let fk = null;
+    if (g.fk && typeof g.fk === 'object') {
+      for (const c of children) {
+        const names = normFkNames(g.fk[c]);
+        if (names) (fk = fk || {})[c] = names;
+      }
+    }
     m.generalizations.push({
       id,
       parent,
@@ -215,6 +244,7 @@ export function normalize(raw) {
       exclusive: g.exclusive === undefined ? true : !!g.exclusive,
       strategy: GEN_STRATEGIES.includes(g.strategy) ? g.strategy : 'tables',
       discriminator: str(g.discriminator, 60),
+      fk,
       x: optNum(g.x),
       y: optNum(g.y),
     });

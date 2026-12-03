@@ -126,7 +126,7 @@ export function restructure(model, opt) {
           inverse: '',
           ends: [
             { entity: c, min: 1, max: '1', role: '', identifying: true },
-            { entity: g.parent, min: 0, max: '1', role: '', identifying: false },
+            { entity: g.parent, min: 0, max: '1', role: '', identifying: false, fk: (g.fk && g.fk[c]) || null },
           ],
           direction: 0,
           attributes: [],

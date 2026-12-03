@@ -87,6 +87,38 @@ final class PagesController
         ]);
     }
 
+    /** Pagina "Da SQL a diagramma E/R": incolla i CREATE TABLE e apri l'editor */
+    public function sqlImport(): void
+    {
+        $faq = [];
+        foreach ([1, 2, 3, 4, 5] as $i) {
+            $faq[] = [
+                '@type' => 'Question',
+                'name' => t('sqlpage.q_' . $i),
+                'acceptedAnswer' => ['@type' => 'Answer', 'text' => t('sqlpage.a_' . $i)],
+            ];
+        }
+        page('pages/sql-import', [
+            'title' => t('sqlpage.meta_title'),
+            'description' => t('sqlpage.meta_description'),
+            'bodyClass' => 'page-sql-import',
+            'config' => js_config(['editorUrl' => url('/editor', ['import' => '1'])]),
+            'schema' => [
+                [
+                    '@type' => 'WebPage',
+                    'name' => t('sqlpage.title'),
+                    'description' => t('sqlpage.meta_description'),
+                    'url' => absolute_url('/sql-to-er-diagram'),
+                    'inLanguage' => \App\I18n::lang(),
+                    'dateModified' => date('c', self::modified('/sql-to-er-diagram')),
+                    'isPartOf' => ['@id' => absolute_url('/', '') . '#website'],
+                ],
+                ['@type' => 'FAQPage', 'mainEntity' => $faq],
+                schema_app(),
+                schema_breadcrumb([[t('nav.home'), '/'], [t('sqlpage.title'), '/sql-to-er-diagram']]),
+            ],
+        ]);
+    }
 
     public function robots(): void
     {
@@ -114,6 +146,7 @@ final class PagesController
             '/' => ['pages/home.php', 'pages/_guide_figures.php'],
             '/editor' => ['editor.php'],
             '/examples' => ['pages/examples.php'],
+            '/sql-to-er-diagram' => ['pages/sql-import.php'],
             '/guide' => ['pages/guide.' . $lang . '.php', 'pages/_guide_figures.php'],
             '/privacy' => ['pages/privacy.' . $lang . '.php'],
         ];
@@ -134,7 +167,7 @@ final class PagesController
     {
         header('Content-Type: application/xml; charset=utf-8');
         // Le pagine legali sono noindex: non vanno nella mappa del sito
-        $pages = ['/' => '1.0', '/editor' => '0.9', '/guide' => '0.8', '/examples' => '0.8'];
+        $pages = ['/' => '1.0', '/editor' => '0.9', '/sql-to-er-diagram' => '0.9', '/guide' => '0.8', '/examples' => '0.8'];
         $langs = array_keys(\App\I18n::available());
         $out = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
         $out .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' . "\n";

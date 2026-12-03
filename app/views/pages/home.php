@@ -60,6 +60,22 @@
 </section>
 
 <section class="section">
+    <div class="wrap import-band">
+        <div>
+            <h2><?= e(t('home.import_title')) ?></h2>
+            <p><?= e(t('home.import_text')) ?></p>
+            <a class="btn btn-primary" href="<?= e(url('/sql-to-er-diagram')) ?>"><?= e(t('home.import_cta')) ?></a>
+        </div>
+        <pre class="code import-snippet" aria-hidden="true"><code><span class="tok-kw">CREATE TABLE</span> orders (
+  id <span class="tok-type">INT</span> <span class="tok-kw">PRIMARY KEY</span>,
+  placed_at <span class="tok-type">DATE</span> <span class="tok-kw">NOT NULL</span>,
+  customer_id <span class="tok-type">INT</span> <span class="tok-kw">NOT NULL</span>
+    <span class="tok-kw">REFERENCES</span> customers(id)
+);</code></pre>
+    </div>
+</section>
+
+<section class="section">
     <div class="wrap">
         <div class="section-head">
             <h2><?= e(t('home.steps_title')) ?></h2>

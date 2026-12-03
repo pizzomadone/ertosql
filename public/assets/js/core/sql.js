@@ -222,7 +222,10 @@ export function generateSQL(result, projectTitle, options = {}) {
       if (o.comments) {
         if (fk.kind === 'identify') note = t('sql.fk_identify', { ref: ref.sourceName || ref.name });
         else if (fk.kind === 'isa') note = t('sql.fk_isa', { ref: ref.sourceName || ref.name });
-        else if (fk.kind === 'rel' && tb.kind === 'entity') note = t('sql.fk_rel', { rel: fk.relName || '?', ref: ref.sourceName || ref.name });
+        else if (fk.kind === 'rel' && tb.kind === 'entity') {
+          note = fk.relName ? t('sql.fk_rel', { rel: fk.relName, ref: ref.sourceName || ref.name })
+            : t('sql.fk_rel_unnamed', { ref: ref.sourceName || ref.name });
+        }
       }
       if (inline) lines.push({ text: clause, note });
       else deferred.push({ table: tb, ref, text: `ALTER TABLE ${q(tb.name)} ADD CONSTRAINT ${q(fkName(tb, ref))} ${clause};`, note });

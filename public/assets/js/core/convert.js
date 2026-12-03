@@ -78,12 +78,20 @@ export function convert(source, options) {
     checkAttributes(e.attributes, label(e), target);
     if (!e.attributes.length && !children.has(e.id)) warn('info', 'entity_no_attributes', { entity: label(e) }, target);
   }
+  // Associazioni senza nome: nella notazione a zampa di gallina il nome è facoltativo;
+  // se sono molte (diagramma importato da SQL) basta un avviso solo
+  const unnamed = [];
   for (const r of model.relationships) {
     const target = { kind: 'relationship', id: r.id };
-    const a = entityById.get(r.ends[0].entity);
-    const b = entityById.get(r.ends[1].entity);
-    if (!r.name.trim()) warn('warning', 'rel_no_name', { a: label(a), b: label(b) }, target);
+    if (!r.name.trim()) unnamed.push(r);
     checkAttributes(r.attributes, r.name || '?', target);
+  }
+  const unnamedLevel = model.notation === 'crow' ? 'info' : 'warning';
+  const pair = (r) => ({ a: label(entityById.get(r.ends[0].entity)), b: label(entityById.get(r.ends[1].entity)) });
+  if (unnamed.length > 3) {
+    warn(unnamedLevel, 'rel_no_name_many', { count: unnamed.length, ...pair(unnamed[0]) }, { kind: 'relationship', id: unnamed[0].id });
+  } else {
+    unnamed.forEach((r) => warn(unnamedLevel, 'rel_no_name', pair(r), { kind: 'relationship', id: r.id }));
   }
 
   function checkAttributes(list, owner, target) {
@@ -200,7 +208,7 @@ export function convert(source, options) {
       const ownerPk = pkColumns(ownerEnd.entity);
       if (!ownerPk.length || !ownerTable) continue;
       const cols = addFkColumns(t, ownerTable, ownerPk, {
-        role: ownerEnd.role, relName: rel.name, recursive: false, pk: true, nullable: false, relId: rel.id, insertAt,
+        role: ownerEnd.role, relName: rel.name, recursive: false, pk: true, nullable: false, relId: rel.id, insertAt, names: ownerEnd.fk,
       });
       insertAt += cols.length;
       t.fks.push(makeFk(t, cols, ownerTable, ownerPk, rel, rel.isa ? 'isa' : 'identify'));
@@ -235,9 +243,19 @@ export function convert(source, options) {
     const taken = new Set(table.columns.map((c) => nameKey(c.name)));
     const refName = refTable.sourceName || refTable.name;
     const out = [];
+    // nomi originali delle colonne (diagramma importato da SQL)
+    const hint = (rcName) => {
+      const names = opts.names;
+      if (!names) return '';
+      if (names[rcName]) return names[rcName];
+      const k = Object.keys(names).find((x) => nameKey(x) === nameKey(rcName));
+      return k ? names[k] : '';
+    };
     for (const rc of refPk) {
       const base = rc.name;
       const cands = [];
+      const named = hint(base);
+      if (named) cands.push(named);
       if (opts.role) cands.push(compose(camel(opts.role), base));
       else if (opts.recursive) cands.push(compose(camel(opts.relName || 'Ref'), base));
       const withEntity = nameKey(base).includes(nameKey(refName)) ? base : compose(camel(refName), base);
@@ -256,7 +274,9 @@ export function convert(source, options) {
       taken.add(nameKey(name));
       const col = {
         name,
-        type: rc.auto || /^SERIAL$/i.test(rc.type) ? 'INT' : rc.type,
+        // la chiave esterna non è un contatore: SERIAL → INT, BIGSERIAL → BIGINT
+        type: /^SERIAL$/i.test(rc.type) ? 'INT' : /^BIGSERIAL$/i.test(rc.type) ? 'BIGINT'
+          : rc.auto && !isIntegerType(rc.type) ? 'INT' : rc.type,
         pk: !!opts.pk,
         nullable: !!opts.nullable,
         unique: false,
@@ -330,7 +350,7 @@ export function convert(source, options) {
     if (a.max === 'N' && b.max === 'N') {
       // N:N → nuova tabella
       const base = r.name.trim() ? camel(r.name) : camel(label(entityById.get(a.entity))) + camel(label(entityById.get(b.entity)));
-      const tname = firstFree([r.name.trim() || base, base + 'Rel'], takenTables);
+      const tname = firstFree([(r.table || '').trim() || r.name.trim() || base, base + 'Rel'], takenTables);
       takenTables.add(nameKey(tname));
       const t = {
         key: 'r:' + r.id,
@@ -348,7 +368,7 @@ export function convert(source, options) {
         const refT = entityTable(en.entity);
         const refPk = pkCache.get(en.entity) || [];
         const cols = addFkColumns(t, refT, refPk, {
-          role: en.role, relName: r.name, recursive, pk: true, nullable: false, relId: r.id,
+          role: en.role, relName: r.name, recursive, pk: true, nullable: false, relId: r.id, names: en.fk,
         });
         t.fks.push(makeFk(t, cols, refT, refPk, r, 'rel'));
       });
@@ -393,7 +413,7 @@ export function convert(source, options) {
     }
 
     const cols = addFkColumns(holder, ref, refPk, {
-      role: refEnd.role, relName: r.name, recursive, pk: false, nullable: !mandatory, relId: r.id,
+      role: refEnd.role, relName: r.name, recursive, pk: false, nullable: !mandatory, relId: r.id, names: refEnd.fk,
     });
     holder.fks.push(makeFk(holder, cols, ref, refPk, r, 'rel'));
     if (oneToOne) holder.uniques.push(cols.map((c) => c.name));

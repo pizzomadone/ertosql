@@ -5,6 +5,7 @@ import { t } from '../core/i18n.js';
 import { convert } from '../core/convert.js';
 import { generateSQL, DIALECTS, DEFAULT_SQL_OPTIONS } from '../core/sql.js';
 import { readModel, readHierarchies } from '../core/reading.js';
+import { generateMermaid, generateDBML, EXPORT_FORMATS } from '../core/exports.js';
 import { h, esc, copyText, downloadText, fileName, toast } from './dom.js';
 
 const SQL_KEYWORDS = new Set(`CREATE TABLE PRIMARY KEY FOREIGN REFERENCES NOT NULL UNIQUE ON DELETE UPDATE CASCADE SET DROP IF
@@ -39,6 +40,13 @@ function loadSqlOptions() {
   } catch (e) { /* storage non disponibile */ }
   return { ...DEFAULT_SQL_OPTIONS };
 }
+function loadFormat() {
+  try {
+    const v = localStorage.getItem('ertosql_export_format');
+    if (v && EXPORT_FORMATS[v]) return v;
+  } catch (e) { /* storage non disponibile */ }
+  return 'mermaid';
+}
 function saveSqlOptions(o) {
   try { localStorage.setItem('ertosql_sql_options', JSON.stringify(o)); } catch (e) { /* ignorato */ }
 }
@@ -51,10 +59,12 @@ export class OutputPanel {
   constructor(root, opts) {
     this.root = root;
     this.opts = opts;
-    this.tabs = opts.tabs || ['model', 'sql', 'reading', 'warnings'];
+    this.tabs = opts.tabs || ['model', 'sql', 'formats', 'reading', 'warnings'];
     this.active = opts.initialTab || 'sql';
     this.modelView = 'text';
     this.sqlOptions = loadSqlOptions();
+    this.format = loadFormat();
+    this.formatCode = '';
     this.result = null;
     this.model = null;
     this.sql = '';
@@ -84,6 +94,7 @@ export class OutputPanel {
     this.root.append(this.tabBar, body);
     if (this.panes.sql) this.buildSqlToolbar();
     if (this.panes.model) this.buildModelToolbar();
+    if (this.panes.formats) this.buildFormatsToolbar();
     this.show(this.tabs.includes(this.active) ? this.active : this.tabs[0]);
   }
 
@@ -175,6 +186,73 @@ export class OutputPanel {
       h('pre', { class: 'code', tabindex: '0' }, this.sqlCode));
   }
 
+  buildFormatsToolbar() {
+    const seg = h('div', { class: 'seg seg-small', role: 'group' });
+    const btns = {};
+    for (const [key, f] of Object.entries(EXPORT_FORMATS)) {
+      btns[key] = h('button', {
+        type: 'button', class: 'seg-btn', 'aria-pressed': this.format === key ? 'true' : 'false',
+        onclick: () => {
+          this.format = key;
+          try { localStorage.setItem('ertosql_export_format', key); } catch (e) { /* ignorato */ }
+          Object.entries(btns).forEach(([k, b]) => b.setAttribute('aria-pressed', k === key ? 'true' : 'false'));
+          this.renderFormats();
+        },
+      }, f.label);
+      seg.append(btns[key]);
+    }
+    const copyBtn = h('button', {
+      type: 'button', class: 'btn btn-primary btn-small',
+      onclick: async () => {
+        if (await copyText(this.formatCode)) {
+          toast(t('common.copied'));
+          if (this.opts.onEvent) this.opts.onEvent('format_copy', this.format);
+        }
+      },
+    }, t('formats.copy'));
+    this.formatDl = h('button', {
+      type: 'button', class: 'btn btn-ghost btn-small',
+      onclick: () => {
+        const f = EXPORT_FORMATS[this.format];
+        downloadText(this.formatCode, fileName(this.opts.getTitle(), f.ext), f.mime);
+        if (this.opts.onEvent) this.opts.onEvent('format_download', this.format);
+      },
+    });
+    this.formatHint = h('p', { class: 'hint format-hint' });
+    this.formatCodeEl = h('code', {});
+    this.panes.formats.append(
+      h('div', { class: 'out-toolbar' }, seg, h('span', { class: 'spacer' }), copyBtn, this.formatDl),
+      this.formatHint,
+      h('pre', { class: 'code', tabindex: '0' }, this.formatCodeEl));
+  }
+
+  /** Testo nel formato scelto (anche per il menu File) */
+  formatText(format = this.format) {
+    if (!this.result) return '';
+    const o = { title: this.opts.getTitle(), ascii: this.sqlOptions.asciiNames !== false };
+    return format === 'dbml' ? generateDBML(this.result, this.model, o) : generateMermaid(this.result, this.model, o);
+  }
+
+  /** Codice SQL aggiornato, anche se la scheda SQL non è aperta */
+  sqlText() {
+    if (!this.result) return '';
+    return generateSQL(this.result, this.opts.getTitle(), this.sqlOptions);
+  }
+
+  renderFormats() {
+    if (!this.result || !this.formatCodeEl) return;
+    const f = EXPORT_FORMATS[this.format];
+    this.formatDl.textContent = t('formats.download', { ext: f.ext });
+    this.formatHint.textContent = t('formats.hint_' + this.format);
+    if (!this.result.tables.length) {
+      this.formatCode = '';
+      this.formatCodeEl.textContent = t('formats.empty');
+      return;
+    }
+    this.formatCode = this.formatText();
+    this.formatCodeEl.textContent = this.formatCode;
+  }
+
   sqlChanged() {
     saveSqlOptions(this.sqlOptions);
     this.renderSQL();
@@ -199,6 +277,7 @@ export class OutputPanel {
     if (!this.result) return;
     if (this.active === 'model') this.renderModel();
     else if (this.active === 'sql') this.renderSQL();
+    else if (this.active === 'formats') this.renderFormats();
     else if (this.active === 'reading') this.renderReading();
     else if (this.active === 'warnings') this.renderWarnings();
   }
@@ -299,13 +378,14 @@ export class OutputPanel {
     }
     const list = h('div', { class: 'reading' });
     let missingInverse = false;
+    const nameOf = (id) => { const e = this.model.entities.find((x) => x.id === id); return (e && e.name) || '—'; };
     for (const { rel, sentences } of items) {
-      if (!rel.inverse.trim()) missingInverse = true;
+      if (rel.name.trim() && !rel.inverse.trim()) missingInverse = true;
       list.append(h('div', { class: 'reading-item' },
-        h('button', { type: 'button', class: 'linkish reading-rel', onclick: () => this.select({ kind: 'relationship', id: rel.id }) }, rel.name || '—'),
+        h('button', { type: 'button', class: 'linkish reading-rel', onclick: () => this.select({ kind: 'relationship', id: rel.id }) },
+          rel.name || (nameOf(rel.ends[0].entity) + ' – ' + nameOf(rel.ends[1].entity))),
         h('p', {}, sentences[0]), h('p', {}, sentences[1])));
     }
-    const nameOf = (id) => { const e = this.model.entities.find((x) => x.id === id); return (e && e.name) || '—'; };
     for (const { gen, sentences } of hierarchies) {
       list.append(h('div', { class: 'reading-item' },
         h('button', { type: 'button', class: 'linkish reading-rel', onclick: () => this.select({ kind: 'generalization', id: gen.id }) }, t('reading.gen_title', { parent: nameOf(gen.parent) })),

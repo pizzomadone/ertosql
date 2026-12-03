@@ -36,6 +36,8 @@
         <li><code>ertosql_draft</code>: o rascunho do diagrama ainda não salvo, para não perdê-lo se você fechar a página;</li>
         <li><code>ertosql_sql_options</code>: as opções escolhidas para o código SQL;</li>
         <li><code>ertosql_snap</code>: o encaixe na grade;</li>
+        <li><code>ertosql_export_format</code>: se no painel de resultados você escolheu Mermaid ou DBML;</li>
+        <li><code>ertosql_import</code> (armazenamento de sessão, <code>sessionStorage</code>): o SQL que você cola na página “De SQL para diagrama ER”, passado ao editor e apagado assim que o editor o lê;</li>
         <li><code>ertosql_output_h</code> e <code>ertosql_output_collapsed</code>: altura e estado do painel de resultados.</li>
     </ul>
     <p>Eles ficam até você apagá-los no navegador; o rascunho também é apagado quando você salva o projeto ou limpa a folha.</p>

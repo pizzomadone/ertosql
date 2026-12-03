@@ -15,6 +15,7 @@ final class Stats
     public const EVENTS = [
         'sql_copy', 'sql_download', 'export_png', 'export_svg', 'export_json',
         'import_json', 'project_saved', 'project_shared', 'example_opened', 'notation_switch',
+        'import_sql', 'format_copy', 'format_download', 'sqlpage_submit',
     ];
 
     /** @var string|null */
