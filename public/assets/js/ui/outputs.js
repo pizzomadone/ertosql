@@ -4,7 +4,7 @@
 import { t } from '../core/i18n.js';
 import { convert } from '../core/convert.js';
 import { generateSQL, DIALECTS, DEFAULT_SQL_OPTIONS } from '../core/sql.js';
-import { readModel } from '../core/reading.js';
+import { readModel, readHierarchies } from '../core/reading.js';
 import { h, esc, copyText, downloadText, fileName, toast } from './dom.js';
 
 const SQL_KEYWORDS = new Set(`CREATE TABLE PRIMARY KEY FOREIGN REFERENCES NOT NULL UNIQUE ON DELETE UPDATE CASCADE SET DROP IF
@@ -265,7 +265,11 @@ export class OutputPanel {
             h('td', { class: 'muted' }, c.nullable ? 'NULL' : ''));
         });
         let origin = '';
-        if (tb.kind === 'entity') origin = t('model.from_entity', { name: tb.sourceName || tb.name });
+        if (tb.kind === 'entity') {
+          origin = tb.withNames && tb.withNames.length
+            ? t('model.from_entity_with', { name: tb.sourceName || tb.name, others: tb.withNames.join(', ') })
+            : t('model.from_entity', { name: tb.sourceName || tb.name });
+        }
         else if (tb.kind === 'relationship') origin = t('model.from_relationship', { name: tb.sourceName || tb.name });
         else origin = t('model.from_multivalued', { name: tb.sourceName });
         grid.append(h('div', { class: 'table-card' },
@@ -288,7 +292,8 @@ export class OutputPanel {
     const pane = this.panes.reading;
     pane.innerHTML = '';
     const items = readModel(this.model);
-    if (!items.length) {
+    const hierarchies = readHierarchies(this.model);
+    if (!items.length && !hierarchies.length) {
       pane.append(h('p', { class: 'empty-note' }, t('reading.empty')));
       return;
     }
@@ -299,6 +304,12 @@ export class OutputPanel {
       list.append(h('div', { class: 'reading-item' },
         h('button', { type: 'button', class: 'linkish reading-rel', onclick: () => this.select({ kind: 'relationship', id: rel.id }) }, rel.name || '—'),
         h('p', {}, sentences[0]), h('p', {}, sentences[1])));
+    }
+    const nameOf = (id) => { const e = this.model.entities.find((x) => x.id === id); return (e && e.name) || '—'; };
+    for (const { gen, sentences } of hierarchies) {
+      list.append(h('div', { class: 'reading-item' },
+        h('button', { type: 'button', class: 'linkish reading-rel', onclick: () => this.select({ kind: 'generalization', id: gen.id }) }, t('reading.gen_title', { parent: nameOf(gen.parent) })),
+        sentences.map((s) => h('p', {}, s))));
     }
     pane.append(list);
     if (missingInverse) pane.append(h('p', { class: 'hint' }, t('reading.hint_inverse')));

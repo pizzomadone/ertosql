@@ -35,6 +35,8 @@ final class PagesController
             'description' => t('guide.meta_description'),
             'bodyClass' => 'page-guide',
             'ogType' => 'article',
+            // i disegni della guida usano alcune stringhe dell'editor (lettere delle gerarchie)
+            'config' => js_config(),
             'schema' => [
                 [
                     '@type' => 'TechArticle',
@@ -58,7 +60,7 @@ final class PagesController
     public function examples(): void
     {
         $items = [];
-        foreach (['museums', 'hospital', 'school', 'movies'] as $i => $key) {
+        foreach (['museums', 'hospital', 'school', 'movies', 'university'] as $i => $key) {
             $items[] = [
                 '@type' => 'ListItem',
                 'position' => $i + 1,

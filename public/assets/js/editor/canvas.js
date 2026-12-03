@@ -3,11 +3,13 @@
 import { computeLayout } from '../render/geometry.js';
 import { renderDiagram, renderSelection, THEME } from '../render/svg.js';
 import {
-  newEntity, newRelationship, newAttribute, newNote, nextName,
-  findEntity, findRelationship, findNote, findAttribute, renameEntity, defaultKeyName,
+  newEntity, newRelationship, newAttribute, newNote, newGeneralization, nextName,
+  findEntity, findRelationship, findNote, findAttribute, findGeneralization, renameEntity, defaultKeyName,
+  parentGeneralization, childGeneralizations, isAncestor,
 } from '../core/model.js';
 import { guessType } from '../core/types.js';
 import { t } from '../core/i18n.js';
+import { toast } from '../ui/dom.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const GRID = 20;
@@ -24,7 +26,7 @@ export class Canvas {
     this.snap = true;
     this.layout = null;
     this.drag = null;
-    this.pending = null; // origine dell'associazione in creazione
+    this.pending = null; // origine dell'associazione (o genitore della gerarchia) in creazione
     this.pointerWorld = null;
     this.pointers = new Map();
     this.pinch = null;
@@ -238,7 +240,7 @@ export class Canvas {
       let target = null;
       let x = world.x;
       let y = world.y;
-      if (hit && ['entity', 'relationship', 'attribute', 'relbox'].includes(hit.kind)) {
+      if (hit && ['entity', 'relationship', 'attribute', 'relbox', 'generalization'].includes(hit.kind)) {
         target = { kind: hit.kind === 'relbox' ? 'relationship' : hit.kind, id: hit.id };
         x = world.x - 260;
         y = world.y - 130;
@@ -275,6 +277,46 @@ export class Canvas {
         this.renderOverlay();
         this.onToolChange(this.tool, { pending: false });
       }
+      return;
+    }
+    if (this.tool === 'generalization') {
+      const entityId = hit && (hit.kind === 'entity' ? hit.id : (hit.kind === 'attribute' ? (hit.entity || (findEntity(model, hit.owner) && hit.owner)) : null));
+      if (!entityId) {
+        this.pending = null;
+        this.renderOverlay();
+        this.onToolChange(this.tool, { pending: false });
+        return;
+      }
+      if (!this.pending) {
+        this.pending = entityId;
+        this.pointerWorld = world;
+        this.renderOverlay();
+        this.onToolChange(this.tool, { pending: true });
+        return;
+      }
+      const parentId = this.pending;
+      const name = (id) => { const e = findEntity(model, id); return (e && e.name) || '?'; };
+      if (entityId === parentId) return;
+      const up = parentGeneralization(model, entityId);
+      if (up) {
+        if (up.parent !== parentId) toast(t('editor.gen_already_child', { child: name(entityId), parent: name(up.parent) }), 'error');
+        return;
+      }
+      if (isAncestor(model, entityId, parentId)) {
+        toast(t('editor.gen_cycle', { child: name(entityId), parent: name(parentId) }), 'error');
+        return;
+      }
+      let gen = childGeneralizations(model, parentId)[0];
+      if (gen) gen.children.push(entityId);
+      else {
+        gen = newGeneralization(parentId, [entityId]);
+        model.generalizations.push(gen);
+      }
+      store.select('generalization:' + gen.id);
+      store.commit();
+      // si resta nello strumento: altri clic aggiungono altre figlie allo stesso genitore
+      this.renderOverlay();
+      this.onToolChange(this.tool, { pending: true, more: true });
       return;
     }
     if (this.tool === 'attribute') {
@@ -314,6 +356,18 @@ export class Canvas {
       case 'rel-handle': {
         const r = findRelationship(model, hit.id);
         if (r) this.startDrag(ev, { type: 'relP', rel: r, start: world });
+        return;
+      }
+      case 'gen-handle': {
+        const g = findGeneralization(model, hit.id);
+        if (g) this.startDrag(ev, { type: 'genP', gen: g });
+        return;
+      }
+      case 'generalization': {
+        const g = findGeneralization(model, hit.id);
+        if (!g) return;
+        store.select(key('generalization', hit.id), { toggle: add });
+        this.startDrag(ev, { type: 'genP', gen: g });
         return;
       }
       case 'note-resize': {
@@ -401,6 +455,10 @@ export class Canvas {
       if (r.x === null || r.x === undefined) continue;
       if (moving.has(r.ends[0].entity) && moving.has(r.ends[1].entity)) items.push({ kind: 'relationship', ref: r });
     }
+    for (const g of model.generalizations || []) {
+      if (g.x === null || g.x === undefined) continue;
+      if (moving.has(g.parent) && g.children.every((c) => moving.has(c))) items.push({ kind: 'generalization', ref: g });
+    }
     for (const it of items) {
       it.x0 = it.ref.x;
       it.y0 = it.ref.y;
@@ -468,6 +526,11 @@ export class Canvas {
       case 'relP':
         d.rel.x = this.snapV(world.x);
         d.rel.y = this.snapV(world.y);
+        this.store.preview({ source: 'canvas', drag: true });
+        return;
+      case 'genP':
+        d.gen.x = this.snapV(world.x);
+        d.gen.y = this.snapV(world.y);
         this.store.preview({ source: 'canvas', drag: true });
         return;
       case 'attr': {

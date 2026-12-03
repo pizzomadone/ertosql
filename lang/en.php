@@ -66,6 +66,21 @@ return [
         'fk_order' => 'entity_first',
         // Key added to tables without an identifier ({entity} = table name)
         'surrogate_key' => '{entity}ID',
+        'from_entity_with' => 'from entity {name}, with {others}',
+        'constraint_gen_total' => 'Hierarchy of {parent}: every row of {parent} must have a matching row in one of {children}.',
+        'constraint_gen_exclusive' => 'Hierarchy of {parent}: a row of {parent} cannot have a matching row in more than one of {children}.',
+        'constraint_gen_required' => '{table}.{column} must have a value in the rows where {cond}.',
+        'constraint_gen_rel_only' => '“{rel}”: only the rows of {table} where {cond} can take part.',
+        'constraint_gen_rel_required' => '“{rel}”: every row of {table} where {cond} must take part.',
+        'constraint_gen_flags_total' => 'In every row of {table} at least one of {columns} must be TRUE.',
+        'constraint_gen_split_required' => '“{rel}”: every row of {entity} must be linked to a row of one of {tables}.',
+        'constraint_gen_split_one' => '“{rel}”: each row of {entity} can be linked to only one row in total across {tables}.',
+        'constraint_gen_merge_exclusive' => 'Hierarchy of {parent}: the same key value cannot appear in more than one of {children}.',
+        // Hierarchies merged into one table: column with the type of each row
+        'gen_discriminator' => 'Type',
+        // Hierarchies with overlapping children: one TRUE/FALSE column per child ({entity} = child name)
+        'gen_flag' => 'Is{entity}',
+        'constraint_gen_isa_only' => 'Every row of {child} must refer to a row of {table} where {cond}.',
     ],
 
     'sql' => [
@@ -102,6 +117,8 @@ return [
         'comment_multivalued' => 'Multivalued attribute {name} of {entity}',
         'fk_rel' => 'relationship {rel} with {ref}',
         'fk_identify' => 'external identifier: key of {ref}',
+        'comment_entity_with' => 'Entity {name} (includes {others})',
+        'fk_isa' => 'hierarchy: same key as {ref}',
     ],
 
     'reading' => [
@@ -121,6 +138,12 @@ return [
         'sentence_generic_m' => 'Each {subject} {modal} be linked to {quantity} {object} ({rel}).',
         'sentence_generic_f' => 'Each {subject} {modal} be linked to {quantity} {object} ({rel}).',
         'hint_inverse' => 'Tip: write the inverse reading of the relationship (e.g. “be located in”) to get more natural sentences.',
+        'gen_title' => 'Hierarchy of {parent}',
+        'gen_isa' => 'Every {child} is a type of {parent}.',
+        'gen_cover_te' => 'Every {parent} belongs to exactly one of these types: {children}.',
+        'gen_cover_to' => 'Every {parent} belongs to at least one of these types: {children}.',
+        'gen_cover_pe' => 'Each {parent} belongs to at most one of these types: {children}.',
+        'gen_cover_po' => 'Each {parent} can belong to none, one or more of these types: {children}.',
     ],
 
     'warnings' => [
@@ -146,6 +169,11 @@ return [
         'rel_attr_pk_ignored' => '“{name}” in “{rel}” is marked as key, but that only matters in N:N relationships.',
         'recursive_no_roles' => '“{rel}” is recursive: give the two sides a role so the foreign keys get clear names.',
         'suggest_roles' => '“{table}” has several foreign keys to “{ref}”: add roles to tell them apart.',
+        'gen_no_children' => 'The hierarchy of “{parent}” has no child entities: add at least one or delete it.',
+        'gen_merge_partial' => 'Hierarchy of “{parent}”: the parent can be merged into its children only when the hierarchy is total, so one table per entity was used.',
+        'gen_merge_nested' => 'Hierarchy of “{parent}”: “{parent}” is itself a child of another entity and cannot be merged into its children, so one table per entity was used.',
+        'gen_merge_rel' => 'Hierarchy of “{parent}”: the relationship “{rel}” needs a table for “{parent}”, so one table per entity was used.',
+        'gen_child_pk' => '“{child}” takes its key from “{parent}”: its own identifier became a UNIQUE column.',
     ],
 
     'share' => [
@@ -341,6 +369,49 @@ return [
         'multiple_hint' => 'Drag one of them to move them all together, or delete them.',
         'meta_title' => 'Online ER diagram editor',
         'meta_description' => 'Draw your ER diagram in the browser: entities, relationships and cardinalities. The relational model and CREATE TABLE code for MySQL, PostgreSQL, SQLite and SQL Server update as you draw.',
+        'tool_generalization' => 'New hierarchy (generalization)',
+        'tool_generalization_short' => 'Hierarchy',
+        'hint_generalization' => 'Click the parent entity (the more general one)',
+        'hint_generalization_pending' => 'Now click a child entity (a more specific type)',
+        'hint_generalization_more' => 'Click more entities to add them as children. Press Esc when you’re done',
+        'kind_generalization' => 'Hierarchy',
+        'generalizations' => 'Hierarchies',
+        'gen_option' => 'Hierarchy of {parent}',
+        'delete_generalization' => 'Delete hierarchy',
+        'key_delete' => 'Del',
+        // Letters next to the hierarchy arrow: (t,d) = total and disjoint
+        'gen_letter_total' => 't',
+        'gen_letter_partial' => 'p',
+        'gen_letter_exclusive' => 'd',
+        'gen_letter_overlapping' => 'o',
+        'gen_stored_in' => 'stored in {tables}',
+        'gen_already_child' => '“{child}” is already a child of “{parent}”: an entity can have only one parent.',
+        'gen_cycle' => '“{child}” cannot be a child of “{parent}”: the hierarchy would loop back on itself.',
+        'gen_section' => 'Hierarchy',
+        'gen_child_of' => 'Child of',
+        'gen_parent_of' => 'Parent of',
+        'gen_parent' => 'Parent entity (the general one)',
+        'gen_children' => 'Child entities (the specific types)',
+        'gen_remove_child' => 'Remove {name} from the hierarchy',
+        'gen_add_child' => '+ Add a child entity…',
+        'gen_no_children' => 'No child entities yet.',
+        'gen_coverage_title' => 'Coverage',
+        'gen_coverage' => 'Total or partial',
+        'gen_overlap' => 'Disjoint or overlapping',
+        'gen_total' => 'Total',
+        'gen_partial' => 'Partial',
+        'gen_exclusive' => 'Disjoint',
+        'gen_overlapping' => 'Overlapping',
+        'gen_strategy' => 'Translation into tables',
+        'gen_strategy_tables' => 'One table per entity',
+        'gen_strategy_tables_hint' => 'Every child gets its own table, and its key is also a foreign key to {parent}.',
+        'gen_strategy_single' => 'One table for the whole hierarchy',
+        'gen_strategy_single_hint' => 'The children’s attributes become optional columns of {parent}, plus a column that says which type each row is.',
+        'gen_strategy_merge' => 'Only the children’s tables',
+        'gen_strategy_merge_hint' => '{parent} gets no table: each child receives its attributes and relationships. Total hierarchies only.',
+        'gen_merge_needs_total' => 'The hierarchy is partial, so one table per entity is used instead.',
+        'gen_discriminator' => 'Name of the type column',
+        'gen_discriminator_hint' => 'It holds the name of the child entity each row belongs to.',
     ],
 
     'nav' => [
@@ -406,7 +477,7 @@ return [
         'feature_relattrs' => 'Relationship attributes',
         'feature_relattrs_text' => 'Dates, grades, quantities: they end up in the right table when the model is converted.',
         'feature_weak' => 'The trickier cases',
-        'feature_weak_text' => 'Recursive relationships with roles, external identifiers, multivalued attributes, composite keys.',
+        'feature_weak_text' => 'Generalization hierarchies, recursive relationships with roles, external identifiers, multivalued attributes, composite keys.',
         'feature_warnings' => 'Warnings as you work',
         'feature_warnings_text' => 'Entities without a key, duplicate names, foreign keys typed in by hand as attributes.',
         'feature_dialects' => 'Four databases',
@@ -431,7 +502,7 @@ return [
 
     'examples' => [
         'meta_title' => 'ER diagram examples with tables and SQL',
-        'meta_description' => 'ER diagram examples to open and edit: museums, a hospital ward, a school with students and courses, a movie rental store. Each one comes with its relational schema and SQL.',
+        'meta_description' => 'ER diagram examples to open and edit: museums, a hospital ward, a school with students and courses, a movie rental store and a university with a generalization hierarchy. Each one comes with its relational schema and SQL.',
         'title' => 'ER diagram examples',
         'lead' => 'Open an example in the editor, change it and see how the tables and the SQL code follow.',
         'open' => 'Open in the editor',
@@ -443,6 +514,8 @@ return [
         'school_text' => 'Many-to-many with attributes, a recursive relationship with roles and a multivalued attribute.',
         'movies_title' => 'Movie rental store',
         'movies_text' => 'Crow’s foot notation with colored tables: films, categories, inventory, rentals, customers and payments.',
+        'university_title' => 'University: people, students and professors',
+        'university_text' => 'A generalization hierarchy: students and professors are types of person. Try the three ways of turning it into tables.',
     ],
 
     'privacy' => [

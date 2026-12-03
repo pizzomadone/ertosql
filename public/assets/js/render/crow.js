@@ -5,6 +5,7 @@
 
 import { measure, unit, rectBorder, FONT } from './geometry.js';
 import { convert } from '../core/convert.js';
+import { t } from '../core/i18n.js';
 
 export const CROW = { header: 26, row: 20, padY: 5, minW: 180, size: 13, typeSize: 12 };
 
@@ -24,7 +25,7 @@ const f = (n) => Math.round(n * 10) / 10;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** Righe della tabella di un'entità, nell'ordine delle colonne */
-function tableRows(table, entity, relAttrOwner) {
+function tableRows(table, entity, relAttrOwner, attrOwner) {
   const rows = [];
   if (!table) return rows;
   const fkCols = new Set(table.fks.flatMap((fk) => fk.columns));
@@ -35,9 +36,10 @@ function tableRows(table, entity, relAttrOwner) {
     let ownerKind = null;
     let ownerId = null;
     if ((c.origin === 'attribute' || c.origin === 'rel-attr') && c.sourceId) {
-      attrId = c.sourceId;
       ownerKind = c.origin === 'attribute' ? 'entity' : 'relationship';
-      ownerId = c.origin === 'attribute' ? entity && entity.id : relAttrOwner.get(c.sourceId);
+      ownerId = c.origin === 'attribute' ? attrOwner.get(c.sourceId) : relAttrOwner.get(c.sourceId);
+      // una colonna ricevuta da un'altra entità della gerarchia non si modifica da qui
+      if (ownerId && (ownerKind === 'relationship' || !entity || ownerId === entity.id)) attrId = c.sourceId;
     }
     rows.push({ name: c.name, type: c.type, kind, nullable: !!c.nullable && !c.pk, unique: !!c.unique, attrId, ownerKind, ownerId });
   }
@@ -55,14 +57,24 @@ function tableRows(table, entity, relAttrOwner) {
 function sizeBox(name, rows) {
   let nameW = 0;
   let typeW = 0;
+  let noteW = 0;
   for (const r of rows) {
+    if (r.kind === 'note') { noteW = Math.max(noteW, measure(r.name, 12, 400, 'italic') + 24); continue; }
     nameW = Math.max(nameW, measure(r.name || '—', CROW.size, r.kind === 'pk' || r.kind === 'pkfk' ? 700 : 400, r.kind === 'fk' ? 'italic' : 'normal'));
     typeW = Math.max(typeW, measure(r.type || '', CROW.typeSize, r.kind === 'pk' || r.kind === 'pkfk' ? 700 : 400));
   }
   const inner = 10 + 18 + nameW + 22 + typeW + 10 + 16 + 8;
-  const w = Math.ceil(Math.max(CROW.minW, inner, measure(name || '—', 14, 700) + 40));
+  const w = Math.ceil(Math.max(CROW.minW, inner, noteW, measure(name || '—', 14, 700) + 40));
   const h = CROW.header + (rows.length ? rows.length * CROW.row + CROW.padY * 2 : 22);
   return { w, h, nameW, typeW };
+}
+
+/** Entità che non ha più una tabella propria (gerarchia accorpata): i suoi attributi */
+function mergedRows(entity) {
+  return entity.attributes.filter((a) => a.name.trim()).map((a) => ({
+    name: a.name, type: a.type, kind: a.multi ? 'multi' : a.pk ? 'pk' : 'col', nullable: false, unique: false,
+    attrId: a.id, ownerKind: 'entity', ownerId: entity.id,
+  }));
 }
 
 function placeRows(g, rows, L, entityId) {
@@ -153,13 +165,22 @@ export function layoutCrow(model, L) {
   const showNames = !model.settings || model.settings.showRelNames !== false;
   const relAttrOwner = new Map();
   for (const r of model.relationships) for (const a of r.attributes) relAttrOwner.set(a.id, r.id);
+  const attrOwner = new Map();
+  for (const e of model.entities) for (const a of e.attributes) attrOwner.set(a.id, e.id);
+  const nameOf = (id) => { const e = model.entities.find((x) => x.id === id); return (e && e.name) || '?'; };
 
   for (const e of model.entities) {
     const table = res.byKey.get('e:' + e.id);
-    const rows = tableRows(table, e, relAttrOwner);
+    const merged = !table && res.merged ? res.merged.get(e.id) : null;
+    let rows = merged ? mergedRows(e) : tableRows(table, e, relAttrOwner, attrOwner);
+    let note = null;
+    if (merged) {
+      note = t('editor.gen_stored_in', { tables: merged.into.map(nameOf).join(', ') });
+      rows = [...rows, { name: note, type: '', kind: 'note', nullable: false, unique: false, attrId: null }];
+    }
     const name = e.name || '—';
     const { w, h, nameW, typeW } = sizeBox(name, rows);
-    const g = { id: e.id, cx: e.x, cy: e.y, w, h, x: e.x - w / 2, y: e.y - h / 2, name, nameW, typeW, color: e.color || 'blue', weak: false };
+    const g = { id: e.id, cx: e.x, cy: e.y, w, h, x: e.x - w / 2, y: e.y - h / 2, name, nameW, typeW, color: e.color || 'blue', weak: false, merged: !!merged };
     placeRows(g, rows, L, e.id);
     L.entities.set(e.id, g);
   }
@@ -189,8 +210,9 @@ export function layoutCrow(model, L) {
 
     if (nn) {
       // Tabella ponte
-      const table = res.byKey.get('r:' + r.id);
-      const rows = tableRows(table, null, relAttrOwner);
+      // con una gerarchia accorpata nelle figlie la tabella ponte può esistere solo come copia
+      const table = res.byKey.get('r:' + r.id) || res.tables.find((x) => x.kind === 'relationship' && x.source.id === r.id);
+      const rows = tableRows(table, null, relAttrOwner, attrOwner);
       const name = table ? table.name : (r.name || '—');
       const { w, h, nameW, typeW } = sizeBox(name, rows);
       let P;
@@ -276,11 +298,16 @@ function icon(kind, x, y) {
 function tableBox(g, interactive) {
   const [head, body, stroke] = g.junction ? ['#e3e7ee', '#f6f7fa', '#5d6780'] : (ENTITY_PALETTE[g.color] || ENTITY_PALETTE.blue);
   let s = `<rect x="${f(g.x + 2.5)}" y="${f(g.y + 2.5)}" width="${g.w}" height="${g.h}" rx="7" fill="#c9cfda" opacity="0.6"/>`;
-  s += `<rect x="${f(g.x)}" y="${f(g.y)}" width="${g.w}" height="${g.h}" rx="7" fill="${body}" stroke="${stroke}" stroke-width="1.2"${g.junction ? ' stroke-dasharray="5 3"' : ''}/>`;
-  s += `<path d="M${f(g.x)},${f(g.y + CROW.header)} V${f(g.y + 7)} Q${f(g.x)},${f(g.y)} ${f(g.x + 7)},${f(g.y)} H${f(g.x + g.w - 7)} Q${f(g.x + g.w)},${f(g.y)} ${f(g.x + g.w)},${f(g.y + 7)} V${f(g.y + CROW.header)} Z" fill="${head}" stroke="${stroke}" stroke-width="1.2"/>`;
+  const dashed = g.junction || g.merged ? ' stroke-dasharray="5 3"' : '';
+  s += `<rect x="${f(g.x)}" y="${f(g.y)}" width="${g.w}" height="${g.h}" rx="7" fill="${g.merged ? '#ffffff' : body}" stroke="${stroke}" stroke-width="1.2"${dashed}/>`;
+  s += `<path d="M${f(g.x)},${f(g.y + CROW.header)} V${f(g.y + 7)} Q${f(g.x)},${f(g.y)} ${f(g.x + 7)},${f(g.y)} H${f(g.x + g.w - 7)} Q${f(g.x + g.w)},${f(g.y)} ${f(g.x + g.w)},${f(g.y + 7)} V${f(g.y + CROW.header)} Z" fill="${g.merged ? body : head}" stroke="${stroke}" stroke-width="1.2"${dashed}/>`;
   if (g.weak) s += `<rect x="${f(g.x + 3)}" y="${f(g.y + 3)}" width="${g.w - 6}" height="${g.h - 6}" rx="5" fill="none" stroke="${stroke}" stroke-width="0.9"/>`;
   s += txt(g.cx, g.y + CROW.header / 2 + 5, g.name, { size: 14, weight: 700, anchor: 'middle' });
   for (const r of g.rows) {
+    if (r.kind === 'note') {
+      s += txt(g.x + 12, r.y + 4.5, r.name, { size: 12, style: 'italic', fill: '#4a5368' });
+      continue;
+    }
     const bold = r.kind === 'pk' || r.kind === 'pkfk';
     let row = '';
     if (interactive) row += `<rect x="${f(g.x + 1)}" y="${f(r.y - CROW.row / 2)}" width="${g.w - 2}" height="${CROW.row}" fill="transparent"/>`;

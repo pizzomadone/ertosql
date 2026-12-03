@@ -3,12 +3,12 @@
 // prima l'italiano, poi l'inglese e le altre lingue.
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { setI18n } from '../public/assets/js/core/i18n.js';
+import { setI18n, t } from '../public/assets/js/core/i18n.js';
 import { convert } from '../public/assets/js/core/convert.js';
 import { generateSQL } from '../public/assets/js/core/sql.js';
-import { readModel } from '../public/assets/js/core/reading.js';
+import { readModel, readHierarchies } from '../public/assets/js/core/reading.js';
 import { loadExample } from '../public/assets/js/core/examples.js';
-import { normalize, newRelationship } from '../public/assets/js/core/model.js';
+import { normalize, newRelationship, removeEntity, isAncestor } from '../public/assets/js/core/model.js';
 import { grammarFor } from '../public/assets/js/core/grammar.js';
 
 const loadLang = (lang) => JSON.parse(execFileSync('php', ['-r', `echo json_encode(require "lang/${lang}.php");`]));
@@ -195,7 +195,7 @@ test('en: surrogate key when an entity has no identifier', () => {
 for (const lang of ['en', 'it', 'es', 'fr', 'de', 'pt']) {
   test(`${lang}: all examples convert and produce clean SQL and sentences`, () => {
     setI18n(lang, loadLang(lang));
-    for (const key of ['museums', 'hospital', 'school', 'movies']) {
+    for (const key of ['museums', 'hospital', 'school', 'movies', 'university']) {
       const ex = loadExample(key, lang);
       assert.ok(ex && ex.title, `${lang}/${key} exists`);
       const res = convert(ex.model);
@@ -208,9 +208,168 @@ for (const lang of ['en', 'it', 'es', 'fr', 'de', 'pt']) {
       for (const r of readModel(ex.model)) {
         for (const s of r.sentences) assert.ok(!/\{|reading\.|undefined/.test(s), `${lang}: ${s}`);
       }
+      for (const r of readHierarchies(ex.model)) {
+        for (const s of r.sentences) assert.ok(!/\{|reading\.|undefined/.test(s), `${lang}: ${s}`);
+      }
+    }
+    // la gerarchia dell'esempio "università" con tutti i metodi e tutte le coperture
+    for (const strategy of ['tables', 'single', 'merge']) {
+      for (const [total, exclusive] of [[true, true], [true, false], [false, true], [false, false]]) {
+        const ex = loadExample('university', lang);
+        Object.assign(ex.model.generalizations[0], { strategy, total, exclusive });
+        const res = convert(ex.model);
+        assert.equal(res.warnings.filter((w) => w.level === 'error').length, 0);
+        for (const dialect of ['mysql', 'postgresql', 'sqlite', 'sqlserver']) {
+          const sql = generateSQL(res, ex.title, { dialect });
+          assert.ok(!/undefined|NaN|\[object|\{[a-z_]+\}/.test(sql), `${lang}/${strategy}/${dialect}`);
+          assert.ok(!/\b(sql|model|editor)\.[a-z_]+/.test(sql), `missing translation in ${lang}/${strategy}/${dialect}`);
+        }
+        for (const c of res.constraints) {
+          const text = t('model.constraint_' + c.code, c.params);
+          assert.ok(!/\{|model\./.test(text), `${lang}: ${text}`);
+        }
+        for (const w of res.warnings) assert.ok(!/\{|warnings\./.test(t('warnings.' + w.code, w.params)), `${lang}: ${w.code}`);
+      }
     }
   });
 }
+
+// ---------------------------------------------------------------------
+// Gerarchie (generalizzazioni)
+// ---------------------------------------------------------------------
+const uni = (patch = {}) => {
+  setI18n('en', loadLang('en'));
+  const { model } = loadExample('university', 'en');
+  Object.assign(model.generalizations[0], patch);
+  return model;
+};
+
+test('hierarchy, one table per entity: the child key is also a foreign key to the parent', () => {
+  const res = convert(uni({ strategy: 'tables' }));
+  assert.deepEqual(res.tables.map((x) => x.name), ['Person', 'Student', 'Professor', 'Course', 'Department', 'Attend']);
+  const st = table(res, 'Student');
+  assert.deepEqual(st.pk, ['PersonID']);
+  assert.equal(st.fks[0].kind, 'isa');
+  assert.equal(res.byKey.get(st.fks[0].refTable).name, 'Person');
+  assert.deepEqual(res.constraints.map((c) => c.code), ['gen_total', 'gen_exclusive']);
+  assert.match(generateSQL(res, 'U', { dialect: 'mysql' }), /-- hierarchy: same key as Person/);
+});
+
+test('hierarchy, one table: children attributes become optional, a type column tells them apart', () => {
+  const res = convert(uni({ strategy: 'single' }));
+  assert.deepEqual(res.tables.map((x) => x.name), ['Person', 'Course', 'Department', 'Attend']);
+  const p = table(res, 'Person');
+  assert.deepEqual(cols(p), ['PersonID', 'LastName', 'FirstName', 'BirthDate', 'Type', 'StudentNumber', 'EnrollmentYear', 'Office', 'DepartmentID']);
+  const by = Object.fromEntries(p.columns.map((c) => [c.name, c]));
+  assert.equal(by.Type.nullable, false, 'total hierarchy: the type is required');
+  assert.deepEqual(by.Type.check, ['Student', 'Professor']);
+  assert.equal(by.StudentNumber.nullable, true);
+  assert.equal(by.StudentNumber.unique, true);
+  assert.equal(by.DepartmentID.nullable, true);
+  assert.equal(res.byKey.get(table(res, 'Course').fks[0].refTable).name, 'Person');
+  assert.ok(res.constraints.some((c) => c.code === 'gen_required' && c.params.column === 'StudentNumber'));
+  assert.ok(res.constraints.some((c) => c.code === 'gen_rel_required' && c.params.rel === 'Include'));
+  assert.deepEqual(res.merged.get('student').into, ['person']);
+  assert.match(generateSQL(res, 'U', { dialect: 'postgresql' }), /"?Type"? VARCHAR\(30\) NOT NULL CHECK \("?Type"? IN \('Student', 'Professor'\)\)/);
+  assert.match(t('model.from_entity_with', { name: 'Person', others: p.withNames.join(', ') }), /Student, Professor/);
+});
+
+test('hierarchy, one table, overlapping: one TRUE/FALSE column per child', () => {
+  const res = convert(uni({ strategy: 'single', exclusive: false }));
+  const p = table(res, 'Person');
+  const flags = p.columns.filter((c) => c.type === 'BOOLEAN');
+  assert.deepEqual(flags.map((c) => c.name), ['IsStudent', 'IsProfessor']);
+  assert.ok(flags.every((c) => !c.nullable));
+  assert.ok(res.constraints.some((c) => c.code === 'gen_flags_total'));
+});
+
+test('hierarchy, parent merged into the children: no parent table', () => {
+  const res = convert(uni({ strategy: 'merge' }));
+  assert.deepEqual(res.tables.map((x) => x.name), ['Student', 'Professor', 'Course', 'Department', 'Attend']);
+  assert.deepEqual(cols(table(res, 'Student')), ['PersonID', 'LastName', 'FirstName', 'BirthDate', 'StudentNumber', 'EnrollmentYear']);
+  assert.deepEqual(table(res, 'Professor').pk, ['PersonID']);
+  assert.deepEqual(res.merged.get('person').into, ['student', 'professor']);
+  assert.deepEqual(res.constraints.map((c) => c.code), ['gen_merge_exclusive']);
+});
+
+test('hierarchy, merge on a partial hierarchy falls back to one table per entity', () => {
+  const res = convert(uni({ strategy: 'merge', total: false }));
+  assert.ok(table(res, 'Person'));
+  assert.ok(res.warnings.some((w) => w.code === 'gen_merge_partial'));
+});
+
+test('hierarchy, merge: parent relationships and multivalued attributes are copied to every child', () => {
+  setI18n('en', loadLang('en'));
+  const m = normalize({
+    entities: [
+      { id: 'p', name: 'Vehicle', attributes: [{ id: 'p1', name: 'Plate', pk: true }, { id: 'p2', name: 'Photo', multi: true }] },
+      { id: 'c', name: 'Car', attributes: [{ id: 'c1', name: 'Doors' }] },
+      { id: 't', name: 'Truck', attributes: [{ id: 't1', name: 'Load' }] },
+      { id: 'o', name: 'Owner', attributes: [{ id: 'o1', name: 'OwnerID', pk: true }] },
+    ],
+    relationships: [{ id: 'r', name: 'Own', ends: [{ entity: 'o', min: 1, max: 'N' }, { entity: 'p', min: 1, max: '1' }] }],
+    generalizations: [{ id: 'g', parent: 'p', children: ['c', 't'], total: true, strategy: 'merge' }],
+  });
+  const res = convert(m);
+  assert.deepEqual(res.tables.map((x) => x.name), ['Car', 'Truck', 'Owner', 'CarPhoto', 'TruckPhoto']);
+  assert.ok(cols(table(res, 'Car')).includes('OwnerID'));
+  assert.ok(cols(table(res, 'Truck')).includes('OwnerID'));
+  assert.ok(res.constraints.some((c) => c.code === 'gen_split_required' && c.params.entity === 'Owner'));
+});
+
+test('hierarchy, nested: a grandchild points to the table that holds its parent', () => {
+  setI18n('en', loadLang('en'));
+  const m = normalize({
+    entities: [
+      { id: 'p', name: 'Person', attributes: [{ id: 'p1', name: 'PersonID', pk: true }] },
+      { id: 'e', name: 'Employee', attributes: [{ id: 'e1', name: 'Salary' }] },
+      { id: 'm', name: 'Manager', attributes: [{ id: 'm1', name: 'Budget' }] },
+    ],
+    generalizations: [
+      { id: 'g1', parent: 'p', children: ['e'], strategy: 'single' },
+      { id: 'g2', parent: 'e', children: ['m'], strategy: 'tables' },
+    ],
+  });
+  const res = convert(m);
+  assert.deepEqual(res.tables.map((x) => x.name), ['Person', 'Manager']);
+  assert.equal(res.byKey.get(table(res, 'Manager').fks[0].refTable).name, 'Person');
+  assert.ok(res.constraints.some((c) => c.code === 'gen_isa_only'));
+});
+
+test('hierarchy, normalize: no cycles, one parent per entity, cleanup on delete', () => {
+  const m = normalize({
+    entities: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }],
+    generalizations: [
+      { id: 'g1', parent: 'a', children: ['b', 'a', 'zz'] },
+      { id: 'g2', parent: 'b', children: ['a', 'c'] },
+      { id: 'g3', parent: 'c', children: ['b'] },
+    ],
+    notes: [{ id: 'n', text: 'x', target: { kind: 'generalization', id: 'g2' } }],
+  });
+  assert.deepEqual(m.generalizations.find((g) => g.id === 'g1').children, ['b']);
+  assert.deepEqual(m.generalizations.find((g) => g.id === 'g2').children, ['c']);
+  assert.deepEqual(m.generalizations.find((g) => g.id === 'g3').children, []);
+  assert.ok(isAncestor(m, 'a', 'c'));
+  removeEntity(m, 'b');
+  assert.equal(m.generalizations.some((g) => g.id === 'g2'), false);
+  assert.equal(m.notes[0].target, null);
+});
+
+test('hierarchy sentences in several languages', () => {
+  setI18n('en', loadLang('en'));
+  assert.deepEqual(readHierarchies(uni())[0].sentences, [
+    'Every student is a type of person.', 'Every professor is a type of person.',
+    'Every person belongs to exactly one of these types: student, professor.']);
+  setI18n('fr', loadLang('fr'));
+  const m = normalize({
+    entities: [{ id: 'p', name: 'Employé' }, { id: 'c', name: 'Cadre' }],
+    generalizations: [{ id: 'g', parent: 'p', children: ['c'], total: false, exclusive: false }],
+  });
+  assert.equal(readHierarchies(m)[0].sentences[0], 'Chaque cadre est un type d’employé.');
+  setI18n('it', loadLang('it'));
+  assert.equal(readHierarchies(loadExample('university', 'it').model)[0].sentences[2],
+    'Ogni persona appartiene a uno solo di questi tipi: studente, docente.');
+});
 
 test('de: sentences use "Instanz von" and keep the verb at the end', () => {
   setI18n('de', loadLang('de'));

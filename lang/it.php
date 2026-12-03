@@ -62,6 +62,21 @@ return [
         'fk_order' => 'key_first',
         // Chiave aggiunta alle tabelle senza identificatore ({entity} = nome della tabella)
         'surrogate_key' => 'Id{entity}',
+        'from_entity_with' => 'dall\'entità {name}, con {others}',
+        'constraint_gen_total' => 'Gerarchia di {parent}: ogni riga di {parent} deve avere una riga corrispondente in una tra {children}.',
+        'constraint_gen_exclusive' => 'Gerarchia di {parent}: una riga di {parent} non può avere righe corrispondenti in più di una tra {children}.',
+        'constraint_gen_required' => '{table}.{column} deve avere un valore nelle righe in cui {cond}.',
+        'constraint_gen_rel_only' => '«{rel}»: possono partecipare solo le righe di {table} in cui {cond}.',
+        'constraint_gen_rel_required' => '«{rel}»: ogni riga di {table} in cui {cond} deve partecipare.',
+        'constraint_gen_flags_total' => 'In ogni riga di {table} almeno una tra {columns} deve essere TRUE.',
+        'constraint_gen_split_required' => '«{rel}»: ogni riga di {entity} deve essere collegata a una riga di una tra {tables}.',
+        'constraint_gen_split_one' => '«{rel}»: ogni riga di {entity} può essere collegata a una sola riga in tutto tra {tables}.',
+        'constraint_gen_merge_exclusive' => 'Gerarchia di {parent}: lo stesso valore della chiave non può comparire in più di una tra {children}.',
+        // Gerarchie accorpate in una tabella: colonna con il tipo di ogni riga
+        'gen_discriminator' => 'Tipo',
+        // Gerarchie con figlie sovrapposte: una colonna vero/falso per figlia ({entity} = nome della figlia)
+        'gen_flag' => 'Flag{entity}',
+        'constraint_gen_isa_only' => 'Ogni riga di {child} deve riferirsi a una riga di {table} in cui {cond}.',
     ],
 
     'sql' => [
@@ -98,6 +113,8 @@ return [
         'comment_multivalued' => 'Attributo multivalore {name} di {entity}',
         'fk_rel' => 'associazione {rel} con {ref}',
         'fk_identify' => 'identificatore esterno: chiave di {ref}',
+        'comment_entity_with' => 'Entità {name} (comprende {others})',
+        'fk_isa' => 'gerarchia: stessa chiave di {ref}',
     ],
 
     'reading' => [
@@ -117,6 +134,12 @@ return [
         'sentence_generic_m' => 'Ogni {subject} {modal} essere associato a {quantity} {object} ({rel}).',
         'sentence_generic_f' => 'Ogni {subject} {modal} essere associata a {quantity} {object} ({rel}).',
         'hint_inverse' => 'Suggerimento: scrivi la lettura inversa dell\'associazione (es. «essere ospitato in») per frasi più naturali.',
+        'gen_title' => 'Gerarchia di {parent}',
+        'gen_isa' => 'Ogni {child} è un tipo di {parent}.',
+        'gen_cover_te' => 'Ogni {parent} appartiene a uno solo di questi tipi: {children}.',
+        'gen_cover_to' => 'Ogni {parent} appartiene ad almeno uno di questi tipi: {children}.',
+        'gen_cover_pe' => 'Ogni {parent} appartiene al massimo a uno di questi tipi: {children}.',
+        'gen_cover_po' => 'Ogni {parent} può appartenere a nessuno, a uno o a più di questi tipi: {children}.',
     ],
 
     'warnings' => [
@@ -142,6 +165,11 @@ return [
         'rel_attr_pk_ignored' => '«{name}» in «{rel}» è segnato come chiave, ma conta solo nelle associazioni N:N.',
         'recursive_no_roles' => '«{rel}» è ricorsiva: indica i ruoli dei due lati per dare nomi chiari alle chiavi esterne.',
         'suggest_roles' => '«{table}» ha più chiavi esterne verso «{ref}»: indica i ruoli per distinguerle.',
+        'gen_no_children' => 'La gerarchia di «{parent}» non ha entità figlie: aggiungine almeno una o eliminala.',
+        'gen_merge_partial' => 'Gerarchia di «{parent}»: il padre si può accorpare nelle figlie solo se la gerarchia è totale, quindi è stata usata una tabella per ogni entità.',
+        'gen_merge_nested' => 'Gerarchia di «{parent}»: «{parent}» è a sua volta figlia di un\'altra entità e non si può accorpare nelle figlie, quindi è stata usata una tabella per ogni entità.',
+        'gen_merge_rel' => 'Gerarchia di «{parent}»: l\'associazione «{rel}» ha bisogno di una tabella per «{parent}», quindi è stata usata una tabella per ogni entità.',
+        'gen_child_pk' => '«{child}» prende la chiave da «{parent}»: il suo identificatore è diventato una colonna UNIQUE.',
     ],
 
     'share' => [
@@ -337,6 +365,49 @@ return [
         'multiple_hint' => 'Trascina uno degli elementi per spostarli insieme, oppure eliminali.',
         'meta_title' => 'Editor di diagrammi E/R online',
         'meta_description' => 'Disegna il diagramma E/R nel browser: entità, associazioni e cardinalità. Modello relazionale e CREATE TABLE per MySQL, PostgreSQL, SQLite e SQL Server si aggiornano mentre disegni.',
+        'tool_generalization' => 'Nuova gerarchia (generalizzazione)',
+        'tool_generalization_short' => 'Gerarchia',
+        'hint_generalization' => 'Fai clic sull\'entità padre (quella più generale)',
+        'hint_generalization_pending' => 'Ora fai clic su un\'entità figlia (un tipo più specifico)',
+        'hint_generalization_more' => 'Fai clic su altre entità per aggiungerle come figlie. Premi Esc quando hai finito',
+        'kind_generalization' => 'Gerarchia',
+        'generalizations' => 'Gerarchie',
+        'gen_option' => 'Gerarchia di {parent}',
+        'delete_generalization' => 'Elimina gerarchia',
+        'key_delete' => 'Canc',
+        // Lettere accanto alla freccia della gerarchia: (t,e) = totale ed esclusiva
+        'gen_letter_total' => 't',
+        'gen_letter_partial' => 'p',
+        'gen_letter_exclusive' => 'e',
+        'gen_letter_overlapping' => 's',
+        'gen_stored_in' => 'si trova in {tables}',
+        'gen_already_child' => '«{child}» è già figlia di «{parent}»: un\'entità può avere un solo padre.',
+        'gen_cycle' => '«{child}» non può essere figlia di «{parent}»: la gerarchia tornerebbe su sé stessa.',
+        'gen_section' => 'Gerarchia',
+        'gen_child_of' => 'Figlia di',
+        'gen_parent_of' => 'Padre di',
+        'gen_parent' => 'Entità padre (quella generale)',
+        'gen_children' => 'Entità figlie (i tipi specifici)',
+        'gen_remove_child' => 'Togli {name} dalla gerarchia',
+        'gen_add_child' => '+ Aggiungi un\'entità figlia…',
+        'gen_no_children' => 'Ancora nessuna entità figlia.',
+        'gen_coverage_title' => 'Copertura',
+        'gen_coverage' => 'Totale o parziale',
+        'gen_overlap' => 'Esclusiva o sovrapposta',
+        'gen_total' => 'Totale',
+        'gen_partial' => 'Parziale',
+        'gen_exclusive' => 'Esclusiva',
+        'gen_overlapping' => 'Sovrapposta',
+        'gen_strategy' => 'Traduzione in tabelle',
+        'gen_strategy_tables' => 'Una tabella per ogni entità',
+        'gen_strategy_tables_hint' => 'Ogni figlia ha la sua tabella, con una chiave che è anche chiave esterna verso {parent}.',
+        'gen_strategy_single' => 'Una sola tabella per tutta la gerarchia',
+        'gen_strategy_single_hint' => 'Gli attributi delle figlie diventano colonne facoltative di {parent}, più una colonna che dice di che tipo è ogni riga.',
+        'gen_strategy_merge' => 'Solo le tabelle delle figlie',
+        'gen_strategy_merge_hint' => '{parent} non ha una tabella: ogni figlia riceve i suoi attributi e le sue associazioni. Solo per gerarchie totali.',
+        'gen_merge_needs_total' => 'La gerarchia è parziale, quindi viene usata una tabella per ogni entità.',
+        'gen_discriminator' => 'Nome della colonna del tipo',
+        'gen_discriminator_hint' => 'Contiene il nome dell\'entità figlia a cui appartiene ogni riga.',
     ],
 
     'nav' => [
@@ -402,7 +473,7 @@ return [
         'feature_relattrs' => 'Attributi delle associazioni',
         'feature_relattrs_text' => 'Date, voti, quantità: finiscono nella tabella giusta durante la conversione.',
         'feature_weak' => 'Casi meno comuni',
-        'feature_weak_text' => 'Associazioni ricorsive con ruoli, identificatori esterni, attributi multivalore, chiavi composte.',
+        'feature_weak_text' => 'Gerarchie di generalizzazione, associazioni ricorsive con ruoli, identificatori esterni, attributi multivalore, chiavi composte.',
         'feature_warnings' => 'Avvisi mentre lavori',
         'feature_warnings_text' => 'Entità senza chiave, nomi doppi, chiavi esterne inserite a mano come attributi.',
         'feature_dialects' => 'Quattro database',
@@ -427,7 +498,7 @@ return [
 
     'examples' => [
         'meta_title' => 'Esempi di modello E/R con schema relazionale e SQL',
-        'meta_description' => 'Esempi di diagrammi E/R da aprire e modificare: musei, reparto ospedaliero, scuola con studenti e corsi, noleggio di film. Ognuno con modello logico e codice SQL.',
+        'meta_description' => 'Esempi di diagrammi E/R da aprire e modificare: musei, reparto ospedaliero, scuola con studenti e corsi, noleggio di film e università con una gerarchia di generalizzazione. Ognuno con modello logico e codice SQL.',
         'title' => 'Esempi di modelli E/R',
         'lead' => 'Apri un esempio nell\'editor, modificalo e guarda come cambiano tabelle e codice SQL.',
         'open' => 'Apri nell\'editor',
@@ -439,6 +510,8 @@ return [
         'school_text' => 'Molti a molti con attributi, associazione ricorsiva con ruoli e attributo multivalore.',
         'movies_title' => 'Noleggio di film',
         'movies_text' => 'Notazione a tabelle con zampa di gallina e colori: film, categorie, inventario, noleggi, clienti e pagamenti.',
+        'university_title' => 'Università: persone, studenti e docenti',
+        'university_text' => 'Una gerarchia di generalizzazione: studenti e docenti sono tipi di persona. Prova i tre modi di trasformarla in tabelle.',
     ],
 
     'privacy' => [

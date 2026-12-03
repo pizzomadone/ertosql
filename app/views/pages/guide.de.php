@@ -4,6 +4,7 @@ $names = [
     'city' => 'Stadt', 'city_key' => 'StadtID', 'city_name' => 'Name',
     'museum' => 'Museum', 'museum_key' => 'MuseumID', 'museum_name' => 'Bezeichnung', 'rel' => 'beherbergen',
 ];
+$hnames = ['person' => 'Person', 'person_key' => 'PersonID', 'name' => 'Name', 'student' => 'Student', 'student_no' => 'Matrikelnummer', 'professor' => 'Dozent', 'office' => 'Buero'];
 $days = (string) config('guest_retention_days', 15);
 ?>
 <header class="page-head wrap">
@@ -21,6 +22,7 @@ $days = (string) config('guest_retention_days', 15);
             <li><a href="#beziehungsattribute">Attribute von Beziehungen</a></li>
             <li><a href="#rekursiv">Rekursive Beziehungen</a></li>
             <li><a href="#schwach">Externe Identifikatoren</a></li>
+            <li><a href="#hierarchien">Hierarchien</a></li>
             <li><a href="#umwandlung">Umwandlungsregeln</a></li>
             <li><a href="#speichern">Speichern und teilen</a></li>
         </ol>
@@ -100,6 +102,18 @@ $days = (string) config('guest_retention_days', 15);
         <h2 id="schwach">Externe Identifikatoren</h2>
         <p>Eine schwache Entität lässt sich nicht allein identifizieren: Eine Raumnummer ist nur innerhalb ihres Gebäudes eindeutig. Aktiviere auf der Seite der Beziehung mit (1,1)-Teilnahme „Externer Identifikator“: Der Schlüssel der anderen Entität wird Teil des Primärschlüssels. In der Chen-Notation erhalten Entität und Beziehung einen doppelten Rand, in der Tabellen-Notation wird die Linie durchgezogen.</p>
 
+        <h2 id="hierarchien">Hierarchien (Generalisierung)</h2>
+        <p>Manchmal ist eine Entität eine speziellere Art einer anderen: Jeder Student und jeder Dozent ist auch eine Person. Nimm das Werkzeug <strong>Hierarchie</strong> (Taste G): Klicke auf die allgemeine Entität (den Obertyp), dann nacheinander auf die speziellen (die Untertypen), und drücke Esc, wenn du fertig bist. Untertypen erben den Identifikator und die Attribute des Obertyps. Gib ihnen also nur das, was allein zu ihnen gehört.</p>
+        <?= $fig($hierarchy('box', $hnames), 'Person ist der Obertyp von Student und Dozent: (t,d) bedeutet total und disjunkt.') ?>
+        <p>Zwei Eigenschaften beschreiben eine Hierarchie. Sie ist <strong>total</strong>, wenn jede Person Student oder Dozent ist, und <strong>partiell</strong>, wenn manche Personen weder das eine noch das andere sind. Sie ist <strong>disjunkt</strong>, wenn eine Person nur einen Typ haben kann, und <strong>überlappend</strong>, wenn jemand gleichzeitig Student und Dozent sein kann. Der Pfeil ist ausgefüllt, wenn die Hierarchie total ist, und die Buchstaben daneben wiederholen beide Angaben. In der Chen-Notation steht im Kreis ein <em>d</em> oder ein <em>ü</em>, und eine Doppellinie kennzeichnet eine totale Hierarchie.</p>
+        <p>Relationale Datenbanken kennen keine Hierarchien, deshalb muss jede Hierarchie vor der Umwandlung aufgelöst werden. Im Bereich der Hierarchie wählst du eine von drei Methoden:</p>
+        <ul>
+            <li><strong>Eine Tabelle pro Entität</strong>: Der Obertyp und jeder Untertyp bekommen eine eigene Tabelle. Der Schlüssel des Untertyps ist der des Obertyps und zugleich Fremdschlüssel. Das klappt immer und ist die Voreinstellung.</li>
+            <li><strong>Eine Tabelle für die ganze Hierarchie</strong>: Die Attribute der Untertypen werden optionale Spalten in der Tabelle des Obertyps, dazu kommt eine Spalte <code>Typ</code> (oder je Untertyp eine Wahr/Falsch-Spalte, wenn die Hierarchie überlappend ist). Weniger Tabellen und keine Joins, dafür viele leere Werte.</li>
+            <li><strong>Nur die Tabellen der Untertypen</strong>: Der Obertyp verschwindet, und jeder Untertyp erhält dessen Attribute und Beziehungen. Das geht nur bei totalen Hierarchien, sonst hätten Personen, die weder Studenten noch Dozenten sind, keinen Platz.</li>
+        </ul>
+        <p>Egal, welche Methode du wählst: Regeln, die die Tabellen allein nicht durchsetzen können, etwa „eine Person kann nicht gleichzeitig Student und Dozent sein“, stehen zusammen mit den anderen Bedingungen des relationalen Modells und in den Kommentaren des SQL-Codes.</p>
+
         <h2 id="umwandlung">Umwandlungsregeln</h2>
         <table>
             <thead><tr><th>Im ER-Modell</th><th>Im relationalen Modell</th></tr></thead>
@@ -110,6 +124,7 @@ $days = (string) config('guest_retention_days', 15);
                 <tr><td>N:M-Beziehung</td><td>Eine neue Tabelle mit dem Namen der Beziehung, den Schlüsseln beider Entitäten (zusammen der Primärschlüssel) und den Attributen der Beziehung.</td></tr>
                 <tr><td>Mehrwertiges Attribut</td><td>Eine Tabelle mit dem Schlüssel der Entität und dem Wert.</td></tr>
                 <tr><td>Externer Identifikator</td><td>Der Fremdschlüssel wird Teil des Primärschlüssels der schwachen Entität.</td></tr>
+                <tr><td>Hierarchie (Generalisierung)</td><td>Hängt von der Methode ab, die im Bereich der Hierarchie gewählt wurde: eine Tabelle pro Entität (der Schlüssel des Untertyps ist zugleich Fremdschlüssel auf den Obertyp), eine einzige Tabelle mit einer Typ-Spalte oder nur die Tabellen der Untertypen.</td></tr>
             </tbody>
         </table>
         <p>Ein Fremdschlüssel übernimmt den Namen des Schlüssels, auf den er verweist (<code>StadtID</code>). Ist der Name allgemein wie <code>ID</code> oder <code>Nummer</code>, wird der Name der Entität davorgesetzt: <code>ChirurgID</code>, <code>ZimmerNummer</code>.</p>

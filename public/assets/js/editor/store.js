@@ -120,6 +120,7 @@ export class Store {
       if (kind === 'entity') return m.entities.some((e) => e.id === id);
       if (kind === 'relationship') return m.relationships.some((r) => r.id === id);
       if (kind === 'note') return m.notes.some((n) => n.id === id);
+      if (kind === 'generalization') return (m.generalizations || []).some((g) => g.id === id);
       if (kind === 'attribute') return m.entities.some((e) => e.attributes.some((a) => a.id === id))
         || m.relationships.some((r) => r.attributes.some((a) => a.id === id));
       return false;

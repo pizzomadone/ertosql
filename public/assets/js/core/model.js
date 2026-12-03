@@ -6,6 +6,15 @@
 //   end.max = '1'|'N' → a quante istanze dell'altra entità è associata
 // Esempio Città–Museo: Città {min:0,max:'N'}, Museo {min:1,max:'1'}
 //   "Ogni città può ospitare uno o più musei, ogni museo deve essere in una sola città".
+//
+// Le generalizzazioni (gerarchie) collegano un'entità genitore alle sue figlie:
+//   { parent, children: [...], total, exclusive, strategy }
+//   total: ogni istanza del genitore appartiene ad almeno una figlia (totale/parziale)
+//   exclusive: un'istanza appartiene al massimo a una figlia (esclusiva/sovrapposta)
+//   strategy: come tradurla in tabelle
+//     'tables' → una tabella per il genitore e una per ogni figlia (la chiave del genitore)
+//     'single' → una sola tabella: le figlie confluiscono nel genitore, con un attributo "Tipo"
+//     'merge'  → solo le tabelle delle figlie, che ricevono gli attributi del genitore
 
 import { guessType } from './types.js';
 import { camel } from './names.js';
@@ -13,6 +22,7 @@ import { camel } from './names.js';
 export const MODEL_VERSION = 1;
 export const NOTATIONS = ['box', 'chen', 'crow'];
 export const ENTITY_COLORS = ['blue', 'yellow', 'orange', 'cyan', 'pink', 'green', 'gray'];
+export const GEN_STRATEGIES = ['tables', 'single', 'merge'];
 
 let counter = 0;
 export function uid(prefix = 'x') {
@@ -27,6 +37,7 @@ export function emptyModel(notation = 'box') {
     settings: { cardinality: 'minmax', showTypes: false, showRelNames: true },
     entities: [],
     relationships: [],
+    generalizations: [],
     notes: [],
   };
 }
@@ -67,6 +78,20 @@ export function newRelationship(name, aId, bId) {
     y: null,
     attrBox: null,
     fkSide: 'auto',
+  };
+}
+
+export function newGeneralization(parentId, childIds = []) {
+  return {
+    id: uid('g'),
+    parent: parentId,
+    children: [...childIds],
+    total: false,
+    exclusive: true,
+    strategy: 'tables',
+    discriminator: '',
+    x: null,
+    y: null,
   };
 }
 
@@ -162,6 +187,39 @@ export function normalize(raw) {
     });
   }
 
+  // Generalizzazioni: ogni figlia ha un solo genitore e nessuna entità è figlia di se stessa
+  const childOf = new Map();
+  for (const g of Array.isArray(raw.generalizations) ? raw.generalizations : []) {
+    if (!g || !entityIds.has(str(g.parent, 40))) continue;
+    const parent = str(g.parent, 40);
+    const children = [];
+    // vero se cid è il genitore stesso o uno dei suoi antenati (eviterebbe un ciclo)
+    const ancestorOfParent = (cid) => {
+      for (let cur = parent, i = 0; cur && i < 100; cur = childOf.get(cur), i++) if (cur === cid) return true;
+      return false;
+    };
+    for (const c of Array.isArray(g.children) ? g.children : []) {
+      const cid = str(c, 40);
+      if (!entityIds.has(cid) || children.includes(cid) || childOf.has(cid) || ancestorOfParent(cid)) continue;
+      children.push(cid);
+    }
+    let id = str(g.id, 40) || uid('g');
+    if (ids.has(id)) id = uid('g');
+    ids.add(id);
+    children.forEach((c) => childOf.set(c, parent));
+    m.generalizations.push({
+      id,
+      parent,
+      children,
+      total: !!g.total,
+      exclusive: g.exclusive === undefined ? true : !!g.exclusive,
+      strategy: GEN_STRATEGIES.includes(g.strategy) ? g.strategy : 'tables',
+      discriminator: str(g.discriminator, 60),
+      x: optNum(g.x),
+      y: optNum(g.y),
+    });
+  }
+
   for (const n of Array.isArray(raw.notes) ? raw.notes : []) {
     if (!n) continue;
     let id = str(n.id, 40) || uid('n');
@@ -200,6 +258,27 @@ export function findRelationship(model, id) {
 }
 export function findNote(model, id) {
   return model.notes.find((n) => n.id === id) || null;
+}
+export function findGeneralization(model, id) {
+  return (model.generalizations || []).find((g) => g.id === id) || null;
+}
+/** Generalizzazione in cui l'entità è figlia (al massimo una) */
+export function parentGeneralization(model, entityId) {
+  return (model.generalizations || []).find((g) => g.children.includes(entityId)) || null;
+}
+/** Generalizzazioni in cui l'entità è il genitore */
+export function childGeneralizations(model, entityId) {
+  return (model.generalizations || []).filter((g) => g.parent === entityId);
+}
+/** Vero se "ancestor" è l'entità stessa o un suo antenato nella gerarchia */
+export function isAncestor(model, ancestorId, entityId) {
+  let cur = entityId;
+  for (let i = 0; i < 100 && cur; i++) {
+    if (cur === ancestorId) return true;
+    const g = parentGeneralization(model, cur);
+    cur = g ? g.parent : null;
+  }
+  return false;
 }
 
 /** Trova un attributo ovunque: restituisce { attr, owner, ownerKind } */
@@ -256,8 +335,22 @@ export function removeEntity(model, id) {
   model.relationships.filter((r) => relIds.has(r.id)).forEach((r) => r.attributes.forEach((a) => attrIds.add(a.id)));
   model.entities = model.entities.filter((x) => x.id !== id);
   model.relationships = model.relationships.filter((r) => !relIds.has(r.id));
+  // Gerarchie: se sparisce il genitore sparisce la generalizzazione, se sparisce una figlia si toglie dall'elenco
+  const genIds = new Set();
+  model.generalizations = (model.generalizations || []).filter((g) => {
+    if (g.parent === id) { genIds.add(g.id); return false; }
+    g.children = g.children.filter((c) => c !== id);
+    return true;
+  });
   for (const n of model.notes) {
-    if (n.target && (n.target.id === id || relIds.has(n.target.id) || attrIds.has(n.target.id))) n.target = null;
+    if (n.target && (n.target.id === id || relIds.has(n.target.id) || attrIds.has(n.target.id) || genIds.has(n.target.id))) n.target = null;
+  }
+}
+
+export function removeGeneralization(model, id) {
+  model.generalizations = (model.generalizations || []).filter((g) => g.id !== id);
+  for (const n of model.notes) {
+    if (n.target && n.target.id === id) n.target = null;
   }
 }
 

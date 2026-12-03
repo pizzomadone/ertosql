@@ -5,6 +5,7 @@ $examples = [
     ['key' => 'hospital', 'notation' => 'box'],
     ['key' => 'school', 'notation' => 'chen'],
     ['key' => 'movies', 'notation' => 'crow'],
+    ['key' => 'university', 'notation' => 'box'],
 ];
 ?>
 <header class="page-head wrap">

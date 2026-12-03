@@ -297,8 +297,80 @@ BUILDERS.movies = (n, lang) => {
   };
 };
 
+// Esempio "università" con una gerarchia (generalizzazione)
+const UNI = {
+  en: ['University: people, students and professors', 'A hierarchy: students and professors are types of person. Select it to choose how it becomes tables.',
+    { person: 'Person', personId: 'PersonID', lastName: 'LastName', firstName: 'FirstName', birth: 'BirthDate', student: 'Student', studentNo: 'StudentNumber',
+      year: 'EnrollmentYear', professor: 'Professor', office: 'Office', course: 'Course', courseId: 'CourseID', title: 'Title', credits: 'Credits',
+      department: 'Department', deptId: 'DepartmentID', name: 'Name', attend: 'Attend', grade: 'Grade', teach: 'Teach', teachInv: 'be taught by',
+      include: 'Include', includeInv: 'belong to',
+      note: 'Hierarchy: every student and every professor is a person, so they share its key and its attributes. Select the arrow to choose how it becomes tables.' }],
+  it: ['Università: persone, studenti e docenti', 'Una gerarchia: studenti e docenti sono tipi di persona. Selezionala per scegliere come diventa tabelle.',
+    { person: 'Persona', personId: 'CodicePersona', lastName: 'Cognome', firstName: 'Nome', birth: 'DataNascita', student: 'Studente', studentNo: 'Matricola',
+      year: 'AnnoIscrizione', professor: 'Docente', office: 'Studio', course: 'Corso', courseId: 'CodiceCorso', title: 'Titolo', credits: 'Crediti',
+      department: 'Dipartimento', deptId: 'CodiceDipartimento', name: 'Denominazione', attend: 'Frequentare', grade: 'Voto', teach: 'Insegnare', teachInv: 'essere tenuto da',
+      include: 'Comprendere', includeInv: 'afferire a',
+      note: 'Gerarchia: ogni studente e ogni docente è una persona, quindi ne condivide la chiave e gli attributi. Seleziona la freccia per scegliere come diventa tabelle.' }],
+  es: ['Universidad: personas, estudiantes y profesores', 'Una jerarquía: estudiantes y profesores son tipos de persona. Selecciónala para elegir cómo se convierte en tablas.',
+    { person: 'Persona', personId: 'IdPersona', lastName: 'Apellido', firstName: 'Nombre', birth: 'FechaNacimiento', student: 'Estudiante', studentNo: 'Matricula',
+      year: 'AñoIngreso', professor: 'Profesor', office: 'Despacho', course: 'Asignatura', courseId: 'IdAsignatura', title: 'Titulo', credits: 'Creditos',
+      department: 'Departamento', deptId: 'IdDepartamento', name: 'Nombre', attend: 'Cursar', grade: 'Nota', teach: 'Impartir', teachInv: 'ser impartida por',
+      include: 'Incluir', includeInv: 'pertenecer a',
+      note: 'Jerarquía: cada estudiante y cada profesor es una persona, así que comparten su clave y sus atributos. Selecciona la flecha para elegir cómo se convierte en tablas.' }],
+  fr: ['Université : personnes, étudiants et enseignants', 'Une hiérarchie : étudiants et enseignants sont des types de personne. Sélectionnez-la pour choisir comment elle devient des tables.',
+    { person: 'Personne', personId: 'IdPersonne', lastName: 'NomFamille', firstName: 'Prenom', birth: 'DateNaissance', student: 'Étudiant', studentNo: 'NumeroEtudiant',
+      year: 'AnneeInscription', professor: 'Enseignant', office: 'Bureau', course: 'Cours', courseId: 'IdCours', title: 'Intitule', credits: 'Credits',
+      department: 'Departement', deptId: 'IdDepartement', name: 'Nom', attend: 'Suivre', grade: 'Note', teach: 'Enseigner', teachInv: 'être enseigné par',
+      include: 'Regrouper', includeInv: 'appartenir à',
+      note: 'Hiérarchie : chaque étudiant et chaque enseignant est une personne, ils en partagent donc la clé et les attributs. Sélectionnez la flèche pour choisir comment elle devient des tables.' }],
+  de: ['Universität: Personen, Studenten und Dozenten', 'Eine Hierarchie: Studenten und Dozenten sind Arten von Personen. Wähle sie aus, um festzulegen, wie daraus Tabellen werden.',
+    { person: 'Person', personId: 'PersonID', lastName: 'Nachname', firstName: 'Vorname', birth: 'Geburtsdatum', student: 'Student', studentNo: 'Matrikelnummer',
+      year: 'Immatrikulationsjahr', professor: 'Dozent', office: 'Buero', course: 'Kurs', courseId: 'KursID', title: 'Titel', credits: 'Leistungspunkte',
+      department: 'Fakultaet', deptId: 'FakultaetID', name: 'Name', attend: 'Besuchen', grade: 'Note', teach: 'Unterrichten', teachInv: '',
+      include: 'Umfassen', includeInv: '',
+      note: 'Hierarchie: Jeder Student und jeder Dozent ist eine Person und übernimmt deshalb deren Schlüssel und Attribute. Wähle den Pfeil aus, um festzulegen, wie daraus Tabellen werden.' }],
+  pt: ['Universidade: pessoas, estudantes e professores', 'Uma hierarquia: estudantes e professores são tipos de pessoa. Selecione-a para escolher como ela vira tabelas.',
+    { person: 'Pessoa', personId: 'IdPessoa', lastName: 'Sobrenome', firstName: 'Nome', birth: 'DataNascimento', student: 'Estudante', studentNo: 'Matricula',
+      year: 'AnoIngresso', professor: 'Professor', office: 'Sala', course: 'Disciplina', courseId: 'IdDisciplina', title: 'Titulo', credits: 'Creditos',
+      department: 'Departamento', deptId: 'IdDepartamento', name: 'Nome', attend: 'Cursar', grade: 'Nota', teach: 'Lecionar', teachInv: 'ser lecionada por',
+      include: 'Reunir', includeInv: 'pertencer a',
+      note: 'Hierarquia: cada estudante e cada professor é uma pessoa, por isso compartilham a sua chave e os seus atributos. Selecione a seta para escolher como ela vira tabelas.' }],
+};
+
+BUILDERS.university = (n, lang) => {
+  const u = (UNI[lang] || UNI.en)[2];
+  return {
+    notation: 'box',
+    entities: [
+      { id: 'person', name: u.person, x: 430, y: 100, attributes: [
+        A('pe1', u.personId, { pk: true, type: 'INT' }), A('pe2', u.lastName, { required: true }), A('pe3', u.firstName, { required: true }), A('pe4', u.birth, { type: 'DATE' })] },
+      { id: 'student', name: u.student, x: 180, y: 400, attributes: [
+        A('st1', u.studentNo, { required: true, unique: true, type: 'CHAR(8)' }), A('st2', u.year, { type: 'INT' })] },
+      { id: 'professor', name: u.professor, x: 680, y: 400, attributes: [A('pr1', u.office, { type: 'VARCHAR(20)' })] },
+      { id: 'course', name: u.course, x: 430, y: 690, attributes: [
+        A('co1', u.courseId, { pk: true, type: 'INT' }), A('co2', u.title, { required: true }), A('co3', u.credits, { type: 'INT' })] },
+      { id: 'department', name: u.department, x: 1090, y: 400, attributes: [
+        A('de1', u.deptId, { pk: true, type: 'INT' }), A('de2', u.name, { required: true })] },
+    ],
+    relationships: [
+      { id: 'attend', name: u.attend, direction: 0,
+        ends: [{ entity: 'student', min: 0, max: 'N' }, { entity: 'course', min: 0, max: 'N' }], attributes: [A('at1', u.grade, { type: 'INT' })] },
+      { id: 'teach', name: u.teach, inverse: u.teachInv, direction: 0,
+        ends: [{ entity: 'professor', min: 0, max: 'N' }, { entity: 'course', min: 1, max: '1' }], attributes: [] },
+      { id: 'include', name: u.include, inverse: u.includeInv, direction: 0,
+        ends: [{ entity: 'department', min: 0, max: 'N' }, { entity: 'professor', min: 1, max: '1' }], attributes: [] },
+    ],
+    generalizations: [
+      { id: 'isa', parent: 'person', children: ['student', 'professor'], total: true, exclusive: true, strategy: 'tables' },
+    ],
+    notes: [
+      { id: 'n1', x: 720, y: 40, w: 260, target: { kind: 'generalization', id: 'isa' }, text: u.note },
+    ],
+  };
+};
+
 // Vecchi nomi italiani degli esempi
-const ALIASES = { musei: 'museums', ospedale: 'hospital', scuola: 'school', film: 'movies' };
+const ALIASES = { musei: 'museums', ospedale: 'hospital', scuola: 'school', film: 'movies', universita: 'university' };
 
 function texts(lang) {
   return T[lang] || T.en;
@@ -306,6 +378,7 @@ function texts(lang) {
 
 function titleOf(key, lang) {
   if (key === 'movies') return (MOVIES[lang] || MOVIES.en).slice(0, 2);
+  if (key === 'university') return (UNI[lang] || UNI.en).slice(0, 2);
   return texts(lang)[key];
 }
 

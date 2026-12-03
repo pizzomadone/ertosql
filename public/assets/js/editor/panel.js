@@ -5,10 +5,11 @@ import { h } from '../ui/dom.js';
 import {
   findEntity, findRelationship, findNote, findAttribute, relationshipsOf, relKind, setRelKind,
   removeEntity, removeRelationship, removeAttribute, removeNote, newAttribute, nextName, uid, renameEntity, defaultKeyName, ENTITY_COLORS,
+  findGeneralization, parentGeneralization, childGeneralizations, isAncestor, removeGeneralization, GEN_STRATEGIES,
 } from '../core/model.js';
 import { guessType, COMMON_TYPES } from '../core/types.js';
 import { grammarFor } from '../core/grammar.js';
-import { noun } from '../core/reading.js';
+import { noun, generalizationSentences } from '../core/reading.js';
 import { exampleList } from '../core/examples.js';
 
 export class Panel {
@@ -47,6 +48,7 @@ export class Panel {
       if (kind === 'entity') this.renderEntity(findEntity(this.model, id));
       else if (kind === 'relationship') this.renderRelationship(findRelationship(this.model, id));
       else if (kind === 'note') this.renderNote(findNote(this.model, id));
+      else if (kind === 'generalization') this.renderGeneralization(findGeneralization(this.model, id));
       else if (kind === 'attribute') {
         const f = findAttribute(this.model, id);
         if (!f) this.renderProject();
@@ -252,7 +254,8 @@ export class Panel {
 
     const shortcuts = [
       ['V', t('editor.tool_select')], ['E', t('editor.tool_entity')], ['A', t('editor.tool_relationship')],
-      ['T', t('editor.tool_attribute')], ['C', t('editor.tool_note')], ['Canc', t('common.delete')],
+      ['G', t('editor.tool_generalization')], ['T', t('editor.tool_attribute')], ['C', t('editor.tool_note')],
+      [t('editor.key_delete'), t('common.delete')],
       ['Ctrl+Z', t('editor.undo')], ['Ctrl+S', t('common.save')], ['F', t('editor.fit')],
     ];
 
@@ -284,6 +287,21 @@ export class Panel {
       }, (r.name || '—') + ' → ' + (oe ? oe.name : '?') + ' (' + relKind(r) + ')'));
     })) : h('p', { class: 'field-hint' }, t('editor.no_relationships'));
 
+    // Posizione nelle gerarchie
+    const m = this.model;
+    const nameOf = (id) => { const x = findEntity(m, id); return (x && x.name) || '—'; };
+    const linkTo = (key, label) => h('button', { type: 'button', class: 'linkish', onclick: () => this.store.select(key) }, label);
+    const hier = [];
+    const up = parentGeneralization(m, e.id);
+    if (up) hier.push(h('p', {}, t('editor.gen_child_of'), ' ', linkTo('generalization:' + up.id, nameOf(up.parent))));
+    for (const g of childGeneralizations(m, e.id)) {
+      hier.push(h('p', {}, t('editor.gen_parent_of'), ' ',
+        g.children.length ? linkTo('generalization:' + g.id, g.children.map(nameOf).join(', ')) : linkTo('generalization:' + g.id, '—')));
+    }
+    const hierSection = hier.length
+      ? h('section', { class: 'panel-section' }, h('h3', {}, t('editor.gen_section')), hier)
+      : null;
+
     this.root.append(
       this.head(t('editor.kind_entity'), e.name || '—'),
       h('section', { class: 'panel-section' },
@@ -298,6 +316,7 @@ export class Panel {
             }))))),
       h('section', { class: 'panel-section' }, h('h3', {}, t('editor.attributes')), this.attributesEditor(e, 'entity', currentAttrId)),
       h('section', { class: 'panel-section' }, h('h3', {}, t('editor.relationships')), relList),
+      hierSection,
       this.actions(
         h('button', { type: 'button', class: 'btn btn-ghost btn-small', onclick: () => this.duplicateEntity(e) }, t('editor.duplicate')),
         h('button', {
@@ -431,6 +450,84 @@ export class Panel {
   }
 
   // ---------------------------------------------------------------
+  // Generalizzazione (gerarchia)
+  // ---------------------------------------------------------------
+  renderGeneralization(gen) {
+    if (!gen) return this.renderProject();
+    const m = this.model;
+    const nameOf = (id) => { const x = findEntity(m, id); return (x && x.name) || '—'; };
+    const radio = (group, value, checked, label, hint, onPick, disabled = false) => h('label', { class: 'radio-card' + (disabled ? ' is-disabled' : '') },
+      h('input', { type: 'radio', name: group, value, checked: checked ? 'checked' : null, disabled: disabled ? 'disabled' : null, onchange: onPick }),
+      h('span', { class: 'radio-card-text' }, h('strong', {}, label), hint ? h('span', { class: 'field-hint' }, hint) : null));
+
+    // Genitore: non può essere una figlia né un discendente di una figlia
+    const parentSelect = h('select', {
+      class: 'select', 'aria-label': t('editor.gen_parent'),
+      onchange: (ev) => { gen.parent = ev.target.value; gen.x = null; gen.y = null; this.commit(true); },
+    }, m.entities.filter((e) => e.id === gen.parent || (!gen.children.includes(e.id) && !gen.children.some((c) => isAncestor(m, c, e.id))))
+      .map((e) => h('option', { value: e.id, selected: e.id === gen.parent ? 'selected' : null }, e.name || '—')));
+
+    const kids = h('ul', { class: 'gen-children' }, gen.children.map((c) => h('li', {},
+      h('button', { type: 'button', class: 'linkish', onclick: () => this.store.select('entity:' + c) }, nameOf(c)),
+      h('button', {
+        type: 'button', class: 'icon-btn icon-small', 'aria-label': t('editor.gen_remove_child', { name: nameOf(c) }), title: t('editor.gen_remove_child', { name: nameOf(c) }),
+        onclick: () => { gen.children = gen.children.filter((x) => x !== c); this.commit(true); },
+      }, '×'))));
+    // Possibili nuove figlie: senza un altro genitore e senza creare cicli
+    const candidates = m.entities.filter((e) => e.id !== gen.parent && !parentGeneralization(m, e.id) && !isAncestor(m, e.id, gen.parent));
+    const addChild = candidates.length ? h('select', {
+      class: 'select', 'aria-label': t('editor.gen_add_child'),
+      onchange: (ev) => { if (ev.target.value) { gen.children.push(ev.target.value); this.commit(true); } },
+    }, h('option', { value: '' }, t('editor.gen_add_child')), candidates.map((e) => h('option', { value: e.id }, e.name || '—'))) : null;
+
+    const sentences = generalizationSentences(m, gen);
+    const coverage = h('div', { class: 'gen-coverage' },
+      h('div', { class: 'seg', role: 'group', 'aria-label': t('editor.gen_coverage') },
+        [[true, 'gen_total'], [false, 'gen_partial']].map(([v, k]) => h('button', {
+          type: 'button', class: 'seg-btn', 'aria-pressed': gen.total === v ? 'true' : 'false',
+          onclick: () => { gen.total = v; this.commit(true); },
+        }, t('editor.' + k)))),
+      h('div', { class: 'seg', role: 'group', 'aria-label': t('editor.gen_overlap') },
+        [[true, 'gen_exclusive'], [false, 'gen_overlapping']].map(([v, k]) => h('button', {
+          type: 'button', class: 'seg-btn', 'aria-pressed': gen.exclusive === v ? 'true' : 'false',
+          onclick: () => { gen.exclusive = v; this.commit(true); },
+        }, t('editor.' + k)))),
+      h('p', { class: 'end-sentence' }, sentences[sentences.length - 1] || ''));
+
+    const strategies = h('div', { class: 'radio-cards', role: 'radiogroup', 'aria-label': t('editor.gen_strategy') },
+      GEN_STRATEGIES.map((st) => radio('gen-strategy-' + gen.id, st, gen.strategy === st,
+        t('editor.gen_strategy_' + st), t('editor.gen_strategy_' + st + '_hint', { parent: nameOf(gen.parent) }),
+        () => { gen.strategy = st; this.commit(true); })));
+    const strategySection = [h('h3', {}, t('editor.gen_strategy')), strategies];
+    if (gen.strategy === 'merge' && !gen.total) strategySection.push(h('p', { class: 'field-hint field-warn' }, t('editor.gen_merge_needs_total')));
+    if (gen.strategy === 'single' && gen.exclusive) {
+      strategySection.push(this.field(t('editor.gen_discriminator'),
+        this.textInput(gen.discriminator, 'gen-disc', (v) => { gen.discriminator = v.slice(0, 60); }, { placeholder: t('model.gen_discriminator'), maxlength: 60 }),
+        t('editor.gen_discriminator_hint')));
+    }
+
+    const acts = [];
+    if (gen.x !== null && gen.x !== undefined) {
+      acts.push(h('button', { type: 'button', class: 'btn btn-ghost btn-small', onclick: () => { gen.x = null; gen.y = null; this.commit(); } }, t('editor.reset_position')));
+    }
+    acts.push(h('button', {
+      type: 'button', class: 'btn btn-danger btn-small',
+      onclick: () => { removeGeneralization(m, gen.id); this.store.clearSelection(); this.commit(true); },
+    }, t('editor.delete_generalization')));
+
+    this.root.append(
+      this.head(t('editor.kind_generalization'), nameOf(gen.parent)),
+      h('section', { class: 'panel-section' },
+        this.field(t('editor.gen_parent'), parentSelect),
+        h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('editor.gen_children')),
+          gen.children.length ? kids : h('p', { class: 'field-hint' }, t('editor.gen_no_children')), addChild)),
+      h('section', { class: 'panel-section' }, h('h3', {}, t('editor.gen_coverage_title')), coverage),
+      h('section', { class: 'panel-section' }, ...strategySection),
+      this.actions(...acts),
+    );
+  }
+
+  // ---------------------------------------------------------------
   // Commento
   // ---------------------------------------------------------------
   renderNote(n) {
@@ -460,6 +557,10 @@ export class Panel {
     }, opt('', t('editor.note_free')),
     h('optgroup', { label: t('editor.entities') }, m.entities.map((e) => opt('entity:' + e.id, e.name || '—'))),
     m.relationships.length ? h('optgroup', { label: t('editor.relationships') }, m.relationships.map((r) => opt('relationship:' + r.id, r.name || '—'))) : null,
+    (m.generalizations || []).length ? h('optgroup', { label: t('editor.generalizations') }, m.generalizations.map((g) => {
+      const p = findEntity(m, g.parent);
+      return opt('generalization:' + g.id, t('editor.gen_option', { parent: (p && p.name) || '?' }));
+    })) : null,
     h('optgroup', { label: t('editor.attributes') }, m.entities.flatMap((e) => e.attributes.map((a) => opt('attribute:' + a.id, (e.name || '?') + '.' + (a.name || '?'))))));
 
     this.root.append(
@@ -494,6 +595,7 @@ export class Panel {
       if (kind === 'entity') removeEntity(m, id);
       else if (kind === 'relationship') removeRelationship(m, id);
       else if (kind === 'note') removeNote(m, id);
+      else if (kind === 'generalization') removeGeneralization(m, id);
       else if (kind === 'attribute') removeAttribute(m, id);
     }
     this.store.selection.clear();

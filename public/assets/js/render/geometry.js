@@ -3,6 +3,7 @@
 // alla selezione con il mouse e all'esportazione.
 
 import { layoutCrow } from './crow.js';
+import { t } from '../core/i18n.js';
 
 export const FONT = "'Atkinson Hyperlegible', Arial, Helvetica, sans-serif";
 
@@ -143,10 +144,11 @@ function boxRows(attrs, showTypes) {
 export function computeLayout(model) {
   const notation = ['chen', 'crow'].includes(model.notation) ? model.notation : 'box';
   const showTypes = !!(model.settings && model.settings.showTypes);
-  const L = { notation, entities: new Map(), rels: new Map(), attrs: new Map(), notes: new Map(), obstacles: [] };
+  const L = { notation, entities: new Map(), rels: new Map(), attrs: new Map(), notes: new Map(), gens: new Map(), obstacles: [] };
 
   if (notation === 'crow') layoutCrow(model, L);
   else layoutClassic(model, L, notation, showTypes);
+  if (!L.gensDone) layoutGeneralizations(model, L);
 
   // Commenti
   for (const nt of model.notes) {
@@ -441,6 +443,25 @@ function layoutClassic(model, L, notation, showTypes) {
     L.rels.set(r.id, rg);
   }
 
+  // Le gerarchie servono prima degli attributi: le ellissi non devono coprirle
+  layoutGeneralizations(model, L);
+  if (notation === 'chen') {
+    for (const gg of L.gens.values()) {
+      for (const path of [gg.stem, gg.bar, ...gg.branches.map((b) => b.path)].filter(Boolean)) {
+        for (let i = 0; i < path.length - 1; i++) {
+          const p0 = path[i];
+          const p1 = path[i + 1];
+          const len = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+          for (let t = 0; t <= len; t += 12) {
+            const q = { x: p0.x + ((p1.x - p0.x) * t) / (len || 1), y: p0.y + ((p1.y - p0.y) * t) / (len || 1) };
+            L.obstacles.push({ x: q.x - 3, y: q.y - 3, w: 6, h: 6 });
+          }
+        }
+      }
+      L.obstacles.push({ x: gg.hub.x - 14, y: gg.hub.y - 14, w: 28, h: 28 });
+    }
+  }
+
   // Attributi come ellissi (notazione di Chen)
   if (notation === 'chen') {
     const placed = L.obstacles.slice();
@@ -458,6 +479,17 @@ function layoutClassic(model, L, notation, showTypes) {
       block(gb.id, Math.atan2(rg.Eb.y - gb.cy, rg.Eb.x - gb.cx));
       block(r.id, Math.atan2(rg.Ea.y - rg.P.y, rg.Ea.x - rg.P.x));
       block(r.id, Math.atan2(rg.Eb.y - rg.P.y, rg.Eb.x - rg.P.x));
+    }
+    for (const gen of model.generalizations || []) {
+      const gg = L.gens.get(gen.id);
+      if (!gg) continue;
+      const pg = L.entities.get(gen.parent);
+      block(pg.id, Math.atan2(gg.stem[0].y - pg.cy, gg.stem[0].x - pg.cx));
+      for (const b of gg.branches) {
+        const k = L.entities.get(b.id);
+        const end = b.path[b.path.length - 1];
+        block(k.id, Math.atan2(end.y - k.cy, end.x - k.cx));
+      }
     }
     const prefs = [];
     for (let s = 0; s <= 180; s += 15) {
@@ -533,8 +565,89 @@ function layoutClassic(model, L, notation, showTypes) {
 
 }
 
+// ---------------------------------------------------------------------
+// Generalizzazioni (gerarchie): un "albero" che parte dal genitore, scende
+// fino al punto di raccordo e si dirama verso le figlie. Il punto di
+// raccordo si può spostare a mano (gen.x, gen.y).
+// ---------------------------------------------------------------------
+export function genLabel(gen) {
+  return '(' + t('editor.gen_letter_' + (gen.total ? 'total' : 'partial')) + ','
+    + t('editor.gen_letter_' + (gen.exclusive ? 'exclusive' : 'overlapping')) + ')';
+}
+
+function layoutGeneralizations(model, L) {
+  L.gensDone = true;
+  for (const gen of model.generalizations || []) {
+    const pg = L.entities.get(gen.parent);
+    if (!pg) continue;
+    const kids = gen.children.map((id) => L.entities.get(id)).filter(Boolean);
+    const manual = gen.x !== null && gen.x !== undefined && gen.y !== null && gen.y !== undefined;
+
+    // Direzione principale: dove stanno le figlie rispetto al genitore
+    let avg = { x: pg.cx, y: pg.y + pg.h + 120 };
+    if (kids.length) avg = { x: kids.reduce((a, k) => a + k.cx, 0) / kids.length, y: kids.reduce((a, k) => a + k.cy, 0) / kids.length };
+    const vertical = Math.abs(avg.y - pg.cy) >= Math.abs(avg.x - pg.cx) * 0.8;
+    // Si lavora su due assi: m (principale, verso le figlie) e c (trasversale)
+    const M = vertical ? 'y' : 'x';
+    const C = vertical ? 'x' : 'y';
+    const SZ = vertical ? 'h' : 'w';
+    const CZ = vertical ? 'w' : 'h';
+    const sgn = avg[M] >= pg['c' + M] ? 1 : -1;
+    const pt = (m, c) => (vertical ? { x: c, y: m } : { x: m, y: c });
+    const parentEdge = sgn > 0 ? pg[M] + pg[SZ] : pg[M];
+    const childEdge = (k) => (sgn > 0 ? k[M] : k[M] + k[SZ]);
+
+    let hubM;
+    let hubC;
+    if (manual) {
+      hubM = vertical ? gen.y : gen.x;
+      hubC = vertical ? gen.x : gen.y;
+    } else {
+      const gaps = kids.map((k) => sgn * (childEdge(k) - parentEdge)).filter((d) => d > 0);
+      const gap = gaps.length ? Math.min(...gaps) : 90;
+      hubM = parentEdge + sgn * Math.max(18, Math.min(gap * 0.45, 60));
+      hubC = pg['c' + C];
+    }
+    const hub = pt(hubM, hubC);
+
+    // Gambo dal genitore al livello del raccordo
+    const lo = pg[C] + 14;
+    const hi = pg[C] + pg[CZ] - 14;
+    const stemC = Math.max(lo, Math.min(hi, hubC));
+    const reaches = sgn * (hubM - parentEdge) > 8;
+    const stem = reaches ? [pt(parentEdge, stemC), pt(hubM, stemC)] : [rectBorder(pg, hub.x, hub.y), hub];
+    const branches = [];
+    const crossPoints = [stemC, hubC];
+    for (const k of kids) {
+      const kc = k['c' + C];
+      if (reaches && sgn * (childEdge(k) - hubM) > 8) {
+        branches.push({ id: k.id, path: [pt(hubM, kc), pt(childEdge(k), kc)] });
+        crossPoints.push(kc);
+      } else {
+        branches.push({ id: k.id, path: [hub, rectBorder(k, hub.x, hub.y)] });
+      }
+    }
+    const bar = reaches ? [pt(hubM, Math.min(...crossPoints)), pt(hubM, Math.max(...crossPoints))] : null;
+    const label = genLabel(gen);
+    const lw = measure(label, 12, 700);
+    // L'etichetta (t,e) accanto al gambo, dal lato opposto al raccordo spostato
+    const mid = { x: (stem[0].x + stem[1].x) / 2, y: (stem[0].y + stem[1].y) / 2 };
+    const labelPos = vertical ? { x: mid.x + 9, y: mid.y + 4 } : { x: mid.x - lw / 2, y: mid.y - 8 };
+    const dir = unit(stem[0].x - stem[1].x, stem[0].y - stem[1].y);
+    L.gens.set(gen.id, {
+      id: gen.id, hub, stem, bar, branches, vertical, dir, manual,
+      parentPoint: stem[0], total: !!gen.total, exclusive: !!gen.exclusive,
+      label: { text: label, x: labelPos.x, y: labelPos.y, w: lw },
+    });
+  }
+}
+
 function targetAnchor(L, target, noteG) {
   if (!target) return null;
+  if (target.kind === 'generalization') {
+    const gg = L.gens.get(target.id);
+    return gg ? { ...gg.hub } : null;
+  }
   if (target.kind === 'entity') {
     const g = L.entities.get(target.id);
     return g ? rectBorder(g, noteG.cx, noteG.cy) : null;
@@ -616,6 +729,10 @@ export function computeBounds(L) {
     if (rg.label) add(rg.label.x, rg.label.y - 15, rg.label.w, 20);
   }
   for (const a of L.attrs.values()) if (a.kind === 'ellipse') add(a.x, a.y, a.w, a.h);
+  for (const gg of (L.gens || new Map()).values()) {
+    for (const p of [...gg.stem, ...(gg.bar || []), ...gg.branches.flatMap((b) => b.path)]) add(p.x - 12, p.y - 12, 24, 24);
+    add(gg.label.x, gg.label.y - 13, gg.label.w, 18);
+  }
   for (const n of L.notes.values()) add(n.x, n.y, n.w, n.h);
   if (minX === Infinity) return { x: 0, y: 0, w: 0, h: 0, empty: true };
   return { x: minX, y: minY, w: maxX - minX, h: maxY - minY, empty: false };

@@ -214,6 +214,7 @@ function updateTools(tool, info = {}) {
   toolButtons.forEach((btn) => btn.setAttribute('aria-pressed', btn.dataset.tool === tool ? 'true' : 'false'));
   let key = 'hint_' + tool;
   if (tool === 'relationship' && info.pending) key = 'hint_relationship_pending';
+  if (tool === 'generalization' && info.pending) key = info.more ? 'hint_generalization_more' : 'hint_generalization_pending';
   const hint = $('canvas-hint');
   hint.textContent = t('editor.' + key);
   hint.hidden = tool === 'select';
@@ -241,6 +242,7 @@ function selectTarget(target) {
   if (target.kind === 'entity') g = L.entities.get(target.id);
   else if (target.kind === 'relationship') { const rg = L.rels.get(target.id); g = rg ? { cx: rg.P.x, cy: rg.P.y } : null; }
   else if (target.kind === 'note') g = L.notes.get(target.id);
+  else if (target.kind === 'generalization') { const gg = L.gens.get(target.id); g = gg ? { cx: gg.hub.x, cy: gg.hub.y } : null; }
   if (g) {
     const p = canvas.toScreen(g.cx, g.cy);
     const r = canvas.svg.getBoundingClientRect();
@@ -299,7 +301,7 @@ document.addEventListener('keydown', (ev) => {
     canvas.inlineEdit(kind, id);
     return;
   }
-  const tools = { v: 'select', e: 'entity', a: 'relationship', t: 'attribute', c: 'note' };
+  const tools = { v: 'select', e: 'entity', a: 'relationship', g: 'generalization', t: 'attribute', c: 'note' };
   if (tools[k]) { canvas.setTool(tools[k]); return; }
   if (k === 'f') { canvas.fit(); return; }
   if (k === '+' || k === '=') { canvas.zoomBy(1.2); return; }
@@ -317,6 +319,11 @@ document.addEventListener('keydown', (ev) => {
         const r = findRelationship(store.model, id);
         const rg = canvas.layout.rels.get(id);
         if (r && rg) { r.x = Math.round(rg.P.x + dx); r.y = Math.round(rg.P.y + dy); }
+      }
+      if (kind === 'generalization') {
+        const g = (store.model.generalizations || []).find((x) => x.id === id);
+        const gg = canvas.layout.gens.get(id);
+        if (g && gg) { g.x = Math.round(gg.hub.x + dx); g.y = Math.round(gg.hub.y + dy); }
       }
     }
     store.commit({ source: 'keyboard' });

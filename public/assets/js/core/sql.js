@@ -166,7 +166,11 @@ export function generateSQL(result, projectTitle, options = {}) {
 
   for (const tb of ordered) {
     if (o.comments) {
-      if (tb.kind === 'entity') comment(t('sql.comment_entity', { name: tb.sourceName || tb.name }));
+      if (tb.kind === 'entity') {
+        comment(tb.withNames && tb.withNames.length
+          ? t('sql.comment_entity_with', { name: tb.sourceName || tb.name, others: tb.withNames.join(', ') })
+          : t('sql.comment_entity', { name: tb.sourceName || tb.name }));
+      }
       else if (tb.kind === 'relationship') {
         const names = tb.fks.map((f) => (byKey.get(f.refTable) || {}).name).filter(Boolean).join(' – ');
         comment(t('sql.comment_relationship', { name: tb.sourceName || tb.name, entities: names }));
@@ -194,6 +198,10 @@ export function generateSQL(result, projectTitle, options = {}) {
         } else def = `${type} IDENTITY(1,1) NOT NULL`;
       } else {
         def = type + (c.nullable && !c.pk ? '' : ' NOT NULL') + (c.unique ? ' UNIQUE' : '');
+        if (c.check && c.check.length) {
+          // valori ammessi per l'attributo che dice di che tipo è la riga (gerarchie)
+          def += ` CHECK (${q(c.name)} IN (${c.check.map((v) => "'" + String(v).replace(/'/g, "''") + "'").join(', ')}))`;
+        }
       }
       lines.push({ text: `${q(c.name)} ${def}` });
     }
@@ -213,6 +221,7 @@ export function generateSQL(result, projectTitle, options = {}) {
       let note = '';
       if (o.comments) {
         if (fk.kind === 'identify') note = t('sql.fk_identify', { ref: ref.sourceName || ref.name });
+        else if (fk.kind === 'isa') note = t('sql.fk_isa', { ref: ref.sourceName || ref.name });
         else if (fk.kind === 'rel' && tb.kind === 'entity') note = t('sql.fk_rel', { rel: fk.relName || '?', ref: ref.sourceName || ref.name });
       }
       if (inline) lines.push({ text: clause, note });

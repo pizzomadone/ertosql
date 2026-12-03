@@ -4,6 +4,7 @@ $names = [
     'city' => 'Ciudad', 'city_key' => 'IdCiudad', 'city_name' => 'Nombre',
     'museum' => 'Museo', 'museum_key' => 'IdMuseo', 'museum_name' => 'Denominación', 'rel' => 'Albergar',
 ];
+$hnames = ['person' => 'Persona', 'person_key' => 'IdPersona', 'name' => 'Nombre', 'student' => 'Estudiante', 'student_no' => 'Matricula', 'professor' => 'Profesor', 'office' => 'Despacho'];
 $days = (string) config('guest_retention_days', 15);
 ?>
 <header class="page-head wrap">
@@ -21,6 +22,7 @@ $days = (string) config('guest_retention_days', 15);
             <li><a href="#atributos-relacion">Atributos de las relaciones</a></li>
             <li><a href="#recursivas">Relaciones recursivas</a></li>
             <li><a href="#debiles">Identificador externo</a></li>
+            <li><a href="#jerarquias">Jerarquías</a></li>
             <li><a href="#conversion">Reglas de conversión</a></li>
             <li><a href="#guardar">Guardar y compartir</a></li>
         </ol>
@@ -100,6 +102,18 @@ $days = (string) config('guest_retention_days', 15);
         <h2 id="debiles">Identificador externo</h2>
         <p>Una entidad débil no se identifica por sí sola: el número de un aula solo es único dentro de su edificio. En el lado de la relación con participación (1,1) activa «identificador externo»: la clave de la otra entidad entra en la clave primaria. En la notación de Chen la entidad y la relación se dibujan con doble borde; en la de tablas, la línea pasa a ser continua.</p>
 
+        <h2 id="jerarquias">Jerarquías (generalizaciones)</h2>
+        <p>A veces una entidad es un tipo más específico de otra: cada estudiante y cada profesor es también una persona. Usa la herramienta <strong>Jerarquía</strong> (tecla G): haz clic en la entidad general (el padre) y luego en las específicas (las hijas), una tras otra, y pulsa Esc cuando termines. Las hijas heredan el identificador y los atributos del padre, así que ponles solo lo que es exclusivamente suyo.</p>
+        <?= $fig($hierarchy('box', $hnames), 'Persona es el padre de Estudiante y Profesor: (t,e) significa total y exclusiva.') ?>
+        <p>Dos propiedades describen una jerarquía. Es <strong>total</strong> si toda persona es estudiante o profesor, y <strong>parcial</strong> si hay personas que no son ni lo uno ni lo otro. Es <strong>exclusiva</strong> si una persona solo puede ser de un tipo, y <strong>solapada</strong> si alguien puede ser estudiante y profesor a la vez. La flecha está rellena cuando la jerarquía es total, y las letras de al lado repiten las dos elecciones. En la notación de Chen el círculo lleva una <em>e</em> o una <em>s</em>, y una línea doble indica una jerarquía total.</p>
+        <p>Las bases de datos relacionales no tienen jerarquías, así que hay que eliminarlas antes de la conversión. En el panel de la jerarquía eliges uno de tres métodos:</p>
+        <ul>
+            <li><strong>Una tabla por entidad</strong>: el padre y cada hija tienen su propia tabla. La clave de la hija es la del padre y además es clave foránea. Funciona siempre y es la opción predeterminada.</li>
+            <li><strong>Una sola tabla para toda la jerarquía</strong>: los atributos de las hijas pasan a ser columnas opcionales de la tabla del padre, más una columna <code>Tipo</code> (o una columna verdadero/falso por hija si la jerarquía es solapada). Menos tablas y ningún join, a cambio de muchos valores vacíos.</li>
+            <li><strong>Solo las tablas de las hijas</strong>: el padre desaparece y cada hija recibe sus atributos y sus relaciones. Solo es posible con jerarquías totales; si no, las personas que no son ni estudiantes ni profesores no tendrían dónde guardarse.</li>
+        </ul>
+        <p>Elijas el método que elijas, las reglas que las tablas no pueden garantizar por sí solas, como «una persona no puede ser estudiante y profesor a la vez», aparecen junto a las demás restricciones del modelo relacional y en los comentarios del código SQL.</p>
+
         <h2 id="conversion">Reglas de conversión</h2>
         <table>
             <thead><tr><th>En el modelo E/R</th><th>En el modelo relacional</th></tr></thead>
@@ -110,6 +124,7 @@ $days = (string) config('guest_retention_days', 15);
                 <tr><td>Relación N:N</td><td>Una tabla nueva con el nombre de la relación, las claves de las dos entidades (juntas forman la clave primaria) y los atributos de la relación.</td></tr>
                 <tr><td>Atributo multivalor</td><td>Una tabla con la clave de la entidad y el valor.</td></tr>
                 <tr><td>Identificador externo</td><td>La clave foránea entra en la clave primaria de la entidad débil.</td></tr>
+                <tr><td>Jerarquía (generalización)</td><td>Depende del método elegido en el panel de la jerarquía: una tabla por entidad (la clave de la hija también es clave foránea hacia el padre), una sola tabla con una columna de tipo, o solo las tablas de las hijas.</td></tr>
             </tbody>
         </table>
         <p>La clave foránea toma el nombre de la clave a la que apunta (<code>IdCiudad</code>). Si ese nombre es genérico, como <code>Id</code> o <code>Numero</code>, se le añade el nombre de la entidad: <code>IdCirujano</code>, <code>NumeroHabitacion</code>.</p>

@@ -60,3 +60,26 @@ $categoryFilm = function (array $n): array {
         ]]],
     ];
 };
+
+/**
+ * Persona → Studente, Docente: gerarchia totale ed esclusiva.
+ * $n: person, person_key, name, student, student_no, professor, office
+ */
+$hierarchy = function (string $notation, array $n): array {
+    return [
+        'notation' => $notation,
+        'entities' => [
+            ['id' => 'p', 'name' => $n['person'], 'x' => 210, 'y' => 0, 'attributes' => [
+                ['id' => 'p1', 'name' => $n['person_key'], 'pk' => true, 'type' => 'INT'],
+                ['id' => 'p2', 'name' => $n['name'], 'required' => true],
+            ]],
+            ['id' => 's', 'name' => $n['student'], 'x' => 0, 'y' => 210, 'attributes' => [
+                ['id' => 's1', 'name' => $n['student_no'], 'required' => true],
+            ]],
+            ['id' => 't', 'name' => $n['professor'], 'x' => 420, 'y' => 210, 'attributes' => [
+                ['id' => 't1', 'name' => $n['office']],
+            ]],
+        ],
+        'generalizations' => [['id' => 'g', 'parent' => 'p', 'children' => ['s', 't'], 'total' => true, 'exclusive' => true]],
+    ];
+};

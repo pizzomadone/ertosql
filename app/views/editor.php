@@ -7,6 +7,7 @@ $icon = function (string $name): string {
         'entity' => '<rect x="3" y="5" width="16" height="13" rx="1"/><path d="M3 9.5h16"/>',
         'relationship' => '<path d="M2 11h5M15 11h5"/><path d="M11 6.5l4.5 4.5-4.5 4.5-4.5-4.5z"/>',
         'attribute' => '<ellipse cx="11" cy="11" rx="8" ry="5"/><path d="M8 11h6"/>',
+        'generalization' => '<rect x="6.5" y="2" width="9" height="5" rx="0.8"/><rect x="1.5" y="15" width="8" height="5" rx="0.8"/><rect x="12.5" y="15" width="8" height="5" rx="0.8"/><path d="M11 7.5l-2.6 3.2h5.2z" fill="currentColor"/><path d="M11 10.7v1.8M5.5 15v-2.5h11V15"/>',
         'note' => '<path d="M4 4h14v10l-4 4H4z"/><path d="M14 18v-4h4"/>',
         'delete' => '<path d="M5 7h12M9 7V4.5h4V7M7 7l1 11h6l1-11"/>',
         'undo' => '<path d="M8 6L4 10l4 4"/><path d="M4 10h9a5 5 0 010 10h-2"/>',
@@ -19,7 +20,7 @@ $icon = function (string $name): string {
     return '<svg viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($paths[$name] ?? '') . '</svg>';
 };
 $tools = [
-    ['select', 'V'], ['entity', 'E'], ['relationship', 'A'], ['attribute', 'T'], ['note', 'C'],
+    ['select', 'V'], ['entity', 'E'], ['relationship', 'A'], ['generalization', 'G'], ['attribute', 'T'], ['note', 'C'],
 ];
 ?><!doctype html>
 <html lang="<?= e(\App\I18n::lang()) ?>">
@@ -101,7 +102,7 @@ include __DIR__ . '/partials/head.php';
             </button>
         <?php endforeach; ?>
         <span class="tools-sep" aria-hidden="true"></span>
-        <button type="button" id="btn-delete" class="tool-btn" title="<?= e(t('editor.delete_selected')) ?> (Canc)" aria-label="<?= e(t('editor.delete_selected')) ?>">
+        <button type="button" id="btn-delete" class="tool-btn" title="<?= e(t('editor.delete_selected')) ?> (<?= e(t('editor.key_delete')) ?>)" aria-label="<?= e(t('editor.delete_selected')) ?>">
             <?= $icon('delete') ?><span class="tool-label"><?= e(t('common.delete')) ?></span>
         </button>
     </nav>

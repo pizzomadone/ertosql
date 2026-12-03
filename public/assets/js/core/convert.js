@@ -12,11 +12,14 @@
 //     esterna, oppure nella tabella dell'associazione N:N;
 //  6. attributi multivalore → tabella separata;
 //  7. identificatore esterno (entità debole) → la chiave esterna entra
-//     nella chiave primaria.
+//     nella chiave primaria;
+//  8. generalizzazioni (gerarchie) → ristrutturate prima, con il metodo
+//     scelto per ognuna (vedi hierarchy.js).
 
 import { nameKey, camel, firstFree } from './names.js';
 import { guessType, isIntegerType } from './types.js';
 import { t } from './i18n.js';
+import { restructure } from './hierarchy.js';
 
 // Nomi di chiave troppo generici per essere riusati così come sono
 // in un'altra tabella ("Codice" → "CodiceChirurgo").
@@ -40,7 +43,8 @@ export function defaultOptions() {
   };
 }
 
-export function convert(model, options) {
+export function convert(source, options) {
+  let model = source;
   const opt = { ...defaultOptions(), ...(options || {}) };
   const entityFirst = opt.fkOrder === 'entity_first';
   const compose = (modifier, base) => (entityFirst ? modifier + base : base + modifier);
@@ -52,13 +56,17 @@ export function convert(model, options) {
   const consumed = new Set();
 
   const warn = (level, code, params = {}, target = null) => warnings.push({ level, code, params, target });
-  const entityById = new Map(model.entities.map((e) => [e.id, e]));
+  let entityById = new Map(model.entities.map((e) => [e.id, e]));
+  // Le copie create dalla ristrutturazione delle gerarchie rimandano all'elemento originale
+  const relTarget = (r) => (r.isa ? { kind: 'generalization', id: r.origin } : { kind: 'relationship', id: r.origin || r.id });
   const label = (e) => (e && e.name.trim()) || '?';
 
   // ------------------------------------------------------------------
   // Controlli sui nomi
   // ------------------------------------------------------------------
   const entityNames = new Set();
+  // una figlia di una gerarchia può non avere attributi propri: eredita quelli del padre
+  const children = new Set((model.generalizations || []).flatMap((g) => g.children));
   for (const e of model.entities) {
     const target = { kind: 'entity', id: e.id };
     if (!e.name.trim()) warn('error', 'entity_no_name', {}, target);
@@ -68,7 +76,7 @@ export function convert(model, options) {
       entityNames.add(k);
     }
     checkAttributes(e.attributes, label(e), target);
-    if (!e.attributes.length) warn('info', 'entity_no_attributes', { entity: label(e) }, target);
+    if (!e.attributes.length && !children.has(e.id)) warn('info', 'entity_no_attributes', { entity: label(e) }, target);
   }
   for (const r of model.relationships) {
     const target = { kind: 'relationship', id: r.id };
@@ -95,6 +103,15 @@ export function convert(model, options) {
   }
 
   // ------------------------------------------------------------------
+  // 0. Gerarchie: si eliminano prima della traduzione
+  // ------------------------------------------------------------------
+  const prep = restructure(model, { compose });
+  warnings.push(...prep.warnings);
+  constraints.push(...prep.constraints);
+  model = prep.model;
+  entityById = new Map(model.entities.map((e) => [e.id, e]));
+
+  // ------------------------------------------------------------------
   // 1. Tabelle delle entità con gli attributi semplici
   // ------------------------------------------------------------------
   model.entities.forEach((e, i) => {
@@ -106,6 +123,7 @@ export function convert(model, options) {
       kind: 'entity',
       source: { kind: 'entity', id: e.id },
       sourceName: e.name,
+      withNames: prep.withNames.get(e.id) || null,
       columns: [],
       pk: [],
       fks: [],
@@ -126,6 +144,7 @@ export function convert(model, options) {
         origin: 'attribute',
         sourceId: at.id,
         fk: null,
+        check: Array.isArray(at.check) ? at.check : null,
       });
     }
     tables.push(t);
@@ -139,7 +158,7 @@ export function convert(model, options) {
   // ------------------------------------------------------------------
   const identifying = new Map(); // entità debole → [{ rel, i }]
   for (const r of model.relationships) {
-    const target = { kind: 'relationship', id: r.id };
+    const target = relTarget(r);
     let used = false;
     r.ends.forEach((en, i) => {
       if (!en.identifying || used) return;
@@ -184,7 +203,7 @@ export function convert(model, options) {
         role: ownerEnd.role, relName: rel.name, recursive: false, pk: true, nullable: false, relId: rel.id, insertAt,
       });
       insertAt += cols.length;
-      t.fks.push(makeFk(t, cols, ownerTable, ownerPk, rel, 'identify'));
+      t.fks.push(makeFk(t, cols, ownerTable, ownerPk, rel, rel.isa ? 'isa' : 'identify'));
     }
 
     if (!t.columns.some((c) => c.pk)) {
@@ -268,8 +287,8 @@ export function convert(model, options) {
     const taken = new Set(table.columns.map((c) => nameKey(c.name)));
     for (const at of rel.attributes) {
       if (!at.name.trim()) continue;
-      if (at.multi) warn('info', 'rel_attr_multi', { name: at.name, rel: rel.name || '?' }, { kind: 'relationship', id: rel.id });
-      if (at.pk && !pkAllowed) warn('info', 'rel_attr_pk_ignored', { name: at.name, rel: rel.name || '?' }, { kind: 'relationship', id: rel.id });
+      if (at.multi) warn('info', 'rel_attr_multi', { name: at.name, rel: rel.name || '?' }, relTarget(rel));
+      if (at.pk && !pkAllowed) warn('info', 'rel_attr_pk_ignored', { name: at.name, rel: rel.name || '?' }, relTarget(rel));
       const name = firstFree([at.name.trim(), at.name.trim() + camel(rel.name)], taken);
       taken.add(nameKey(name));
       const isPk = !!at.pk && pkAllowed;
@@ -297,7 +316,7 @@ export function convert(model, options) {
     const ta = entityTable(a.entity);
     const tb = entityTable(b.entity);
     if (!ta || !tb) continue;
-    const target = { kind: 'relationship', id: r.id };
+    const target = relTarget(r);
     const recursive = a.entity === b.entity;
     if (recursive && !a.role && !b.role) warn('info', 'recursive_no_roles', { rel: r.name || '?' }, target);
 
@@ -317,7 +336,7 @@ export function convert(model, options) {
         key: 'r:' + r.id,
         name: tname,
         kind: 'relationship',
-        source: { kind: 'relationship', id: r.id },
+        source: { kind: 'relationship', id: r.origin || r.id },
         sourceName: r.name,
         columns: [],
         pk: [],
@@ -401,7 +420,9 @@ export function convert(model, options) {
       if (!at.multi || !at.name.trim()) continue;
       const owner = entityTable(e.id);
       const ownerPk = pkCache.get(e.id) || [];
-      const tname = firstFree([camel(at.name), camel(at.name) + camel(e.name), camel(e.name) + '_' + camel(at.name)], takenTables);
+      // un attributo ereditato in più figlie dà una tabella per figlia: il nome dice di quale
+      const own = compose(camel(e.name), camel(at.name));
+      const tname = firstFree(at.inherited ? [own, camel(at.name)] : [camel(at.name), own, camel(e.name) + '_' + camel(at.name)], takenTables);
       takenTables.add(nameKey(tname));
       const t = {
         key: 'm:' + at.id,
@@ -418,7 +439,7 @@ export function convert(model, options) {
       t.fks.push(makeFk(t, cols, owner, ownerPk, null, 'multi'));
       const taken = new Set(t.columns.map((c) => nameKey(c.name)));
       t.columns.push({
-        name: firstFree([at.name.trim(), at.name.trim() + 'Valore'], taken),
+        name: firstFree([at.name.trim(), at.name.trim() + 'Value'], taken),
         type: (at.type || '').trim() || guessType(at.name, false),
         pk: true, nullable: false, unique: false, auto: false, origin: 'multi', sourceId: at.id, fk: null,
       });
@@ -432,7 +453,15 @@ export function convert(model, options) {
   const order = { entity: 0, relationship: 1, multivalued: 2 };
   tables.sort((x, y) => order[x.kind] - order[y.kind]);
 
-  return { tables, byKey, warnings, constraints };
+  // Le copie di una stessa associazione (gerarchie) danno lo stesso messaggio più volte
+  const seenW = new Set();
+  const uniqueWarnings = warnings.filter((w) => {
+    const k = w.code + '|' + JSON.stringify(w.params) + '|' + (w.target ? w.target.id : '');
+    if (seenW.has(k)) return false;
+    seenW.add(k);
+    return true;
+  });
+  return { tables, byKey, warnings: uniqueWarnings, constraints, merged: prep.merged };
 }
 
 /** Riepilogo numerico, utile per l'interfaccia */

@@ -14,6 +14,10 @@ draw, into a relational model and SQL code.
 - Comments on the diagram, attached to entities, relationships or attributes.
 - Relationship attributes, recursive relationships with roles, external
   identifiers (weak entities), multivalued attributes, composite keys.
+- Generalization hierarchies (parent and child entities, total or partial,
+  disjoint or overlapping, nested), turned into tables with the method chosen
+  for each one: one table per entity, one table for the whole hierarchy with
+  a type column, or only the children's tables.
 - Live conversion: relational model (text and tables), referential integrity
   constraints, constraints that foreign keys cannot express, the model read
   back as sentences, warnings about common mistakes.
@@ -269,7 +273,7 @@ tools/            preview image template and generator (not public)
 config/           defaults.php (+ config.php written by the installer)
 lang/             translations (en is the reference)
 public/           document root: index.php, .htaccess, assets/
-  assets/js/core/     model, E/R → relational → SQL conversion, examples
+  assets/js/core/     model, hierarchy restructuring, E/R → relational → SQL conversion, examples
   assets/js/render/   SVG drawing of the three notations
   assets/js/editor/   graphic editor
   assets/js/beacon.js statistics sent by the browser

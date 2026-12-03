@@ -62,3 +62,28 @@ export function readModel(model) {
     return { rel, sentences: [sentenceFor(model, rel, first), sentenceFor(model, rel, 1 - first)] };
   });
 }
+
+/**
+ * Frasi di una generalizzazione: una per figlia ("Ogni studente è un tipo di
+ * persona") e una sulla copertura (totale/parziale, esclusiva/sovrapposta).
+ */
+export function generalizationSentences(model, gen) {
+  const lang = getLang();
+  const g = grammarFor(lang);
+  const ent = (id) => model.entities.find((e) => e.id === id);
+  const parent = noun(ent(gen.parent) && ent(gen.parent).name, false, g);
+  const kids = gen.children.map((id) => noun(ent(id) && ent(id).name, false, g));
+  // in francese "de" davanti a vocale diventa "d'"
+  const fix = (s) => (lang === 'fr' ? s.replace(/\bde ([aeiouyhàâéèêëîïôûü])/gi, 'd’$1') : s);
+  const out = kids.map((child) => fix(t('reading.gen_isa', { child, parent })));
+  if (kids.length) {
+    const code = (gen.total ? 't' : 'p') + (gen.exclusive ? 'e' : 'o');
+    out.push(fix(t('reading.gen_cover_' + code, { parent, children: kids.join(', ') })));
+  }
+  return out;
+}
+
+/** Frasi di tutte le gerarchie: [{ gen, sentences }] */
+export function readHierarchies(model) {
+  return (model.generalizations || []).filter((gen) => gen.children.length).map((gen) => ({ gen, sentences: generalizationSentences(model, gen) }));
+}

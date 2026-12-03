@@ -4,6 +4,7 @@ $names = [
     'city' => 'Città', 'city_key' => 'CodiceCittà', 'city_name' => 'Nome',
     'museum' => 'Museo', 'museum_key' => 'CodiceMuseo', 'museum_name' => 'Denominazione', 'rel' => 'Ospitare',
 ];
+$hnames = ['person' => 'Persona', 'person_key' => 'CodicePersona', 'name' => 'Nome', 'student' => 'Studente', 'student_no' => 'Matricola', 'professor' => 'Docente', 'office' => 'Studio'];
 ?>
 <header class="page-head wrap">
     <h1>Dal modello E/R al modello relazionale e al codice SQL</h1>
@@ -20,6 +21,7 @@ $names = [
             <li><a href="#associazioni">Attributi delle associazioni</a></li>
             <li><a href="#ricorsive">Associazioni ricorsive</a></li>
             <li><a href="#deboli">Identificatore esterno</a></li>
+            <li><a href="#gerarchie">Gerarchie</a></li>
             <li><a href="#conversione">Regole di conversione</a></li>
             <li><a href="#salvare">Salvare e condividere</a></li>
         </ol>
@@ -99,6 +101,18 @@ $names = [
         <h2 id="deboli">Identificatore esterno</h2>
         <p>Un'entità debole non si identifica da sola: il numero di un'aula è unico solo all'interno dell'edificio. Nel lato dell'associazione con partecipazione (1,1) attiva «identificatore esterno»: la chiave dell'altra entità entra nella chiave primaria. Nella notazione di Chen l'entità e l'associazione vengono disegnate con il bordo doppio, in quella a tabelle la linea diventa continua.</p>
 
+        <h2 id="gerarchie">Gerarchie (generalizzazioni)</h2>
+        <p>A volte un'entità è un tipo più specifico di un'altra: ogni studente e ogni docente è anche una persona. Usa lo strumento <strong>Gerarchia</strong> (tasto G): fai clic sull'entità generale (il padre), poi su quelle specifiche (le figlie) una dopo l'altra, e premi Esc quando hai finito. Le figlie ereditano l'identificatore e gli attributi del padre, quindi dai loro solo gli attributi che appartengono soltanto a loro.</p>
+        <?= $fig($hierarchy('box', $hnames), 'Persona è il padre di Studente e Docente: (t,e) vuol dire totale ed esclusiva.') ?>
+        <p>Due proprietà descrivono una gerarchia. È <strong>totale</strong> se ogni persona è uno studente o un docente, <strong>parziale</strong> se qualcuno non è né l'uno né l'altro. È <strong>esclusiva</strong> se una persona può essere di un solo tipo, <strong>sovrapposta</strong> se qualcuno può essere studente e docente nello stesso momento. La freccia è piena quando la gerarchia è totale e le lettere accanto riportano entrambe le scelte. Nella notazione di Chen il cerchio contiene una <em>e</em> o una <em>s</em>, e una doppia linea indica una gerarchia totale.</p>
+        <p>Nei database relazionali le gerarchie non esistono, quindi prima della traduzione vanno eliminate. Nel pannello della gerarchia scegli uno dei tre metodi:</p>
+        <ul>
+            <li><strong>Una tabella per ogni entità</strong> (sostituzione della gerarchia con associazioni): il padre e ogni figlia hanno la loro tabella. La chave della figlia è quella del padre ed è anche chiave esterna. Funziona sempre ed è la scelta predefinita.</li>
+            <li><strong>Una sola tabella per tutta la gerarchia</strong> (accorpamento delle figlie nel padre): gli attributi delle figlie diventano colonne facoltative della tabella del padre, più una colonna <code>Tipo</code> (oppure una colonna vero/falso per ogni figlia se la gerarchia è sovrapposta). Meno tabelle e nessun join, ma molti valori vuoti.</li>
+            <li><strong>Solo le tabelle delle figlie</strong> (accorpamento del padre nelle figlie): il padre sparisce e ogni figlia riceve i suoi attributi e le sue associazioni. Si può fare solo con gerarchie totali, altrimenti le persone che non sono né studenti né docenti non avrebbero dove stare.</li>
+        </ul>
+        <p>Qualunque metodo tu scelga, le regole che le tabelle da sole non riescono a garantire, come «una persona non può essere sia studente sia docente», compaiono tra i vincoli del modello relazionale e nei commenti del codice SQL.</p>
+
         <h2 id="conversione">Regole di conversione</h2>
         <table>
             <thead><tr><th>Nel modello E/R</th><th>Nel modello relazionale</th></tr></thead>
@@ -109,6 +123,7 @@ $names = [
                 <tr><td>Associazione N:N</td><td>Una nuova tabella con il nome dell'associazione, le chiavi delle due entità (insieme formano la chiave primaria) e gli attributi dell'associazione.</td></tr>
                 <tr><td>Attributo multivalore</td><td>Una tabella con la chiave dell'entità e il valore.</td></tr>
                 <tr><td>Identificatore esterno</td><td>La chiave esterna entra nella chiave primaria dell'entità debole.</td></tr>
+                <tr><td>Gerarchia (generalizzazione)</td><td>Dipende dal metodo scelto nel pannello della gerarchia: una tabella per ogni entità (la chiave della figlia è anche chiave esterna verso il padre), una sola tabella con la colonna del tipo, oppure solo le tabelle delle figlie.</td></tr>
             </tbody>
         </table>
         <p>La chiave esterna prende il nome della chiave a cui si riferisce (<code>CodiceCittà</code>). Se quel nome è generico, come <code>Codice</code> o <code>Numero</code>, viene aggiunto il nome dell'entità: <code>CodiceChirurgo</code>, <code>NumeroStanza</code>.</p>

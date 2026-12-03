@@ -4,6 +4,7 @@ $names = [
     'city' => 'Ville', 'city_key' => 'IdVille', 'city_name' => 'Nom',
     'museum' => 'Musée', 'museum_key' => 'IdMusée', 'museum_name' => 'Dénomination', 'rel' => 'Accueillir',
 ];
+$hnames = ['person' => 'Personne', 'person_key' => 'IdPersonne', 'name' => 'Nom', 'student' => 'Étudiant', 'student_no' => 'NumeroEtudiant', 'professor' => 'Enseignant', 'office' => 'Bureau'];
 $days = (string) config('guest_retention_days', 15);
 ?>
 <header class="page-head wrap">
@@ -21,6 +22,7 @@ $days = (string) config('guest_retention_days', 15);
             <li><a href="#attributs-association">Attributs des associations</a></li>
             <li><a href="#reflexives">Associations réflexives</a></li>
             <li><a href="#faibles">Identifiant externe</a></li>
+            <li><a href="#hierarchies">Hiérarchies</a></li>
             <li><a href="#conversion">Règles de conversion</a></li>
             <li><a href="#enregistrer">Enregistrer et partager</a></li>
         </ol>
@@ -100,6 +102,18 @@ $days = (string) config('guest_retention_days', 15);
         <h2 id="faibles">Identifiant externe</h2>
         <p>Une entité faible ne s’identifie pas seule : le numéro d’une salle n’est unique qu’à l’intérieur de son bâtiment. Du côté de l’association avec une participation (1,1), activez « identifiant externe » : la clé de l’autre entité entre dans la clé primaire. En notation de Chen, l’entité et l’association sont dessinées avec un double contour ; en notation en tables, le lien devient un trait plein.</p>
 
+        <h2 id="hierarchies">Hiérarchies (généralisations)</h2>
+        <p>Parfois, une entité est un type plus spécifique d’une autre : chaque étudiant et chaque enseignant est aussi une personne. Utilisez l’outil <strong>Hiérarchie</strong> (touche G) : cliquez sur l’entité générique, puis sur les sous-types l’un après l’autre, et appuyez sur Échap quand vous avez terminé. Les sous-types héritent de l’identifiant et des attributs de l’entité générique : ne leur donnez que ce qui leur est propre.</p>
+        <?= $fig($hierarchy('box', $hnames), 'Personne est l’entité générique d’Étudiant et d’Enseignant : (t,e) signifie totale et exclusive.') ?>
+        <p>Deux propriétés décrivent une hiérarchie. Elle est <strong>totale</strong> si chaque personne est étudiant ou enseignant, et <strong>partielle</strong> si certaines personnes ne sont ni l’un ni l’autre. Elle est <strong>exclusive</strong> si une personne ne peut avoir qu’un seul type, et <strong>avec recouvrement</strong> si quelqu’un peut être étudiant et enseignant à la fois. La flèche est pleine quand la hiérarchie est totale, et les lettres à côté reprennent les deux choix. En notation de Chen, le cercle porte un <em>e</em> ou un <em>r</em>, et un double trait indique une hiérarchie totale.</p>
+        <p>Les bases de données relationnelles ne connaissent pas les hiérarchies : il faut donc les supprimer avant la conversion. Dans le panneau de la hiérarchie, vous choisissez l’une de ces trois méthodes :</p>
+        <ul>
+            <li><strong>Une table par entité</strong> : l’entité générique et chaque sous-type ont leur propre table. La clé du sous-type est celle de l’entité générique, et c’est aussi une clé étrangère. Cela marche toujours et c’est le choix par défaut.</li>
+            <li><strong>Une seule table pour toute la hiérarchie</strong> : les attributs des sous-types deviennent des colonnes facultatives de la table générique, avec une colonne <code>Type</code> (ou une colonne vrai/faux par sous-type quand il y a recouvrement). Moins de tables et pas de jointures, au prix de nombreuses valeurs vides.</li>
+            <li><strong>Seulement les tables des sous-types</strong> : l’entité générique disparaît et chaque sous-type reçoit ses attributs et ses associations. Ce n’est possible que pour une hiérarchie totale, sinon les personnes qui ne sont ni étudiants ni enseignants n’auraient aucune table où aller.</li>
+        </ul>
+        <p>Quelle que soit la méthode, les règles que les tables ne peuvent pas garantir seules, comme « une personne ne peut pas être à la fois étudiant et enseignant », figurent parmi les contraintes du modèle relationnel et dans les commentaires du code SQL.</p>
+
         <h2 id="conversion">Règles de conversion</h2>
         <table>
             <thead><tr><th>Dans le modèle E/A</th><th>Dans le modèle relationnel</th></tr></thead>
@@ -110,6 +124,7 @@ $days = (string) config('guest_retention_days', 15);
                 <tr><td>Association N:N</td><td>Une nouvelle table au nom de l’association, avec les clés des deux entités (ensemble, elles forment la clé primaire) et les attributs de l’association.</td></tr>
                 <tr><td>Attribut multivalué</td><td>Une table avec la clé de l’entité et la valeur.</td></tr>
                 <tr><td>Identifiant externe</td><td>La clé étrangère entre dans la clé primaire de l’entité faible.</td></tr>
+                <tr><td>Hiérarchie (généralisation)</td><td>Dépend de la méthode choisie dans le panneau de la hiérarchie : une table par entité (la clé du sous-type est aussi une clé étrangère vers l’entité générique), une seule table avec une colonne de type, ou seulement les tables des sous-types.</td></tr>
             </tbody>
         </table>
         <p>Une clé étrangère prend le nom de la clé qu’elle référence (<code>IdVille</code>). Si ce nom est générique, comme <code>Id</code> ou <code>Numero</code>, on y ajoute le nom de l’entité : <code>IdChirurgien</code>, <code>NumeroChambre</code>.</p>

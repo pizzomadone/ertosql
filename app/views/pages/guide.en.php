@@ -4,6 +4,7 @@ $names = [
     'city' => 'City', 'city_key' => 'CityID', 'city_name' => 'Name',
     'museum' => 'Museum', 'museum_key' => 'MuseumID', 'museum_name' => 'Title', 'rel' => 'Host',
 ];
+$hnames = ['person' => 'Person', 'person_key' => 'PersonID', 'name' => 'Name', 'student' => 'Student', 'student_no' => 'StudentNumber', 'professor' => 'Professor', 'office' => 'Office'];
 $days = (string) config('guest_retention_days', 15);
 ?>
 <header class="page-head wrap">
@@ -21,6 +22,7 @@ $days = (string) config('guest_retention_days', 15);
             <li><a href="#relationship-attributes">Relationship attributes</a></li>
             <li><a href="#recursive">Recursive relationships</a></li>
             <li><a href="#weak">External identifiers</a></li>
+            <li><a href="#hierarchies">Hierarchies</a></li>
             <li><a href="#conversion">Conversion rules</a></li>
             <li><a href="#saving">Saving and sharing</a></li>
         </ol>
@@ -100,6 +102,18 @@ $days = (string) config('guest_retention_days', 15);
         <h2 id="weak">External identifiers</h2>
         <p>A weak entity cannot be identified on its own: a room number is only unique inside its building. On the side of the relationship with (1,1) participation, turn on “External identifier”: the key of the other entity becomes part of the primary key. Chen notation draws the entity and the relationship with a double border; the table notation uses a solid line.</p>
 
+        <h2 id="hierarchies">Hierarchies (generalizations)</h2>
+        <p>Sometimes an entity is a more specific type of another one: every student and every professor is also a person. Use the <strong>Hierarchy</strong> tool (key G): click the general entity (the parent), then the specific ones (the children) one after another, and press Esc when you’re done. Children inherit the parent’s identifier and attributes, so give them only what belongs to them alone.</p>
+        <?= $fig($hierarchy('box', $hnames), 'Person is the parent of Student and Professor: (t,d) means total and disjoint.') ?>
+        <p>Two properties describe a hierarchy. It is <strong>total</strong> if every person is a student or a professor, and <strong>partial</strong> if some people are neither. It is <strong>disjoint</strong> if a person can be only one type, and <strong>overlapping</strong> if someone can be a student and a professor at the same time. The arrow is filled when the hierarchy is total, and the letters next to it repeat both choices. In Chen notation the circle holds a <em>d</em> or an <em>o</em>, and a double line marks a total hierarchy.</p>
+        <p>Relational databases have no hierarchies, so each one has to be removed before the conversion. In the hierarchy panel you pick one of three methods:</p>
+        <ul>
+            <li><strong>One table per entity</strong>: the parent and every child get their own table. The child’s key is the parent’s key, and it is also a foreign key. This always works and is the default.</li>
+            <li><strong>One table for the whole hierarchy</strong>: the children’s attributes become optional columns of the parent’s table, plus a <code>Type</code> column (or one TRUE/FALSE column per child when the hierarchy is overlapping). Fewer tables and no joins, at the cost of many empty values.</li>
+            <li><strong>Only the children’s tables</strong>: the parent disappears and every child receives its attributes and relationships. This only works for total hierarchies; otherwise the people who are neither students nor professors would have nowhere to go.</li>
+        </ul>
+        <p>Whatever you choose, the rules that the tables can’t enforce on their own, like “a person cannot be both a student and a professor”, are listed with the other constraints of the relational model and in the SQL comments.</p>
+
         <h2 id="conversion">Conversion rules</h2>
         <table>
             <thead><tr><th>In the E/R model</th><th>In the relational model</th></tr></thead>
@@ -110,6 +124,7 @@ $days = (string) config('guest_retention_days', 15);
                 <tr><td>N:N relationship</td><td>A new table named after the relationship, holding the keys of both entities (together they form the primary key) and the relationship’s attributes.</td></tr>
                 <tr><td>Multivalued attribute</td><td>A table with the entity’s key and the value.</td></tr>
                 <tr><td>External identifier</td><td>The foreign key becomes part of the weak entity’s primary key.</td></tr>
+                <tr><td>Hierarchy (generalization)</td><td>Depends on the method chosen in the hierarchy panel: one table per entity (the child’s key is also a foreign key to the parent), a single table with a type column, or only the children’s tables.</td></tr>
             </tbody>
         </table>
         <p>A foreign key takes the name of the key it points to (<code>CityID</code>). If that name is generic, like <code>ID</code> or <code>Number</code>, the entity name is added: <code>SurgeonID</code>, <code>RoomNumber</code>.</p>
