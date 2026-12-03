@@ -41,6 +41,13 @@ return [
     'canonical_redirect' => true,    // www/non-www e http → https verso l'indirizzo di app_url (SEO)
     'guest_retention_days' => 15,    // giorni di vita dei progetti creati senza account
     'max_project_bytes' => 2000000,  // dimensione massima di un progetto salvato
+    'logs_retention_days' => 90,     // il registro degli errori (storage/logs) viene cancellato dopo questi giorni
+
+    'legal' => [
+        // Età minima per creare un account senza l'autorizzazione di un genitore
+        // (in Italia 14 anni: art. 2-quinquies del Codice privacy)
+        'min_age' => 14,
+    ],
 
     'stats' => [
         'enabled' => true,

@@ -30,6 +30,10 @@ draw, into a relational model and SQL code.
 - **English first, plus Italian, Spanish, French, German and Portuguese.**
 - Cookieless visitor statistics with an admin dashboard (country, versions,
   devices, in-app browsers, campaigns, engagement, bots and AI crawlers).
+- Privacy notice, cookie policy and terms of use written for Italian and EU
+  law (GDPR, Garante cookie guidelines), in all six languages, with the
+  controller's details entered from the admin area and hidden from search
+  engines and email harvesters (see "Legal pages" below).
 
 No external dependencies: plain PHP, ES-module JavaScript with no build step,
 fonts bundled in the repository (no calls to Google Fonts).
@@ -98,8 +102,9 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
 The administrator account is created by the installer. It signs in from the
 normal sign-in page (`/login`) and then sees **Admin** in the menu, which
-opens `/admin` with three sections: statistics, users (promote to admin,
-delete) and projects (browse, delete, clean up expired guest projects).
+opens `/admin` with four sections: statistics, users (promote to admin,
+delete), projects (browse, delete, clean up expired guest projects) and
+legal information (data controller and hosting provider, see below).
 
 To create another administrator, or to get back in if you forgot the
 password, use the cPanel **Terminal** (or SSH):
@@ -167,9 +172,30 @@ language when they prefer another one: first the language picked from the
 menu (remembered in a cookie), then the one saved in their account, then the
 browser’s `Accept-Language`. Search engines are never redirected.
 
-Interface strings are in `lang/<code>.php`; the long pages (guide, privacy)
-have one file per language in `app/views/pages/`. See
+Interface strings are in `lang/<code>.php`; the long pages (guide, privacy,
+cookies, terms) have one file per language in `app/views/pages/`. See
 [`lang/README.md`](lang/README.md) to add a language.
+
+## Legal pages
+
+`/privacy`, `/cookies` and `/terms` are written for a site run from Italy
+(GDPR, Italian Privacy Code, Garante guidelines on cookies of 10 June 2021).
+The Italian text is the reference; the other languages say so. Retention
+periods, cookie durations and the minimum age (`legal.min_age`, 14) come from
+the configuration, so the texts follow it.
+
+Before going live, fill in **Admin → Legal information**: name, contact
+email (required), optional address, PEC and VAT number, hosting provider and
+where its servers are. Your details are never written in the page HTML:
+visitors see them only after pressing "Show the controller's details", which
+sends a POST request with the session's CSRF token and a signed timestamp
+(at least one second old, at most six hours). Bots, requests without a
+session and more than 30 requests an hour from the same address get nothing.
+The legal pages are `noindex` and left out of the sitemap.
+
+The cookie policy has a button to exclude your own visits from the
+statistics (cookie `ertosql_nostats`). Rate-limit keys are stored as HMAC
+codes, and error logs older than `logs_retention_days` (90) are deleted.
 
 ## Visitor statistics
 

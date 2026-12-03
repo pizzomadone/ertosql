@@ -1,46 +1,108 @@
 <?php
-$guestDays = (string) config('guest_retention_days', 15);
-$statsDays = (string) config('stats.retention_days', 1825);
-$rawDays = (string) config('stats.raw_days', 7);
+/** @var array $legal valeurs de legal_vars() */
+$host = $legal['hosting'] !== '' ? '<strong>' . e($legal['hosting']) . '</strong>, l’hébergeur qui héberge' : 'l’hébergeur qui héberge';
 ?>
 <header class="page-head wrap">
     <h1>Politique de confidentialité</h1>
-    <p>Quelles données ERtoSQL.com collecte, et pourquoi.</p>
+    <p class="legal-meta"><?= e(t('legal.updated', ['date' => $legal['updated']])) ?></p>
 </header>
 <article class="wrap prose">
-    <p class="notice">Ce texte est un modèle : complétez les coordonnées du responsable du traitement (nom ou raison sociale, adresse, e-mail de contact) avant de le publier.</p>
+    <p>Cette politique explique quelles données personnelles ERtoSQL.com traite, pourquoi, pendant combien de temps et comment exercer vos droits, conformément aux articles 13 et 14 du Règlement (UE) 2016/679 (« RGPD ») et au Code italien de la protection des données personnelles (décret législatif 196/2003). Les cookies et outils similaires sont décrits dans la <a href="<?= e(url('/cookies')) ?>">politique relative aux cookies</a>.</p>
+    <p class="field-hint">Ceci est une traduction de l’original italien. En cas de différence, la <a href="<?= e(url('/privacy', [], 'it')) ?>">version italienne</a> prévaut.</p>
 
     <h2>Responsable du traitement</h2>
-    <p>[Nom ou raison sociale], [adresse], e-mail : [adresse e-mail].</p>
+    <p>Le responsable du traitement est la personne qui gère ERtoSQL.com. Aucun délégué à la protection des données (DPO) n’a été désigné, car la loi ne l’exige pas pour ce site.</p>
+    <?php include __DIR__ . '/_legal_contact.php'; ?>
 
-    <h2>Données du compte</h2>
-    <p>Si vous vous inscrivez, nous conservons votre nom, votre adresse e-mail et votre mot de passe (stocké uniquement sous forme de hachage irréversible). Ils servent à vous connecter et à conserver vos projets. Vous pouvez les modifier ou supprimer votre compte à tout moment depuis la page Compte ; la suppression efface aussi tous vos projets.</p>
+    <h2>Quelles données nous traitons et pourquoi</h2>
 
-    <h2>Projets</h2>
-    <p>Les diagrammes que vous enregistrez sont conservés sur le serveur. Les projets créés sans compte sont liés à votre navigateur par un cookie technique et supprimés automatiquement au bout de <?= e($guestDays) ?> jours. Toute personne disposant du lien de partage d’un projet peut le consulter.</p>
+    <h3>Navigation et sécurité</h3>
+    <p>Quand vous ouvrez une page, votre navigateur envoie au serveur quelques informations techniques : adresse IP, date et heure, page demandée, site de provenance, type et version du navigateur et du système d’exploitation. Elles servent à vous afficher les pages et à protéger le site contre les abus.</p>
+    <ul>
+        <li>Le logiciel du site ne conserve pas l’adresse IP. Il ne l’utilise qu’un instant pour limiter les tentatives répétées (par exemple de connexion, d’inscription ou de réinitialisation du mot de passe) : dans ce cas il enregistre un code non réversible tiré de l’adresse, effacé dans les 24 heures.</li>
+        <li>L’hébergeur peut enregistrer les requêtes dans les journaux du serveur pour des raisons de sécurité et les conserve pendant une durée limitée, selon ses propres règles.</li>
+    </ul>
+    <p><em>Base juridique :</em> intérêt légitime à faire fonctionner le site et à le protéger (article 6, paragraphe 1, point f) du RGPD).</p>
 
-    <h2>Statistiques de visite</h2>
-    <p>Pour comprendre comment le site est utilisé, nous collectons des statistiques anonymes. Nous n’utilisons pas de cookies pour cela et nous ne conservons jamais votre adresse IP. Chaque visiteur n’est reconnu que pour la journée en cours, grâce à un code irréversible calculé à partir de l’adresse IP, du navigateur et d’une valeur secrète qui change chaque jour : ce code ne permet pas de retrouver l’adresse IP.</p>
+    <h3>Compte</h3>
+    <p>Si vous vous inscrivez, nous traitons votre nom, votre adresse e-mail, votre mot de passe (conservé uniquement sous forme d’empreinte chiffrée, jamais en clair), votre langue préférée, la date d’inscription et la date de dernière connexion. Ils servent à vous connecter et à conserver vos projets. Vous pouvez les modifier ou supprimer le compte à tout moment depuis la page <a href="<?= e(url('/account')) ?>">Compte</a> : la suppression efface aussi immédiatement tous vos projets.</p>
+    <p><em>Base juridique :</em> exécution du service que vous avez demandé (article 6, paragraphe 1, point b) du RGPD).</p>
+
+    <h3>Projets</h3>
+    <p>Les diagrammes que vous enregistrez sont conservés sur le serveur. Ceux créés sans compte sont liés à votre navigateur par un cookie technique et sont effacés automatiquement au bout de <?= e($legal['guestDays']) ?> jours. Si vous activez le lien de partage, toute personne disposant du lien peut voir le projet jusqu’à ce que vous désactiviez le lien ou supprimiez le projet. Merci de ne pas mettre dans vos diagrammes des données personnelles d’autres personnes.</p>
+    <p><em>Base juridique :</em> exécution du service que vous avez demandé (article 6, paragraphe 1, point b) du RGPD).</p>
+
+    <h3>E-mails de service</h3>
+    <p>Nous ne vous écrivons que lorsque le compte l’exige, par exemple pour réinitialiser le mot de passe. Nous n’envoyons ni lettre d’information ni publicité.</p>
+    <p><em>Base juridique :</em> exécution du service (article 6, paragraphe 1, point b) du RGPD).</p>
+
+    <h3>Si vous nous écrivez</h3>
+    <p>Si vous contactez le responsable par e-mail, votre adresse et votre message ne servent qu’à vous répondre et sont conservés le temps nécessaire pour traiter la demande.</p>
+    <p><em>Base juridique :</em> intérêt légitime à répondre aux demandes (article 6, paragraphe 1, point f) du RGPD) ou, si vous écrivez pour exercer vos droits, l’obligation légale de vous répondre (article 6, paragraphe 1, point c) du RGPD).</p>
+
+    <h3 id="statistics">Statistiques de visite</h3>
+    <p>Pour comprendre comment le site est utilisé, nous recueillons des statistiques anonymes, calculées par notre propre serveur, sans cookies et sans service extérieur. L’adresse IP n’est jamais enregistrée. Pour compter les visiteurs de la journée, nous utilisons un code non réversible tiré de l’adresse IP, du navigateur et d’une valeur secrète qui change chaque jour : le code ne permet pas de retrouver l’adresse, et le lendemain le même visiteur a un code différent.</p>
     <p>Pour chaque page vue, nous enregistrons :</p>
     <ul>
-        <li>la page, la date et l’heure, le site et la page de provenance, ainsi que les éventuels paramètres de campagne du lien (<code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>) ;</li>
-        <li>le navigateur, le système d’exploitation et leurs versions, le type d’appareil et, si le navigateur la communique, la marque et le modèle de l’appareil, ainsi que l’ouverture éventuelle de la page dans une appli comme Instagram ou Facebook ;</li>
-        <li>la langue du navigateur, la langue du site consultée et le pays. Le pays est fourni par l’hébergeur ou le CDN quand ils le transmettent ; sinon il est déduit du fuseau horaire ou de la langue du navigateur. Nous ne recherchons pas les adresses IP dans des bases de géolocalisation.</li>
+        <li>la page, la date et l’heure, le site et la page de provenance et les éventuels paramètres de campagne du lien (<code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>) ;</li>
+        <li>le navigateur, le système d’exploitation et leurs versions, le type d’appareil et, si le navigateur les communique, la marque et le modèle de l’appareil, ainsi que le fait que la page ait été ouverte dans une application comme Instagram ou Facebook ;</li>
+        <li>la langue du navigateur, la langue du site consultée et le pays. Le pays est fourni par l’hébergeur ou le réseau de diffusion de contenu lorsqu’ils l’indiquent ; sinon, il est déduit du fuseau horaire ou de la langue du navigateur. Nous ne recherchons pas les adresses IP dans des bases de géolocalisation.</li>
     </ul>
-    <p>Une fois la page chargée, le navigateur envoie aussi la résolution d’écran, la largeur de la fenêtre, la densité de pixels, le fuseau horaire, le thème clair ou sombre, la présence d’un écran tactile, le type de connexion et le temps de chargement. Quand vous quittez la page, il envoie la durée d’utilisation et jusqu’où vous avez fait défiler. Si votre navigateur envoie le signal « Do Not Track » ou « Global Privacy Control », ces données supplémentaires ne sont pas envoyées.</p>
-    <p>Les visites des moteurs de recherche et autres programmes automatiques (robots) sont comptées à part : nous comptons seulement le nombre de requêtes de chaque robot par jour.</p>
-    <p>Les statistiques servent uniquement à améliorer le site. Elles ne sont pas partagées avec des tiers. Le détail des visites est conservé <?= e($rawDays) ?> jours ; ensuite il ne reste que des totaux quotidiens (combien de visites, de quels pays, avec quels navigateurs…), sans code de visiteur, supprimés au bout de <?= e($statsDays) ?> jours. La base légale est notre intérêt légitime à savoir comment le site est utilisé.</p>
+    <p>Après le chargement de la page, le navigateur envoie aussi la résolution de l’écran, la largeur de la fenêtre, la densité de pixels, le fuseau horaire, le thème clair ou sombre, la présence d’un écran tactile, le type de connexion et le temps de chargement ; quand vous quittez la page, il envoie combien de temps vous l’avez utilisée et jusqu’où vous l’avez fait défiler. Si votre navigateur envoie le signal « Do Not Track » ou « Global Privacy Control », ces informations supplémentaires ne sont ni lues ni envoyées.</p>
+    <p>Les visites des moteurs de recherche et autres programmes automatiques sont comptées à part : nous enregistrons seulement le nombre de requêtes de chaque programme par jour.</p>
+    <p>Le détail des visites est conservé <?= e($legal['rawDays']) ?> jours ; il ne reste ensuite que des totaux quotidiens (combien de visites, de quels pays, avec quels navigateurs…), sans codes de visiteur, effacés au bout de <?= e($legal['statsYears']) ?> ans. Les statistiques ne sont partagées avec personne. Vous pouvez exclure vos visites à tout moment depuis la <a href="<?= e(url('/cookies')) ?>#statistics">politique relative aux cookies</a>.</p>
+    <p><em>Base juridique :</em> intérêt légitime à comprendre comment le site est utilisé afin de l’améliorer (article 6, paragraphe 1, point f) du RGPD). Vous pouvez vous y opposer à tout moment.</p>
 
-    <h2>Cookies</h2>
-    <p>Nous utilisons uniquement des cookies techniques, nécessaires au fonctionnement du site :</p>
+    <h3>Journal des erreurs</h3>
+    <p>Le journal des erreurs de l’application peut contenir, par exemple, l’adresse e-mail à laquelle un message n’a pas pu être envoyé. Nous l’utilisons uniquement pour résoudre les problèmes techniques et il est effacé au bout de <?= e($legal['logDays']) ?> jours.</p>
+    <p><em>Base juridique :</em> intérêt légitime au bon fonctionnement du service (article 6, paragraphe 1, point f) du RGPD).</p>
+
+    <h2>Êtes-vous obligé de fournir vos données ?</h2>
+    <p>Non. Vous pouvez utiliser l’éditeur sans compte. Le nom, l’e-mail et le mot de passe ne sont nécessaires que pour créer un compte : sans eux, nous ne pouvons pas le créer.</p>
+
+    <h2>Destinataires des données</h2>
+    <p>Les données ne sont ni vendues ni cédées à des tiers à des fins commerciales. Seuls peuvent y accéder :</p>
     <ul>
-        <li><code>ertosql_sid</code> : session de navigation, supprimé à la fermeture du navigateur ;</li>
-        <li><code>ertosql_remember</code> : vous garde connecté si vous choisissez « Rester connecté » (60 jours) ;</li>
-        <li><code>ertosql_guest</code> : relie à votre navigateur les projets créés sans compte ;</li>
-        <li><code>ertosql_lang</code> : mémorise la langue choisie.</li>
+        <li><?= $host ?> le site, la base de données et la messagerie, en qualité de sous-traitant (article 28 du RGPD) ;</li>
+        <li>les autorités publiques, lorsque la loi l’impose.</li>
     </ul>
-    <p>Les préférences de l’éditeur (options SQL, taille des panneaux, brouillon non enregistré) sont conservées uniquement dans votre navigateur.</p>
+    <p>Les pages, les polices et les scripts sont servis par notre propre serveur : nous n’utilisons ni régie publicitaire, ni boutons de réseaux sociaux, ni outils d’analyse tiers.</p>
+
+    <h2>Où sont conservées les données</h2>
+    <?php if ($legal['region'] === 'eea'): ?>
+        <p>Les serveurs se trouvent dans l’Espace économique européen (EEE)<?= $legal['country'] !== '' ? ', pays : ' . e($legal['country']) : '' ?>. Les données ne sont pas transférées hors de l’EEE.</p>
+    <?php elseif ($legal['region'] === 'outside'): ?>
+        <p>Les serveurs se trouvent hors de l’Espace économique européen<?= $legal['country'] !== '' ? ', pays : ' . e($legal['country']) : '' ?>. Le transfert repose sur les garanties prévues aux articles 44 à 49 du RGPD : une décision d’adéquation de la Commission européenne ou les clauses contractuelles types approuvées par la Commission.</p>
+    <?php else: ?>
+        <p>Les données sont conservées sur les serveurs de l’hébergeur<?= $legal['country'] !== '' ? ' (pays : ' . e($legal['country']) . ')' : '' ?>.</p>
+    <?php endif; ?>
+
+    <h2>Durées de conservation</h2>
+    <ul>
+        <li>Compte et projets : jusqu’à la suppression du compte.</li>
+        <li>Projets créés sans compte : <?= e($legal['guestDays']) ?> jours.</li>
+        <li>Codes servant à limiter les tentatives répétées : 24 heures au maximum.</li>
+        <li>Liens de réinitialisation du mot de passe : 1 heure.</li>
+        <li>Connexion mémorisée (« Rester connecté sur cet appareil ») : <?= e($legal['rememberDays']) ?> jours.</li>
+        <li>Détail des visites : <?= e($legal['rawDays']) ?> jours ; totaux quotidiens anonymes : <?= e($legal['statsYears']) ?> ans.</li>
+        <li>Journal des erreurs : <?= e($legal['logDays']) ?> jours.</li>
+        <li>Les sauvegardes de l’hébergeur sont écrasées périodiquement, selon son propre calendrier.</li>
+    </ul>
+
+    <h2>Comment nous protégeons les données</h2>
+    <p>Le site utilise des connexions chiffrées (HTTPS) ; les mots de passe ne sont conservés que sous forme d’empreinte calculée par un algorithme dédié ; les cookies ne peuvent être lus que par notre serveur ; l’accès à l’espace d’administration est restreint.</p>
 
     <h2>Vos droits</h2>
-    <p>Vous pouvez demander au responsable du traitement l’accès à vos données, leur rectification ou leur effacement, la limitation du traitement, ou vous y opposer. Vous pouvez aussi introduire une réclamation auprès de la CNIL ou de l’autorité de protection des données de votre pays.</p>
+    <p>Vous pouvez à tout moment demander l’accès à vos données, leur rectification, leur effacement, la limitation du traitement et la portabilité, et vous opposer au traitement fondé sur l’intérêt légitime (articles 15 à 21 du RGPD).</p>
+    <p>Vous pouvez faire beaucoup de choses vous-même : modifier vos données ou supprimer le compte depuis la page <a href="<?= e(url('/account')) ?>">Compte</a>, télécharger vos projets au format JSON depuis l’éditeur et exclure vos visites des statistiques dans la <a href="<?= e(url('/cookies')) ?>#statistics">politique relative aux cookies</a>. Pour tout le reste, écrivez à l’adresse e-mail du responsable indiquée plus haut : nous répondons dans un délai d’un mois (article 12 du RGPD).</p>
+    <p>Si vous estimez que le traitement de vos données enfreint la réglementation, vous pouvez introduire une réclamation auprès de l’autorité italienne de protection des données, le Garante per la protezione dei dati personali (<a href="https://www.garanteprivacy.it" rel="noopener">www.garanteprivacy.it</a>), ou auprès de l’autorité de contrôle du pays de l’UE où vous vivez ou travaillez.</p>
+
+    <h2>Mineurs</h2>
+    <p>Il faut avoir au moins <?= e($legal['minAge']) ?> ans pour créer un compte. Les plus jeunes ne peuvent s’inscrire qu’avec l’autorisation d’un parent ou du titulaire de l’autorité parentale.</p>
+
+    <h2>Décisions automatisées</h2>
+    <p>Nous ne prenons aucune décision fondée exclusivement sur un traitement automatisé et ne faisons pas de profilage (article 22 du RGPD).</p>
+
+    <h2>Modifications de cette politique</h2>
+    <p>Si cette politique change, nous mettons à jour la date en haut de la page ; si les changements sont importants, nous les annonçons aussi sur le site.</p>
 </article>

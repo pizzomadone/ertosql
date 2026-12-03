@@ -7,6 +7,7 @@ use App\Controllers\AuthController;
 use App\Controllers\DashboardController;
 use App\Controllers\EditorController;
 use App\Controllers\InstallController;
+use App\Controllers\LegalController;
 use App\Controllers\PagesController;
 use App\Controllers\ProjectApiController;
 use App\Controllers\ShareController;
@@ -19,7 +20,12 @@ $router->post('/install', [InstallController::class, 'run']);
 $router->get('/', [PagesController::class, 'home'], ['name' => 'home', 'track' => true]);
 $router->get('/guide', [PagesController::class, 'guide'], ['name' => 'guide', 'track' => true]);
 $router->get('/examples', [PagesController::class, 'examples'], ['name' => 'examples', 'track' => true]);
-$router->get('/privacy', [PagesController::class, 'privacy'], ['name' => 'privacy', 'track' => true]);
+// Pagine legali (non indicizzate); i dati del titolare arrivano solo con il pulsante
+$router->get('/privacy', [LegalController::class, 'privacy'], ['name' => 'privacy', 'track' => true]);
+$router->post('/privacy/contact', [LegalController::class, 'contact']);
+$router->get('/cookies', [LegalController::class, 'cookies'], ['name' => 'cookies', 'track' => true]);
+$router->post('/cookies/statistics', [LegalController::class, 'statsPreference']);
+$router->get('/terms', [LegalController::class, 'terms'], ['name' => 'terms', 'track' => true]);
 $router->get('/sitemap.xml', [PagesController::class, 'sitemap']);
 $router->get('/robots.txt', [PagesController::class, 'robots']);
 
@@ -67,3 +73,5 @@ $router->post('/admin/users/{id}/delete', [AdminController::class, 'deleteUser']
 $router->get('/admin/projects', [AdminController::class, 'projects']);
 $router->post('/admin/projects/{id}/delete', [AdminController::class, 'deleteProject']);
 $router->post('/admin/maintenance', [AdminController::class, 'maintenance']);
+$router->get('/admin/legal', [AdminController::class, 'legal']);
+$router->post('/admin/legal', [AdminController::class, 'saveLegal']);

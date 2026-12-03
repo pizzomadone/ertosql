@@ -129,6 +129,7 @@ kbd {
 .field { display: flex; flex-direction: column; gap: 0.3em; margin-bottom: 1em; }
 .field-label { font-weight: 700; font-size: var(--fs-sm); }
 .field-hint { font-size: 0.8125rem; color: var(--ink-3); line-height: 1.4; }
+.field-error { font-size: 0.8125rem; color: var(--red); font-weight: 700; }
 .field-inline { display: flex; align-items: center; gap: 0.6em; justify-content: space-between; font-size: var(--fs-sm); }
 .field-inline .select { width: auto; min-height: 32px; }
 .check { display: flex; align-items: flex-start; gap: 0.5em; font-size: var(--fs-sm); cursor: pointer; line-height: 1.35; }
@@ -567,3 +568,31 @@ a.seg-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .footer-langs a[aria-current="true"] { font-weight: 700; color: var(--ink); text-decoration: none; }
 .footer-langs .footer-small { flex-basis: 100%; }
 @media (max-width: 900px) { .footer-langs { justify-content: flex-start; } }
+
+/* ---------------------------------------------------------------
+   Pagine legali e dati del titolare
+   --------------------------------------------------------------- */
+.legal-meta { color: var(--ink-3); font-size: var(--fs-sm); }
+.legal-contact { border: 1.5px solid var(--line-strong); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin: 1rem 0 1.5rem; background: var(--paper-2); }
+.legal-contact-intro { margin-top: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+.legal-contact form { margin: 0; }
+.legal-contact-out:empty { display: none; }
+.legal-contact-out { margin-top: 0.75rem; font-size: var(--fs-sm); }
+.legal-contact-data { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 0; }
+.legal-contact-data dt { font-weight: 700; }
+.legal-contact-data dd { margin: 0; overflow-wrap: anywhere; }
+.legal-optout { border: 1.5px solid var(--line-strong); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin: 1rem 0 1.5rem; background: var(--paper-2); }
+.legal-optout p { margin-top: 0; }
+.legal-optout form { margin: 0; }
+.prose .table-scroll { margin: 1rem 0 1.5rem; }
+.admin-legal { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; align-items: start; }
+.admin-legal .card { margin: 0; }
+.admin-legal h2 { margin-top: 1.25rem; }
+.admin-legal h2:first-of-type { margin-top: 0; }
+.plain-links { padding-left: 1.2em; margin: 0; }
+@media (max-width: 900px) {
+    .admin-legal { grid-template-columns: 1fr; }
+    .legal-contact-data { grid-template-columns: 1fr; gap: 0.1rem; }
+    .legal-contact-data dd { margin-bottom: 0.5rem; }
+}
+

@@ -426,3 +426,27 @@ function json_ld(array $graph): string
         JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
     return '<script type="application/ld+json">' . $json . '</script>';
 }
+
+/**
+ * Valori usati nei testi delle pagine legali (giorni di conservazione, durata
+ * dei cookie, fornitore di hosting...), così i testi seguono la configurazione.
+ */
+function legal_vars(): array
+{
+    $legal = \App\Legal::all();
+    $guestDays = (int) config('guest_retention_days', 15);
+    return [
+        'updated' => format_date(\App\Legal::updated()),
+        'guestDays' => (string) $guestDays,
+        'guestCookieDays' => (string) ($guestDays + 30),
+        'rememberDays' => '60',
+        'rawDays' => (string) config('stats.raw_days', 7),
+        'statsYears' => (string) max(1, (int) round((int) config('stats.retention_days', 1825) / 365)),
+        'logDays' => (string) max(7, (int) config('logs_retention_days', 90)),
+        'minAge' => (string) config('legal.min_age', 14),
+        'hosting' => $legal['hosting'],
+        'country' => $legal['country'],
+        'region' => $legal['region'],
+        'optedOut' => \App\Stats::optedOut(),
+    ];
+}

@@ -10,6 +10,8 @@
             <a href="<?= e(url('/examples')) ?>"><?= e(t('nav.examples')) ?></a>
             <a href="<?= e(url('/guide')) ?>"><?= e(t('nav.guide')) ?></a>
             <a href="<?= e(url('/privacy')) ?>"><?= e(t('footer.privacy')) ?></a>
+            <a href="<?= e(url('/cookies')) ?>"><?= e(t('footer.cookies')) ?></a>
+            <a href="<?= e(url('/terms')) ?>"><?= e(t('footer.terms')) ?></a>
         </nav>
         <div class="footer-langs">
             <?php foreach (language_alternates() as $code => $alt): ?>

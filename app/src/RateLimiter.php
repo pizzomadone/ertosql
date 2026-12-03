@@ -12,7 +12,7 @@ final class RateLimiter
     public static function hit(string $key, int $max, int $windowSeconds): bool
     {
         $db = db();
-        $key = substr($key, 0, 191);
+        $key = self::storedKey($key);
         $now = time();
         $row = $db->one('SELECT hits, window_start FROM rate_limits WHERE rl_key = ?', [$key]);
         if (!$row || ($now - (int) $row['window_start']) >= $windowSeconds) {
@@ -36,7 +36,7 @@ final class RateLimiter
 
     public static function tooMany(string $key, int $max, int $windowSeconds): bool
     {
-        $row = db()->one('SELECT hits, window_start FROM rate_limits WHERE rl_key = ?', [substr($key, 0, 191)]);
+        $row = db()->one('SELECT hits, window_start FROM rate_limits WHERE rl_key = ?', [self::storedKey($key)]);
         if (!$row || (time() - (int) $row['window_start']) >= $windowSeconds) {
             return false;
         }
@@ -46,5 +46,15 @@ final class RateLimiter
     public static function clear(string $key): void
     {
         db()->run('DELETE FROM rate_limits WHERE rl_key = ?', [substr($key, 0, 191)]);
+    }
+
+    /**
+     * La chiave contiene indirizzi IP o email: nel database finisce solo un
+     * codice non reversibile (HMAC con la chiave segreta del sito).
+     */
+    private static function storedKey(string $key): string
+    {
+        $prefix = strstr($key, ':', true);
+        return ($prefix !== false ? substr($prefix, 0, 20) . ':' : '') . hash_hmac('sha256', $key, (string) config('app_key', 'ertosql'));
     }
 }

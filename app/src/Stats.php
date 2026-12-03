@@ -20,6 +20,14 @@ final class Stats
     /** @var string|null */
     private static $salt;
 
+    /** Cookie impostato da chi chiede di non essere contato (pagina Cookie policy) */
+    public const OPT_OUT_COOKIE = 'ertosql_nostats';
+
+    public static function optedOut(): bool
+    {
+        return ($_COOKIE[self::OPT_OUT_COOKIE] ?? '') === '1';
+    }
+
     public static function enabled(): bool
     {
         return (bool) config('stats.enabled', true) && App::get()->hasDb();
@@ -32,7 +40,7 @@ final class Stats
 
     private static function shouldSkip(): bool
     {
-        if (!self::enabled()) {
+        if (!self::enabled() || self::optedOut()) {
             return true;
         }
         $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
@@ -79,6 +87,10 @@ final class Stats
                 return;
             }
             $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+            // Chi ha chiesto di essere escluso non viene registrato (i bot si contano comunque)
+            if (self::optedOut() && UserAgent::bot($ua) === null) {
+                return;
+            }
             $route = App::get()->route;
             $pattern = (string) ($route['pattern'] ?? $path);
 

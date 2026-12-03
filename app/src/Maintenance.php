@@ -51,6 +51,7 @@ final class Maintenance
         $out['auth_tokens'] = $db->run('DELETE FROM auth_tokens WHERE expires_at < ?', [$now])->rowCount();
         $out['password_resets'] = $db->run('DELETE FROM password_resets WHERE expires_at < ?', [$now])->rowCount();
         $out['rate_limits'] = $db->run('DELETE FROM rate_limits WHERE window_start < ?', [time() - 86400])->rowCount();
+        $out['old_logs'] = self::purgeLogs();
 
         // Statistiche: riassume i giorni conclusi e cancella il dettaglio vecchio
         $out['stats_days_rolled'] = StatsRollup::catchUp(20.0);
@@ -58,5 +59,27 @@ final class Maintenance
             $out['stats_deleted_' . $what] = $n;
         }
         return $out;
+    }
+
+    /**
+     * Il registro degli errori può contenere indirizzi email (invii non riusciti):
+     * i file più vecchi del periodo di conservazione vengono cancellati.
+     */
+    private static function purgeLogs(): int
+    {
+        $days = max(7, (int) config('logs_retention_days', 90));
+        $limit = time() - $days * 86400;
+        $n = 0;
+        foreach (glob(ERTOSQL_ROOT . '/storage/logs/app-*.log') ?: [] as $file) {
+            // app-AAAA-MM.log: si cancella quando anche l'ultimo giorno del mese è troppo vecchio
+            if (!preg_match('/app-(\d{4})-(\d{2})\.log$/', $file, $m)) {
+                continue;
+            }
+            $monthEnd = strtotime(sprintf('%04d-%02d-01 +1 month', (int) $m[1], (int) $m[2]));
+            if ($monthEnd !== false && $monthEnd < $limit && @unlink($file)) {
+                $n++;
+            }
+        }
+        return $n;
     }
 }

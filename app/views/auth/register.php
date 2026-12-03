@@ -16,8 +16,16 @@
         <label class="field"><span class="field-label"><?= e(t('auth.password_confirm')) ?></span>
             <input class="input" type="password" name="password_confirm" required minlength="8" autocomplete="new-password"></label>
         <label class="hp" aria-hidden="true">Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+        <?php
+        // "Accetto i {terms} e ho letto l'{privacy}": i due link dentro la frase tradotta
+        $links = [
+            '{terms}' => '<a href="' . e(url('/terms')) . '" target="_blank" rel="noopener">' . e(t('auth.terms_link')) . '</a>',
+            '{privacy}' => '<a href="' . e(url('/privacy')) . '" target="_blank" rel="noopener">' . e(t('auth.privacy_link')) . '</a>',
+        ];
+        $sentence = strtr(e(t('auth.accept_terms', ['age' => (string) config('legal.min_age', 14)])), $links);
+        ?>
         <label class="check"><input type="checkbox" name="privacy" value="1" required>
-            <span><?= e(t('auth.privacy_accept')) ?> <a href="<?= e(url('/privacy')) ?>" target="_blank" rel="noopener"><?= e(t('auth.privacy_link')) ?></a></span></label>
+            <span><?= $sentence ?></span></label>
         <button type="submit" class="btn btn-primary"><?= e(t('auth.register_submit')) ?></button>
     </form>
     <p class="auth-alt"><?= e(t('auth.have_account')) ?> <a href="<?= e(url('/login')) ?>"><?= e(t('auth.login_link')) ?></a></p>

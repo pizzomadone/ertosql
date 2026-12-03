@@ -87,14 +87,6 @@ final class PagesController
         ]);
     }
 
-    public function privacy(): void
-    {
-        page('pages/privacy', [
-            'title' => t('privacy.title'),
-            'bodyClass' => 'page-text',
-            'schema' => [schema_breadcrumb([[t('nav.home'), '/'], [t('footer.privacy'), '/privacy']])],
-        ]);
-    }
 
     public function robots(): void
     {
@@ -102,7 +94,7 @@ final class PagesController
         $lines = ["User-agent: *", 'Disallow: ' . url('/api/', [], ''), 'Disallow: ' . url('/thumb/', [], '')];
         foreach (array_keys(\App\I18n::available()) as $code) {
             // Le pagine di accesso e registrazione restano visitabili ma hanno "noindex"
-            foreach (['/p/', '/admin', '/account', '/projects', '/reset-password/'] as $path) {
+            foreach (['/p/', '/admin', '/account', '/projects', '/reset-password/', '/privacy/contact', '/cookies/statistics'] as $path) {
                 $lines[] = 'Disallow: ' . url($path, [], $code);
             }
         }
@@ -141,7 +133,8 @@ final class PagesController
     public function sitemap(): void
     {
         header('Content-Type: application/xml; charset=utf-8');
-        $pages = ['/' => '1.0', '/editor' => '0.9', '/guide' => '0.8', '/examples' => '0.8', '/privacy' => '0.2'];
+        // Le pagine legali sono noindex: non vanno nella mappa del sito
+        $pages = ['/' => '1.0', '/editor' => '0.9', '/guide' => '0.8', '/examples' => '0.8'];
         $langs = array_keys(\App\I18n::available());
         $out = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
         $out .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' . "\n";

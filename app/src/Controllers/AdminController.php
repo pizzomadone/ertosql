@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Auth;
 use App\Csrf;
+use App\Legal;
 use App\Maintenance;
 use App\Stats;
 use App\StatsReport;
@@ -188,5 +189,55 @@ final class AdminController
         $res = Maintenance::run(db());
         flash('success', t('admin.maintenance_done', ['count' => (string) ($res['expired_projects'] ?? 0)]));
         redirect('/admin/projects');
+    }
+
+    // ------------------------------------------------------------------
+    // Dati legali (titolare del trattamento, hosting)
+    // ------------------------------------------------------------------
+    public function legal(): void
+    {
+        Auth::requireAdmin();
+        page('admin/legal', [
+            'title' => t('admin.legal_title'),
+            'noindex' => true,
+            'values' => Legal::all(),
+            'errors' => [],
+        ]);
+    }
+
+    public function saveLegal(): void
+    {
+        Auth::requireAdmin();
+        Csrf::check();
+        $values = [];
+        foreach (array_keys(Legal::FIELDS) as $key) {
+            // niente a capo: i dati vengono mostrati su una riga
+            $values[$key] = trim(preg_replace('/\s+/u', ' ', (string) ($_POST[$key] ?? '')) ?? '');
+        }
+        $errors = [];
+        if ($values['name'] === '') {
+            $errors['name'] = t('admin.legal_required');
+        }
+        if (!filter_var($values['email'], FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = t('admin.legal_invalid_email');
+        }
+        if ($values['pec'] !== '' && !filter_var($values['pec'], FILTER_VALIDATE_EMAIL)) {
+            $errors['pec'] = t('admin.legal_invalid_email');
+        }
+        if (!in_array($values['region'], ['', 'eea', 'outside'], true)) {
+            $values['region'] = '';
+        }
+        if ($errors) {
+            page('admin/legal', [
+                'title' => t('admin.legal_title'),
+                'noindex' => true,
+                'values' => array_merge(Legal::all(), $values),
+                'errors' => $errors,
+            ]);
+            return;
+        }
+        Legal::save($values);
+        flash('success', t('admin.legal_saved'));
+        redirect('/admin/legal');
     }
 }
