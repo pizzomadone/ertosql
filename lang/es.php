@@ -405,6 +405,9 @@ return [
         'gen_merge_needs_total' => 'La jerarquía es parcial, así que se usa una tabla por entidad.',
         'gen_discriminator' => 'Nombre de la columna del tipo',
         'gen_discriminator_hint' => 'Guarda el nombre de la entidad hija a la que pertenece cada fila.',
+        'notation_box_for' => 'Ideal para estudiar en el instituto',
+        'notation_chen_for' => 'Ideal para la universidad y los exámenes',
+        'notation_crow_for' => 'Ideal para empresas que están creando una base de datos',
     ],
 
     'nav' => [

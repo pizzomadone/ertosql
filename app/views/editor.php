@@ -73,6 +73,10 @@ include __DIR__ . '/partials/head.php';
             <button role="menuitem" type="button" data-action="sql"><?= e(t('editor.export_sql')) ?></button>
             <button role="menuitem" type="button" data-action="json"><?= e(t('editor.export_json')) ?></button>
             <button role="menuitem" type="button" data-action="import"><?= e(t('editor.import_json')) ?></button>
+            <?php if (!$user): ?>
+                <hr>
+                <a role="menuitem" href="<?= e(url('/login')) ?>"><?= e(t('nav.login')) ?></a>
+            <?php endif; ?>
         </div>
         <input type="file" id="import-file" accept=".json,application/json" hidden>
     </div>

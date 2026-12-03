@@ -405,6 +405,9 @@ return [
         'gen_merge_needs_total' => 'La hiérarchie est partielle : une table par entité est donc utilisée.',
         'gen_discriminator' => 'Nom de la colonne du type',
         'gen_discriminator_hint' => 'Elle contient le nom du sous-type auquel appartient chaque ligne.',
+        'notation_box_for' => 'Idéal pour étudier au lycée',
+        'notation_chen_for' => 'Idéal pour l’université et les examens',
+        'notation_crow_for' => 'Idéal pour les entreprises qui créent une base de données',
     ],
 
     'nav' => [

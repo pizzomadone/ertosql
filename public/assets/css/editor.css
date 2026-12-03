@@ -3,6 +3,7 @@
 html, body.editor-body { height: 100%; }
 body.editor-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr);
   overflow: hidden;
   font-size: 0.9375rem;
@@ -30,6 +31,21 @@ body.editor-body {
 }
 .zoom-label:hover { background: var(--paper-3); }
 .ed-spacer { flex: 1; }
+/* Nella barra si restringono solo il titolo e lo spazio vuoto: gli altri
+   elementi restano interi (se non c'è posto ci pensano i livelli fit-*) */
+.ed-top > * { flex-shrink: 0; }
+.ed-top > .ed-title { flex-shrink: 1; min-width: 90px; }
+.ed-top > .ed-spacer { flex-shrink: 1; min-width: 0; }
+.ed-notation .seg-btn { white-space: nowrap; }
+
+/* Se la barra non entra nella finestra, main.js aggiunge fit-1, fit-2… e
+   si nascondono per prime le parti meno importanti (funziona con ogni lingua) */
+.ed-top.fit-1 .save-status, .ed-top.fit-1 #btn-fit { display: none; }
+.ed-top.fit-2 .ed-login { display: none; }
+.ed-top.fit-2 { gap: 0.45rem; }
+.ed-top.fit-3 .ed-zoom { display: none; }
+.ed-top.fit-4 .ed-notation .seg-btn { padding-left: 0.55em; padding-right: 0.55em; font-size: 0.8125rem; }
+.ed-top.fit-5 .ed-group { display: none; }
 .ed-menu { position: relative; }
 .ed-menu .btn svg { width: 14px; height: 14px; }
 .menu {
@@ -208,6 +224,7 @@ body.output-collapsed .output-toggle svg { transform: rotate(180deg); }
 }
 .start-option:hover, .start-option:focus-visible { border-color: var(--pen); background: var(--pen-soft); }
 .start-option strong { font-size: 1.05rem; }
+.start-option .fit-for { font-size: 0.875rem; font-weight: 700; color: var(--pen-dark); line-height: 1.35; }
 .start-option > span:last-child { font-size: 0.875rem; color: var(--ink-2); }
 .start-preview {
   display: flex; align-items: center; justify-content: center; height: 150px; margin-bottom: 0.4rem; border-radius: var(--radius);

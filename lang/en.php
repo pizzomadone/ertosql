@@ -412,6 +412,9 @@ return [
         'gen_merge_needs_total' => 'The hierarchy is partial, so one table per entity is used instead.',
         'gen_discriminator' => 'Name of the type column',
         'gen_discriminator_hint' => 'It holds the name of the child entity each row belongs to.',
+        'notation_box_for' => 'Best for school and studying',
+        'notation_chen_for' => 'Best for university courses and exams',
+        'notation_crow_for' => 'Best for teams building a real database',
     ],
 
     'nav' => [

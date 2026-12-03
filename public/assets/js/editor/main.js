@@ -210,6 +210,29 @@ const toolButtons = document.querySelectorAll('.tool-btn[data-tool]');
 toolButtons.forEach((btn) => btn.addEventListener('click', () => canvas.setTool(btn.dataset.tool)));
 $('btn-delete').addEventListener('click', () => deleteSelection());
 
+// ---------------------------------------------------------------------
+// Barra superiore: se non entra nella finestra si nascondono, una alla
+// volta, le parti meno importanti (stato del salvataggio, Accedi, zoom...)
+// ---------------------------------------------------------------------
+const topBar = document.querySelector('.ed-top');
+const FIT_LEVELS = ['fit-1', 'fit-2', 'fit-3', 'fit-4', 'fit-5'];
+function fitTopBar() {
+  if (!topBar) return;
+  topBar.classList.remove(...FIT_LEVELS);
+  // sotto gli 860 px la barra va a capo (vedi editor.css)
+  if (window.innerWidth <= 860) return;
+  for (const level of FIT_LEVELS) {
+    if (topBar.scrollWidth <= topBar.clientWidth + 1) break;
+    topBar.classList.add(level);
+  }
+}
+window.addEventListener('resize', fitTopBar);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTopBar);
+if (typeof MutationObserver !== 'undefined' && $('save-status')) {
+  new MutationObserver(fitTopBar).observe($('save-status'), { childList: true, characterData: true, subtree: true });
+}
+fitTopBar();
+
 function updateTools(tool, info = {}) {
   toolButtons.forEach((btn) => btn.setAttribute('aria-pressed', btn.dataset.tool === tool ? 'true' : 'false'));
   let key = 'hint_' + tool;
@@ -624,7 +647,9 @@ function startDialog() {
       type: 'button', class: 'start-option',
       onclick: () => { chosen = true; m.close(); resolve(n); },
     }, h('span', { class: 'start-preview', html: previewSVG(n) }),
-    h('strong', {}, t('editor.notation_' + n)), h('span', {}, t('editor.notation_' + n + '_desc')));
+    h('strong', {}, t('editor.notation_' + n)),
+    h('span', { class: 'fit-for' }, t('editor.notation_' + n + '_for')),
+    h('span', {}, t('editor.notation_' + n + '_desc')));
     const body = [
       h('div', { class: 'start-options' }, option('box'), option('chen'), option('crow')),
       h('p', { class: 'start-foot' }, t('editor.start_switch_hint'), ' ',

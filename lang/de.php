@@ -408,6 +408,9 @@ return [
         'gen_merge_needs_total' => 'Die Hierarchie ist partiell, deshalb wird eine Tabelle pro Entität verwendet.',
         'gen_discriminator' => 'Name der Typ-Spalte',
         'gen_discriminator_hint' => 'Sie enthält den Namen des Untertyps, zu dem jede Zeile gehört.',
+        'notation_box_for' => 'Ideal zum Lernen in der Schule',
+        'notation_chen_for' => 'Ideal für Studium und Prüfungen',
+        'notation_crow_for' => 'Ideal für Unternehmen, die eine Datenbank aufbauen',
     ],
 
     'nav' => [

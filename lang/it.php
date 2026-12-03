@@ -408,6 +408,9 @@ return [
         'gen_merge_needs_total' => 'La gerarchia è parziale, quindi viene usata una tabella per ogni entità.',
         'gen_discriminator' => 'Nome della colonna del tipo',
         'gen_discriminator_hint' => 'Contiene il nome dell\'entità figlia a cui appartiene ogni riga.',
+        'notation_box_for' => 'Adatto per lo studio a scuola',
+        'notation_chen_for' => 'Adatto per l\'università e gli esami',
+        'notation_crow_for' => 'Adatto per le aziende che stanno realizzando un database',
     ],
 
     'nav' => [

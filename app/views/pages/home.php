@@ -32,6 +32,7 @@
                 <div class="preview squared" data-preview="box"></div>
                 <div class="notation-card-body">
                     <h3><?= e(t('editor.notation_box')) ?></h3>
+                    <p class="fit-for"><?= e(t('editor.notation_box_for')) ?></p>
                     <p><?= e(t('home.notation_box_text')) ?></p>
                     <a class="btn btn-ghost" href="<?= e(url('/editor', ['notation' => 'box'])) ?>"><?= e(t('home.start_with_box')) ?></a>
                 </div>
@@ -40,6 +41,7 @@
                 <div class="preview squared" data-preview="chen"></div>
                 <div class="notation-card-body">
                     <h3><?= e(t('editor.notation_chen')) ?></h3>
+                    <p class="fit-for"><?= e(t('editor.notation_chen_for')) ?></p>
                     <p><?= e(t('home.notation_chen_text')) ?></p>
                     <a class="btn btn-ghost" href="<?= e(url('/editor', ['notation' => 'chen'])) ?>"><?= e(t('home.start_with_chen')) ?></a>
                 </div>
@@ -48,6 +50,7 @@
                 <div class="preview squared" data-preview="crow"></div>
                 <div class="notation-card-body">
                     <h3><?= e(t('editor.notation_crow')) ?></h3>
+                    <p class="fit-for"><?= e(t('editor.notation_crow_for')) ?></p>
                     <p><?= e(t('home.notation_crow_text')) ?></p>
                     <a class="btn btn-ghost" href="<?= e(url('/editor', ['notation' => 'crow'])) ?>"><?= e(t('home.start_with_crow')) ?></a>
                 </div>

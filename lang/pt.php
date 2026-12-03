@@ -405,6 +405,9 @@ return [
         'gen_merge_needs_total' => 'A hierarquia é parcial, por isso é usada uma tabela por entidade.',
         'gen_discriminator' => 'Nome da coluna do tipo',
         'gen_discriminator_hint' => 'Guarda o nome da entidade filha à qual pertence cada linha.',
+        'notation_box_for' => 'Ideal para estudar na escola',
+        'notation_chen_for' => 'Ideal para a faculdade e as provas',
+        'notation_crow_for' => 'Ideal para empresas que estão criando um banco de dados',
     ],
 
     'nav' => [

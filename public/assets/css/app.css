@@ -235,6 +235,7 @@ kbd {
 .notation-card .preview svg { max-height: 100%; width: auto; }
 .notation-card-body { padding: 1.25rem 1.4rem 1.4rem; display: flex; flex-direction: column; gap: 0.6rem; flex: 1; }
 .notation-card h3 { font-size: var(--fs-lg); margin: 0; }
+.notation-card .fit-for { flex: none; font-weight: 700; color: var(--pen-dark); margin-top: -0.2rem; }
 .notation-card p { color: var(--ink-2); margin: 0; flex: 1; }
 
 .steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; counter-reset: step; }
