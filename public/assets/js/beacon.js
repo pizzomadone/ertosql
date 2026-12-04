@@ -1,7 +1,9 @@
 // Statistiche anonime: completa la visita registrata dal server con dati che
 // solo il browser conosce (schermo, fuso orario, tema, velocità di caricamento)
 // e, quando si lascia la pagina, con il tempo di attività e lo scorrimento.
-// Nessun cookie, nessun identificativo salvato nel browser.
+// Nessun cookie e nessun identificativo: per sapere se chi visita è già venuto,
+// il browser ricorda solo le date delle visite (ertosql_seen) e invia al server
+// "torna dopo N giorni, visita numero M".
 (function () {
   var script = document.currentScript;
   if (!script) return;
@@ -22,6 +24,55 @@
     } catch (e) { /* niente da fare */ }
   }
 
+  // Giorno come numero intero (giorni dal 1970, ora locale)
+  function dayNumber(d) {
+    return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+  }
+
+  // Da dove è arrivato la prima volta: parametro utm_source o sito di provenienza
+  function firstSource() {
+    try {
+      var utm = new URLSearchParams(location.search).get('utm_source');
+      if (utm) return utm.toLowerCase().replace(/[^a-z0-9.-]/g, '').slice(0, 60) || '-';
+      if (document.referrer) {
+        var host = new URL(document.referrer).hostname.toLowerCase().replace(/^www\./, '');
+        if (host && host !== location.hostname.replace(/^www\./, '')) return host.slice(0, 100);
+      }
+    } catch (e) { /* indirizzo non valido */ }
+    return '-';
+  }
+
+  // Visite precedenti: primo giorno, ultimo giorno, giorno prima dell'ultimo,
+  // quanti giorni diversi e sito della prima volta. Dopo 13 mesi si riparte da zero.
+  function visitHistory(data) {
+    var key = 'ertosql_seen';
+    var maxAge = parseInt(script.getAttribute('data-s') || '395', 10);
+    var today = dayNumber(new Date());
+    var rec = null;
+    try {
+      rec = JSON.parse(localStorage.getItem(key) || 'null');
+    } catch (e) {
+      return; // memoria locale non disponibile
+    }
+    if (!rec || typeof rec.f !== 'number' || typeof rec.l !== 'number' || rec.l > today || today - rec.f > maxAge) rec = null;
+    if (!rec) {
+      rec = { f: today, l: today, p: 0, n: 1, s: firstSource() };
+    } else if (rec.l < today) {
+      rec.p = rec.l;
+      rec.l = today;
+      rec.n = (rec.n || 1) + 1;
+    }
+    try {
+      localStorage.setItem(key, JSON.stringify(rec));
+    } catch (e) {
+      return;
+    }
+    data.rn = rec.n;
+    if (rec.p) data.rg = today - rec.p;
+    data.fa = today - rec.f;
+    data.fs = rec.s || '-';
+  }
+
   function firstReport() {
     var data = {
       sw: screen.width,
@@ -36,6 +87,7 @@
     if (conn && conn.effectiveType) data.conn = conn.effectiveType;
     var nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
     if (nav) data.load = Math.round(nav.loadEventEnd || nav.domContentLoadedEventEnd || 0);
+    visitHistory(data);
 
     // Client hints: versione vera del sistema (es. Windows 11) e modello del telefono
     var ua = navigator.userAgentData;

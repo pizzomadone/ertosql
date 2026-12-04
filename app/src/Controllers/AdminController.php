@@ -10,6 +10,7 @@ use App\Maintenance;
 use App\Stats;
 use App\StatsReport;
 use App\StatsRollup;
+use App\StatsSessions;
 
 final class AdminController
 {
@@ -74,6 +75,8 @@ final class AdminController
             'bots' => $r->bots(),
             'hourly' => $r->hourly(),
             'events' => $r->events(),
+            'retention' => $r->retention(),
+            'channels' => $r->channels(),
             'storage' => StatsReport::storage(),
             'live' => Stats::liveVisitors(5),
             'totals' => Stats::totals(),
@@ -81,6 +84,113 @@ final class AdminController
             'bodyClass' => 'page-admin',
             'adminTab' => 'stats',
         ]);
+    }
+
+    // ------------------------------------------------------------------
+    // Visite in dettaglio (ultimi stats.raw_days giorni)
+    // ------------------------------------------------------------------
+    public const CHANNELS = ['direct', 'search', 'ai', 'social', 'education', 'email', 'ads', 'campaign', 'referral'];
+
+    /** Filtri dalla richiesta, già controllati */
+    private function visitFilters(): array
+    {
+        $f = [
+            'channel' => (string) ($_GET['channel'] ?? ''),
+            'type' => (string) ($_GET['type'] ?? ''),
+            'did' => (string) ($_GET['did'] ?? ''),
+            'country' => strtoupper((string) ($_GET['country'] ?? '')),
+        ];
+        if (!in_array($f['channel'], self::CHANNELS, true)) {
+            $f['channel'] = '';
+        }
+        if (!in_array($f['type'], ['new', 'returning', 'unknown'], true)) {
+            $f['type'] = '';
+        }
+        if (!in_array($f['did'], ['editor', 'action', 'signup'], true)) {
+            $f['did'] = '';
+        }
+        if (!preg_match('/^[A-Z]{2}$/', $f['country'])) {
+            $f['country'] = '';
+        }
+        return $f;
+    }
+
+    public function visits(): void
+    {
+        Auth::requireAdmin();
+        $days = StatsSessions::days();
+        $day = (string) ($_GET['day'] ?? '');
+        if (!isset($days[$day])) {
+            $day = $days ? (string) array_key_first($days) : date('Y-m-d');
+        }
+        $filters = $this->visitFilters();
+        $all = isset($days[$day]) ? StatsSessions::forDay($day) : [];
+        $countries = [];
+        foreach ($all as $s) {
+            if ($s['country']) {
+                $countries[strtoupper((string) $s['country'])] = true;
+            }
+        }
+        ksort($countries);
+        $sessions = StatsSessions::filter($all, $filters);
+        $pages = max(1, (int) ceil(count($sessions) / StatsSessions::PER_PAGE));
+        $page = max(1, min($pages, (int) ($_GET['page'] ?? 1)));
+
+        page('admin/visits', [
+            'title' => t('admin.visits_title'),
+            'noindex' => true,
+            'bodyClass' => 'page-admin',
+            'adminTab' => 'visits',
+            'rawDays' => (int) config('stats.raw_days', 30),
+            'days' => $days,
+            'day' => $day,
+            'filters' => $filters,
+            'channels' => self::CHANNELS,
+            'countries' => array_keys($countries),
+            'dayTotals' => StatsSessions::totals($all),
+            'filteredCount' => count($sessions),
+            'sessions' => array_slice($sessions, ($page - 1) * StatsSessions::PER_PAGE, StatsSessions::PER_PAGE),
+            'page' => $page,
+            'pages' => $pages,
+            'overview' => StatsSessions::overview(),
+        ]);
+    }
+
+    /** Visite in CSV: un giorno (con i filtri) oppure tutti i giorni disponibili */
+    public function visitsCsv(): void
+    {
+        Auth::requireAdmin();
+        $days = StatsSessions::days();
+        $day = (string) ($_GET['day'] ?? '');
+        $list = $day === 'all' ? array_reverse(array_keys($days)) : (isset($days[$day]) ? [$day] : []);
+        $filters = $this->visitFilters();
+        $name = 'ertosql-visits-' . ($day === 'all' ? 'last-' . count($days) . '-days' : $day) . '.csv';
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $name . '"');
+        header('Cache-Control: no-store');
+        header('X-Robots-Tag: noindex');
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF"); // così Excel riconosce le lettere accentate
+        $header = true;
+        foreach ($list as $d) {
+            $sessions = StatsSessions::filter(array_reverse(StatsSessions::forDay($d)), $filters);
+            foreach (StatsSessions::csvRows($sessions) as $i => $row) {
+                if ($i === 0) {
+                    if (!$header) {
+                        continue;
+                    }
+                    $header = false;
+                }
+                fputcsv($out, $row, ';');
+            }
+        }
+        if ($header) {
+            foreach (StatsSessions::csvRows([]) as $row) {
+                fputcsv($out, $row, ';');
+            }
+        }
+        fclose($out);
+        exit;
     }
 
     public function users(): void

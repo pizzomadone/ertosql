@@ -8,6 +8,7 @@
  * @var array $languages @var array $pageLangs @var array $countries @var array $countrySources
  * @var array $timezones @var array $entries @var array $exits @var array $engagement @var array $quality
  * @var array $bots @var array $hourly @var array $events @var int $live @var array $totals @var array $storage
+ * @var array $retention @var array $channels
  */
 use App\Charts;
 
@@ -77,6 +78,20 @@ $languageName = function (string $code): string {
 };
 $dprLabel = function (string $v): string {
     return $v . '×';
+};
+$rangeLabel = function (string $one, string $range, string $over) {
+    return function (string $b) use ($one, $range, $over): string {
+        if ($b === '1') {
+            return t($one);
+        }
+        if (substr($b, -1) === '+') {
+            return t($over, ['n' => (string) ((int) $b - 1)]);
+        }
+        return t($range, ['range' => str_replace('-', '–', $b)]);
+    };
+};
+$siteLabel = function (string $v): string {
+    return $v === '-' ? t('admin.v_direct') : $v;
 };
 $kpis = [
     ['views', t('admin.kpi_views')],
@@ -190,7 +205,23 @@ $sections = [
             <h3><?= e(t('admin.timezones_title')) ?></h3>
             <?= $bars($timezones) ?>
         </section>
+        <section class="card">
+            <h3><?= e(t('admin.new_returning_title')) ?></h3>
+            <?= $bars(array_values(array_filter([
+                ['label' => t('admin.type_new'), 'value' => $retention['new']],
+                ['label' => t('admin.type_returning'), 'value' => $retention['returning']],
+                ['label' => t('admin.type_unknown'), 'value' => $retention['unknown']],
+            ], function ($it) { return $it['value'] > 0; }))) ?>
+            <p class="field-hint"><?= e(t('admin.new_returning_hint')) ?></p>
+        </section>
+        <section class="card">
+            <h3><?= e(t('admin.v_return_gap')) ?></h3>
+            <?= $bars($retention['gaps'], $rangeLabel('admin.gap_one', 'admin.gap_range', 'admin.gap_over')) ?>
+            <h3 class="sub"><?= e(t('admin.v_visit_n')) ?></h3>
+            <?= $bars($retention['visit_n'], $rangeLabel('admin.vn_one', 'admin.vn_range', 'admin.vn_over')) ?>
+        </section>
     </div>
+    <p><a href="<?= e(url('/admin/visits')) ?>"><?= e(t('admin.link_visits')) ?></a></p>
 
     <!-- Comportamento -->
     <h2 class="stats-section" id="behaviour"><?= e($sections['behaviour']) ?></h2>
@@ -235,9 +266,31 @@ $sections = [
     <!-- Provenienza -->
     <h2 class="stats-section" id="acquisition"><?= e($sections['acquisition']) ?></h2>
     <div class="admin-grid">
+        <section class="card wide">
+            <h3><?= e(t('admin.v_channels')) ?></h3>
+            <?php if (!$channels): ?>
+                <p class="muted"><?= e(t('admin.no_data')) ?></p>
+            <?php else: ?>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead><tr><th></th><th class="num"><?= e(t('admin.col_sessions')) ?></th><th class="num"><?= e(t('admin.col_editor')) ?></th><th class="num"><?= e(t('admin.col_action')) ?></th></tr></thead>
+                        <tbody>
+                        <?php foreach ($channels as $c): ?>
+                            <tr><td><?= e(t('admin.ch_' . $c['label'])) ?></td><td class="num"><?= e($n($c['sessions'])) ?></td><td class="num"><?= e($percent($c['editor_pct'])) ?></td><td class="num"><?= e($percent($c['action_pct'])) ?></td></tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+            <p class="field-hint"><?= e(t('admin.channels_hint')) ?></p>
+        </section>
         <section class="card">
             <h3><?= e(t('admin.referrers_title')) ?></h3>
             <?= $bars($referrers) ?>
+        </section>
+        <section class="card">
+            <h3><?= e(t('admin.v_first_src')) ?></h3>
+            <?= $bars($retention['first_src'], $siteLabel) ?>
         </section>
         <section class="card">
             <h3><?= e(t('admin.ref_pages_title')) ?></h3>
@@ -356,7 +409,7 @@ $sections = [
                     <tr><td><?= e(t('admin.projects_period')) ?></td><td class="num"><?= e($n($summary['projects_user'] + $summary['projects_guest'])) ?></td></tr>
                     <tr><td><?= e(t('admin.shared_views')) ?></td><td class="num"><?= e($n($totals['shared_views'])) ?></td></tr>
                     <tr><td><?= e(t('admin.pages_per_visitor')) ?></td><td class="num"><?= e($n($summary['pages_per_visitor'])) ?></td></tr>
-                    <tr><td><?= e(t('admin.raw_rows', ['days' => (string) config('stats.raw_days', 7)])) ?></td><td class="num"><?= e($n($storage['raw'])) ?></td></tr>
+                    <tr><td><?= e(t('admin.raw_rows', ['days' => (string) config('stats.raw_days', 30)])) ?></td><td class="num"><?= e($n($storage['raw'])) ?></td></tr>
                     <tr><td><?= e(t('admin.summary_rows')) ?></td><td class="num"><?= e($n($storage['summary'])) ?></td></tr>
                 </tbody>
             </table>

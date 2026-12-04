@@ -323,7 +323,8 @@ function stats_beacon_tag(): string
     if ($token === null) {
         return '';
     }
-    return '<script src="' . e(asset('js/beacon.js')) . '" defer data-t="' . e($token) . '" data-u="' . e(url('/api/hit', [], '')) . '"></script>';
+    return '<script src="' . e(asset('js/beacon.js')) . '" defer data-t="' . e($token) . '" data-u="' . e(url('/api/hit', [], '')) . '"'
+        . ' data-s="' . (int) config('stats.seen_days', 395) . '"></script>';
 }
 
 /** Nome del paese nella lingua dell'interfaccia, con la bandierina */
@@ -440,7 +441,8 @@ function legal_vars(): array
         'guestDays' => (string) $guestDays,
         'guestCookieDays' => (string) ($guestDays + 30),
         'rememberDays' => '60',
-        'rawDays' => (string) config('stats.raw_days', 7),
+        'rawDays' => (string) config('stats.raw_days', 30),
+        'seenMonths' => (string) max(1, (int) round((int) config('stats.seen_days', 395) / 30.4)),
         'statsYears' => (string) max(1, (int) round((int) config('stats.retention_days', 1825) / 365)),
         'logDays' => (string) max(7, (int) config('logs_retention_days', 90)),
         'minAge' => (string) config('legal.min_age', 14),

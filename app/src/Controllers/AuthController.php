@@ -113,6 +113,7 @@ final class AuthController
         clear_old();
         $user = db()->one('SELECT * FROM users WHERE id = ?', [$id]);
         Auth::login((array) $user, true);
+        \App\Stats::recordEvent('signup', null, true);
         flash('success', t('auth.registered', ['name' => $name]));
         redirect('/projects');
     }

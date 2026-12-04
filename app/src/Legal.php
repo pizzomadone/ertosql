@@ -17,7 +17,7 @@ namespace App;
 final class Legal
 {
     /** Data dell'ultima modifica dei testi delle pagine legali */
-    public const TEXT_VERSION = '2026-12-03';
+    public const TEXT_VERSION = '2026-12-04';
 
     /** Campi e lunghezza massima */
     public const FIELDS = [

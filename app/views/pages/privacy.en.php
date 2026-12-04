@@ -41,14 +41,16 @@ $host = $legal['hosting'] !== '' ? '<strong>' . e($legal['hosting']) . '</strong
     <p><em>Legal basis:</em> legitimate interest in answering requests (Article 6(1)(f) GDPR) or, if you write to exercise your rights, the legal obligation to answer you (Article 6(1)(c) GDPR).</p>
 
     <h3 id="statistics">Visit statistics</h3>
-    <p>To understand how the site is used we collect anonymous statistics, computed by our own server, without cookies and without outside services. Your IP address is never stored. To count each day’s visitors we use a non-reversible code derived from the IP address, the browser and a secret value that changes every day: the code cannot be turned back into the address, and the next day the same visitor gets a different code.</p>
+    <p>To understand how the site is used we collect anonymous statistics, computed by our own server, without cookies and without outside services. Your IP address is never stored. To count each day’s visitors we use a non-reversible code derived from the IP address, the browser and a secret value that changes every day: the code cannot be turned back into the address, and the next day the same visitor gets a different code. Page views by the same visitor without long breaks are grouped into one visit.</p>
     <p>For each page view we record:</p>
     <ul>
         <li>the page, date and time, the referring site and page, and any campaign parameters in the link (<code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>);</li>
         <li>browser, operating system and their versions, device type and, if the browser reports them, device brand and model, plus whether the page was opened inside an app such as Instagram or Facebook;</li>
         <li>browser language, the language of the site you viewed, and country. The country comes from the hosting provider or the content delivery network when they report it; otherwise it is inferred from the time zone or the browser language. We don’t look up IP addresses in geolocation databases.</li>
+        <li>what you do in the editor during the visit, such as copying or downloading the SQL code, exporting an image, saving, sharing or importing a project, and whether an account was created (not who created it); if you are signed in, your account number, used only to count how many registered users use the site: in the list of visits the administrator only sees that the visit was made by a registered user.</li>
     </ul>
     <p>After the page loads, the browser also sends screen resolution, window width, pixel density, time zone, light or dark theme, whether there is a touch screen, connection type and loading time; when you leave the page it sends how long you used it and how far you scrolled. If your browser sends a “Do Not Track” or “Global Privacy Control” signal, this extra information is neither read nor sent.</p>
+    <p>To know whether a visitor has been here before, your browser keeps in its local storage (<code>ertosql_seen</code>) the dates of your first and latest visit, how many different days you have visited and which site you came from the first time. It contains no identifying code. With each page the browser only tells us whether you have been here before, after how many days, how many times and where you first came from, so our server cannot link visits made on different days. <?= e($legal['seenMonths']) ?> months after your first visit the browser starts again from scratch, and you can delete this information at any time from your browser settings. With “Do Not Track” or “Global Privacy Control” it is neither saved nor sent.</p>
     <p>Visits from search engines and other automated programs are counted separately: we only record how many requests each program makes per day.</p>
     <p>Detailed visit records are kept for <?= e($legal['rawDays']) ?> days; after that only daily totals remain (how many visits, from which countries, with which browsers…), with no visitor codes, and they are deleted after <?= e($legal['statsYears']) ?> years. The statistics are not shared with anyone. You can exclude your visits at any time from the <a href="<?= e(url('/cookies')) ?>#statistics">cookie policy</a>.</p>
     <p><em>Legal basis:</em> legitimate interest in understanding how the site is used in order to improve it (Article 6(1)(f) GDPR). You can object at any time.</p>
@@ -84,7 +86,7 @@ $host = $legal['hosting'] !== '' ? '<strong>' . e($legal['hosting']) . '</strong
         <li>Codes used to limit repeated attempts: 24 hours at most.</li>
         <li>Password reset links: 1 hour.</li>
         <li>Remembered sign-in (“Keep me signed in on this device”): <?= e($legal['rememberDays']) ?> days.</li>
-        <li>Detailed visit records: <?= e($legal['rawDays']) ?> days; anonymous daily totals: <?= e($legal['statsYears']) ?> years.</li>
+        <li>Detailed visit records: <?= e($legal['rawDays']) ?> days; anonymous daily totals: <?= e($legal['statsYears']) ?> years; dates of your visits in your browser: <?= e($legal['seenMonths']) ?> months from the first visit.</li>
         <li>Error log: <?= e($legal['logDays']) ?> days.</li>
         <li>The hosting provider’s backups are overwritten periodically, on its own schedule.</li>
     </ul>

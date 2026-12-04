@@ -39,6 +39,11 @@ final class StatsRollup
 
     /** Soglie (limite inferiore) degli istogrammi */
     public const LOAD_BUCKETS = [0, 100, 200, 300, 400, 500, 650, 800, 1000, 1250, 1500, 2000, 2500, 3000, 4000, 5000, 7000, 10000, 15000];
+    /** Fasce dei giorni passati dalla visita precedente e del numero di visite */
+    public const GAP_BUCKETS = ['1' => 1, '2-3' => 3, '4-7' => 7, '8-14' => 14, '15-30' => 30, '31-90' => 90, '91+' => null];
+    public const VISIT_N_BUCKETS = ['1' => 1, '2' => 2, '3-5' => 5, '6-10' => 10, '11-30' => 30, '31+' => null];
+    /** Voci calcolate per visita (sessione) e non per pagina vista */
+    public const SESSION_DIMS = ['channel', 'channel_act'];
     public const ENGAGED_BUCKETS = [0, 3, 6, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 450, 600, 900, 1200, 1800];
 
     public const OTHER = '~other';
@@ -95,11 +100,12 @@ final class StatsRollup
         $db = db();
         $out = ['visits' => 0, 'aggregates' => 0];
         $done = self::rolledUntil();
-        $rawDays = max(1, (int) config('stats.raw_days', 7));
+        $rawDays = max(1, (int) config('stats.raw_days', 30));
         if ($done !== null) {
             $limit = min($done, date('Y-m-d', strtotime('-' . $rawDays . ' days')));
             // visit_date <= ultimo giorno riassunto: niente va perso
             $out['visits'] = $db->run('DELETE FROM visits WHERE visit_date <= ?', [$limit])->rowCount();
+            $out['visits'] += $db->run('DELETE FROM stats_events WHERE visit_date <= ?', [$limit])->rowCount();
         }
         $keep = (int) config('stats.retention_days', 1825);
         if ($keep > 0) {
@@ -121,7 +127,7 @@ final class StatsRollup
         $db = db();
         $db->transaction(function () use ($db, $day, $data) {
             $rolled = array_values(array_diff(array_merge(array_keys(self::COLUMNS), array_keys(self::PAIRS),
-                ['viewport', 'entry', 'exit', 'eng_route', 'load_b', 'eng_b']), self::COUNTER_DIMS));
+                ['viewport', 'entry', 'exit', 'eng_route', 'load_b', 'eng_b', 'ret_gap', 'visit_n', 'first_src'], self::SESSION_DIMS), self::COUNTER_DIMS));
             $in = implode(',', array_fill(0, count($rolled), '?'));
             $db->run("DELETE FROM stats_daily WHERE day = ? AND dim IN ($in)", array_merge([$day], $rolled));
             $db->run('DELETE FROM stats_day WHERE day = ?', [$day]);
@@ -169,12 +175,34 @@ final class StatsRollup
                 'touch' => (int) ($t['touch'] ?? 0),
                 'scroll_n' => (int) ($t['scroll_n'] ?? 0),
                 'scroll_sum' => (int) ($t['scroll_sum'] ?? 0),
+                'sessions' => 0,
+                'new_visitors' => 0,
+                'ret_visitors' => 0,
+                'act_sessions' => 0,
             ],
             'dims' => [],
         ];
         if ($out['day']['views'] === 0) {
             return $out;
         }
+
+        // Visite (sessioni), visitatori nuovi e di ritorno, visite con un'azione utile
+        $out['day']['sessions'] = (int) $db->value('SELECT COUNT(DISTINCT COALESCE(session, visitor)) FROM visits WHERE visit_date = ?', $p);
+        $rv = $db->one(
+            'SELECT SUM(r) AS ret, SUM(CASE WHEN k = 1 AND r = 0 THEN 1 ELSE 0 END) AS fresh FROM (
+                SELECT visitor, MAX(CASE WHEN ret_gap IS NOT NULL THEN 1 ELSE 0 END) AS r,
+                       MAX(CASE WHEN visit_n IS NOT NULL THEN 1 ELSE 0 END) AS k
+                FROM visits WHERE visit_date = ? GROUP BY visitor) x',
+            $p
+        ) ?: [];
+        $out['day']['ret_visitors'] = (int) ($rv['ret'] ?? 0);
+        $out['day']['new_visitors'] = (int) ($rv['fresh'] ?? 0);
+        $keyIn = implode(',', array_fill(0, count(Stats::KEY_EVENTS), '?'));
+        $actSessions = array_flip(array_map('strval', array_column($db->all(
+            "SELECT DISTINCT session FROM stats_events WHERE visit_date = ? AND session IS NOT NULL AND name IN ($keyIn)",
+            array_merge($p, Stats::KEY_EVENTS)
+        ), 'session')));
+        $out['day']['act_sessions'] = count($actSessions);
 
         foreach (self::COLUMNS as $dim => $col) {
             $where = in_array($dim, self::ALWAYS, true) ? '' : " AND {$col} IS NOT NULL AND {$col} <> ''";
@@ -202,6 +230,51 @@ final class StatsRollup
         $out['dims']['eng_route'] = self::collect($db->all(
             'SELECT route AS v, COUNT(*) AS views, 0 AS visitors, SUM(CASE WHEN engaged_s > 1800 THEN 1800 ELSE engaged_s END) AS total
              FROM visits WHERE visit_date = ? AND engaged_s IS NOT NULL GROUP BY route', $p));
+        // Dopo quanti giorni tornano, quante volte sono venuti, da dove erano arrivati la prima volta
+        $out['dims']['ret_gap'] = self::collect($db->all(
+            'SELECT ' . self::bucketCase('ret_gap', self::GAP_BUCKETS) . ' AS v, COUNT(*) AS views, COUNT(DISTINCT visitor) AS visitors
+             FROM visits WHERE visit_date = ? AND ret_gap IS NOT NULL GROUP BY 1', $p));
+        $out['dims']['visit_n'] = self::collect($db->all(
+            'SELECT ' . self::bucketCase('visit_n', self::VISIT_N_BUCKETS) . ' AS v, COUNT(*) AS views, COUNT(DISTINCT visitor) AS visitors
+             FROM visits WHERE visit_date = ? AND visit_n IS NOT NULL GROUP BY 1', $p));
+        $out['dims']['first_src'] = self::collect($db->all(
+            "SELECT first_src AS v, COUNT(*) AS views, COUNT(DISTINCT visitor) AS visitors
+             FROM visits WHERE visit_date = ? AND ret_gap IS NOT NULL AND first_src IS NOT NULL AND first_src <> '' GROUP BY first_src", $p));
+        // Canali: si guarda la prima pagina di ogni visita
+        $sessions = [];
+        foreach ($db->all('SELECT COALESCE(session, visitor) AS s, visitor, referrer, utm_source, utm_medium, in_app, route
+                           FROM visits WHERE visit_date = ? ORDER BY id', $p) as $r) {
+            $key = (string) $r['s'];
+            if (!isset($sessions[$key])) {
+                $sessions[$key] = [
+                    'channel' => Stats::channel($r['referrer'], $r['utm_source'], $r['utm_medium'], $r['in_app']),
+                    'visitor' => (string) $r['visitor'],
+                    'editor' => false,
+                ];
+            }
+            if (in_array($r['route'], ['editor_new', 'editor_edit'], true)) {
+                $sessions[$key]['editor'] = true;
+            }
+        }
+        $channel = [];
+        $channelAct = [];
+        $channelVisitors = [];
+        foreach ($sessions as $key => $sv) {
+            $c = $sv['channel'];
+            $channel[$c] = $channel[$c] ?? ['views' => 0, 'visitors' => 0, 'total' => 0];
+            $channel[$c]['views']++;
+            $channel[$c]['total'] += $sv['editor'] ? 1 : 0;
+            $channelVisitors[$c][$sv['visitor']] = true;
+            if (isset($actSessions[$key])) {
+                $channelAct[$c] = $channelAct[$c] ?? ['views' => 0, 'visitors' => 0, 'total' => 0];
+                $channelAct[$c]['views']++;
+            }
+        }
+        foreach ($channel as $c => $m) {
+            $channel[$c]['visitors'] = count($channelVisitors[$c]);
+        }
+        $out['dims']['channel'] = $channel;
+        $out['dims']['channel_act'] = $channelAct;
         $out['dims']['load_b'] = self::histogram('load_ms', self::LOAD_BUCKETS, $day);
         $out['dims']['eng_b'] = self::histogram('engaged_s', self::ENGAGED_BUCKETS, $day);
 
@@ -212,6 +285,20 @@ final class StatsRollup
             }
         }
         return $out;
+    }
+
+    /** CASE SQL che mette un numero nella sua fascia ('2-3', '91+'...) */
+    private static function bucketCase(string $col, array $buckets): string
+    {
+        $case = 'CASE';
+        $last = '';
+        foreach ($buckets as $label => $max) {
+            $last = $label;
+            if ($max !== null) {
+                $case .= " WHEN {$col} <= " . (int) $max . " THEN '" . $label . "'";
+            }
+        }
+        return $case . " ELSE '" . $last . "' END";
     }
 
     private static function histogram(string $col, array $bounds, string $day): array

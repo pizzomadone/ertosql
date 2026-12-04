@@ -51,7 +51,9 @@ return [
 
     'stats' => [
         'enabled' => true,
-        'raw_days' => 7,              // giorni di dettaglio visita per visita; poi restano solo i totali giornalieri
+        'raw_days' => 30,             // giorni di dettaglio visita per visita (pagina Visite); poi restano solo i totali giornalieri
+        'session_gap_minutes' => 30,  // pausa oltre la quale le pagine viste dallo stesso visitatore formano una nuova visita
+        'seen_days' => 395,           // dopo quanti giorni dalla prima visita il browser dimentica le date delle visite (13 mesi)
         'retention_days' => 1825,     // giorni di conservazione dei totali giornalieri (5 anni)
         'top_values' => 100,          // valori conservati per voce e per giorno (gli altri finiscono in "altro")
         'max_views_per_visitor' => 300, // oltre questo numero di pagine al giorno lo stesso visitatore non viene più registrato

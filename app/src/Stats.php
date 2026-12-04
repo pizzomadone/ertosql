@@ -7,7 +7,13 @@ namespace App;
  * Statistiche delle visite senza cookie: ogni visitatore è identificato da
  * un'impronta (IP + browser + sale giornaliero) che cambia ogni giorno e non
  * permette di risalire all'indirizzo IP. L'IP non viene mai salvato.
- * Bot e crawler sono contati a parte, nella tabella bot_hits.
+ *
+ * Le pagine viste dallo stesso visitatore senza pause lunghe formano una
+ * visita (colonna session). Se è già venuto in altri giorni lo dice il suo
+ * browser, che ricorda solo le date delle visite (ertosql_seen, vedi
+ * beacon.js): il server riceve "torna dopo N giorni, è la visita numero M",
+ * mai un identificativo che colleghi le visite di giorni diversi.
+ * Bot e crawler sono solo contatori giornalieri.
  */
 final class Stats
 {
@@ -16,6 +22,15 @@ final class Stats
         'sql_copy', 'sql_download', 'export_png', 'export_svg', 'export_json',
         'import_json', 'project_saved', 'project_shared', 'example_opened', 'notation_switch',
         'import_sql', 'format_copy', 'format_download', 'sqlpage_submit',
+    ];
+
+    /** Eventi registrati dal server (non accettati dal browser) */
+    public const SERVER_EVENTS = ['signup'];
+
+    /** Azioni che dicono che il sito è servito davvero (per la "qualità" delle visite) */
+    public const KEY_EVENTS = [
+        'sql_copy', 'sql_download', 'export_png', 'export_svg', 'export_json', 'project_saved', 'project_shared',
+        'import_sql', 'format_copy', 'format_download', 'signup',
     ];
 
     /** @var string|null */
@@ -108,9 +123,23 @@ final class Stats
             // Un singolo visitore che apre migliaia di pagine (script, ricarica continua)
             // non deve riempire il database: oltre la soglia giornaliera non si registra più
             $visitor = self::visitorHash();
+            $today = date('Y-m-d');
+            $last = db()->one('SELECT COUNT(*) AS n, MAX(id) AS last_id FROM visits WHERE visit_date = ? AND visitor = ?', [$today, $visitor]) ?: [];
             $cap = (int) config('stats.max_views_per_visitor', 300);
-            if ($cap > 0 && (int) db()->value('SELECT COUNT(*) FROM visits WHERE visit_date = ? AND visitor = ?', [date('Y-m-d'), $visitor]) >= $cap) {
+            if ($cap > 0 && (int) ($last['n'] ?? 0) >= $cap) {
                 return;
+            }
+            // Stessa visita se l'ultima pagina è stata vista da poco, altrimenti ne inizia una nuova
+            $session = null;
+            if ((int) ($last['n'] ?? 0) > 0) {
+                $prev = db()->one('SELECT created_at, session FROM visits WHERE id = ?', [(int) $last['last_id']]);
+                $gap = max(5, (int) config('stats.session_gap_minutes', 30)) * 60;
+                if ($prev && !empty($prev['session']) && strtotime((string) $prev['created_at']) >= time() - $gap) {
+                    $session = (string) $prev['session'];
+                }
+            }
+            if ($session === null) {
+                $session = bin2hex(random_bytes(8));
             }
 
             $info = UserAgent::parse($ua);
@@ -143,6 +172,7 @@ final class Stats
                 'utm_source' => self::utm('utm_source', 60),
                 'utm_medium' => self::utm('utm_medium', 60),
                 'utm_campaign' => self::utm('utm_campaign', 80),
+                'session' => $session,
             ]);
             self::$viewToken = $token;
         } catch (\Throwable $e) {
@@ -206,7 +236,7 @@ final class Stats
         if (!preg_match('/^[a-f0-9]{16}$/', $token)) {
             return;
         }
-        $v = db()->one('SELECT id, created_at, country_src, os, os_ver, device_brand, device_model, screen, engaged_s, scroll_pct FROM visits WHERE view_token = ?', [$token]);
+        $v = db()->one('SELECT id, created_at, country_src, os, os_ver, device_brand, device_model, screen, engaged_s, scroll_pct, visit_n FROM visits WHERE view_token = ?', [$token]);
         if (!$v || strtotime((string) $v['created_at']) < time() - 6 * 3600) {
             return;
         }
@@ -258,6 +288,26 @@ final class Stats
                     $fields['os_ver'] = (string) $major;
                 }
             }
+            // Visite precedenti, come le ricorda il browser: numero della visita, giorni
+            // dall'ultima, giorni dalla prima e sito da cui era arrivato la prima volta
+            if (isset($in['rn']) && $v['visit_n'] === null) {
+                $visitN = (int) $in['rn'];
+                if ($visitN >= 1 && $visitN <= 100000) {
+                    $fields['visit_n'] = $visitN;
+                    $gap = (int) ($in['rg'] ?? 0);
+                    if ($gap >= 1 && $gap <= 1000) {
+                        $fields['ret_gap'] = $gap;
+                    }
+                    $age = (int) ($in['fa'] ?? -1);
+                    if ($age >= 0 && $age <= 1000) {
+                        $fields['first_age'] = $age;
+                    }
+                    $fs = strtolower(trim((string) ($in['fs'] ?? '')));
+                    if ($fs === '-' || preg_match('/^[a-z0-9]([a-z0-9.-]{0,98}[a-z0-9])?$/', $fs)) {
+                        $fields['first_src'] = $fs;
+                    }
+                }
+            }
             $model = trim((string) ($in['model'] ?? ''));
             if ($model !== '' && strlen($model) <= 40 && preg_match('/^[\w .()+-]+$/u', $model)) {
                 $fields['device_model'] = $model;
@@ -279,16 +329,107 @@ final class Stats
         }
     }
 
-    public static function recordEvent(string $name, ?string $meta = null): void
+    /**
+     * Evento dell'editor (dal browser) o del server (registrazione): un contatore
+     * giornaliero e, per stats.raw_days giorni, una riga collegata alla visita.
+     */
+    public static function recordEvent(string $name, ?string $meta = null, bool $fromServer = false): void
     {
         try {
-            if (!in_array($name, self::EVENTS, true) || self::shouldSkip()) {
+            $allowed = $fromServer ? array_merge(self::EVENTS, self::SERVER_EVENTS) : self::EVENTS;
+            if (!in_array($name, $allowed, true) || self::shouldSkip()) {
                 return;
             }
             StatsRollup::increment('event', $name);
+            $visitor = self::visitorHash();
+            $today = date('Y-m-d');
+            $session = db()->value('SELECT session FROM visits WHERE visit_date = ? AND visitor = ? ORDER BY id DESC LIMIT 1', [$today, $visitor]);
+            $meta = $meta !== null ? mb_substr((string) preg_replace('/[^\w .:\/+-]/u', '', $meta), 0, 60) : null;
+            db()->insert('stats_events', [
+                'created_at' => now(),
+                'visit_date' => $today,
+                'visitor' => $visitor,
+                'session' => $session ? (string) $session : null,
+                'name' => $name,
+                'meta' => $meta !== '' ? $meta : null,
+            ]);
         } catch (\Throwable $e) {
             Log::error('Stats::recordEvent ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Canale di provenienza di una visita: diretto, motori di ricerca,
+     * assistenti AI, social, scuola e università, email, campagne...
+     */
+    public static function channel(?string $host, ?string $utmSource = null, ?string $utmMedium = null, ?string $inApp = null): string
+    {
+        $medium = strtolower(trim((string) $utmMedium));
+        if ($medium !== '') {
+            if (preg_match('/^(cpc|ppc|paid|paid[-_ ]?search|paid[-_ ]?social|display|ads?|banner|cpm|cpv|sponsored)$/', $medium)) {
+                return 'ads';
+            }
+            if (preg_match('/^(e-?mail|newsletter|mailing)$/', $medium)) {
+                return 'email';
+            }
+            if (preg_match('/^(social|social[-_ ]?media|sm)$/', $medium)) {
+                return 'social';
+            }
+        }
+        $h = strtolower(trim((string) $host));
+        if ($h === '') {
+            if (trim((string) $utmSource) !== '') {
+                return 'campaign';
+            }
+            if ($inApp === 'Google App') {
+                return 'search';
+            }
+            if ($inApp !== null && $inApp !== '' && !in_array($inApp, ['WebView Android', 'Microsoft Teams'], true)) {
+                return 'social';
+            }
+            return 'direct';
+        }
+        $is = function (array $domains) use ($h): bool {
+            foreach ($domains as $d) {
+                if ($h === $d || substr($h, -strlen($d) - 1) === '.' . $d) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        if ($is(['mail.google.com', 'com.google.android.gm', 'outlook.live.com', 'outlook.office.com', 'outlook.office365.com',
+            'mail.yahoo.com', 'mail.proton.me', 'mail.aol.com', 'mail.libero.it', 'email.virgilio.it', 'webmail.aruba.it', 'mail.tiscali.it'])
+            || preg_match('/^(web)?mail\./', $h)) {
+            return 'email';
+        }
+        if ($is(['chatgpt.com', 'chat.openai.com', 'openai.com', 'perplexity.ai', 'gemini.google.com', 'bard.google.com',
+            'copilot.microsoft.com', 'claude.ai', 'poe.com', 'you.com', 'phind.com', 'mistral.ai', 'deepseek.com', 'grok.com',
+            'meta.ai', 'kimi.com', 'qwen.ai', 'duck.ai', 'chat.deepseek.com', 'com.openai.chatgpt'])) {
+            return 'ai';
+        }
+        if ($is(['classroom.google.com', 'instructure.com', 'schoology.com', 'blackboard.com', 'edmodo.com', 'weschool.com',
+            'padlet.com', 'spaggiari.eu', 'portaleargo.it', 'axioscloud.it', 'madisoft.it', 'istruzione.it', 'khanacademy.org',
+            'coursera.org', 'udemy.com', 'edx.org'])
+            || preg_match('/(^|\.)(edu|ac|sch|k12)\.[a-z]{2,3}$|\.edu$|moodle|scuola|school|liceo|istituto|universit|(^|\.)(uni[a-z]{2,6}[0-9]?|poli[a-z]{2,4})\.it$/', $h)) {
+            return 'education';
+        }
+        if ($is(['com.google.android.googlequicksearchbox', 'bing.com', 'duckduckgo.com', 'yahoo.com', 'search.yahoo.com', 'yandex.ru',
+            'yandex.com', 'ya.ru', 'baidu.com', 'ecosia.org', 'qwant.com', 'startpage.com', 'search.brave.com', 'naver.com', 'seznam.cz',
+            'sogou.com', 'so.com', 'ask.com', 'mojeek.com', 'kagi.com', 'yep.com', 'petalsearch.com', 'search.aol.com', 'virgilio.it'])
+            || preg_match('/^((www|news|images|scholar)\.)?google\.[a-z]{2,3}(\.[a-z]{2})?$/', $h) || preg_match('/(^|\.)yahoo\.[a-z.]+$/', $h)) {
+            return 'search';
+        }
+        if ($is(['facebook.com', 'fb.com', 'instagram.com', 't.co', 'twitter.com', 'x.com', 'linkedin.com', 'lnkd.in', 'reddit.com',
+            'youtube.com', 'youtu.be', 'tiktok.com', 'whatsapp.com', 'wa.me', 'telegram.org', 't.me', 'threads.net', 'bsky.app',
+            'discord.com', 'snapchat.com', 'quora.com', 'news.ycombinator.com', 'vk.com', 'tumblr.com', 'medium.com', 'dev.to',
+            'mastodon.social', 'com.instagram.android', 'com.facebook.katana', 'com.linkedin.android', 'org.telegram.messenger'])
+            || preg_match('/(^|\.)pinterest\.[a-z.]+$/', $h)) {
+            return 'social';
+        }
+        if (trim((string) $utmSource) !== '') {
+            return 'campaign';
+        }
+        return 'referral';
     }
 
     public static function device(string $ua): string

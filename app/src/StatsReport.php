@@ -266,6 +266,65 @@ final class StatsReport
         ];
     }
 
+    /**
+     * Visitatori nuovi e di ritorno, dopo quanti giorni tornano, quante volte
+     * sono venuti e da dove erano arrivati la prima volta.
+     */
+    public function retention(): array
+    {
+        $new = $this->sum('new_visitors');
+        $ret = $this->sum('ret_visitors');
+        $ordered = function (string $dim, array $buckets): array {
+            $values = $this->values($dim);
+            $out = [];
+            foreach (array_keys($buckets) as $label) {
+                if (!empty($values[$label]['visitors'])) {
+                    $out[] = ['label' => (string) $label, 'value' => (int) $values[$label]['visitors']];
+                }
+            }
+            return $out;
+        };
+        // "non si sa" solo nei giorni in cui il dato esisteva già (dopo l'aggiornamento delle statistiche)
+        $unknown = 0;
+        foreach ($this->days() as $row) {
+            if ((int) ($row['sessions'] ?? 0) > 0) {
+                $unknown += max(0, (int) $row['visitors'] - (int) ($row['new_visitors'] ?? 0) - (int) ($row['ret_visitors'] ?? 0));
+            }
+        }
+        return [
+            'new' => $new,
+            'returning' => $ret,
+            'unknown' => $unknown,
+            'sessions' => $this->sum('sessions'),
+            'gaps' => $ordered('ret_gap', StatsRollup::GAP_BUCKETS),
+            'visit_n' => $ordered('visit_n', StatsRollup::VISIT_N_BUCKETS),
+            'first_src' => $this->top('first_src', 8),
+        ];
+    }
+
+    /** Canali: visite, quante aprono l'editor e quante ottengono un risultato */
+    public function channels(): array
+    {
+        $act = $this->values('channel_act');
+        $rows = [];
+        foreach ($this->values('channel') as $label => $m) {
+            $sessions = (int) $m['views'];
+            if ($sessions <= 0) {
+                continue;
+            }
+            $rows[] = [
+                'label' => (string) $label,
+                'sessions' => $sessions,
+                'editor_pct' => round($m['total'] / $sessions * 100, 1),
+                'action_pct' => round(($act[$label]['views'] ?? 0) / $sessions * 100, 1),
+            ];
+        }
+        usort($rows, function ($a, $b) {
+            return $b['sessions'] <=> $a['sessions'];
+        });
+        return $rows;
+    }
+
     /** Righe salvate: per mostrare che il database resta piccolo */
     public static function storage(): array
     {

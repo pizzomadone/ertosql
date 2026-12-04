@@ -33,13 +33,17 @@ $currentLang = \App\I18n::lang();
                 </details>
             <?php endif; ?>
             <?php if ($user): ?>
-                <a href="<?= e(url('/projects')) ?>" class="nav-link"><?= e(t('nav.my_projects')) ?></a>
+                <a href="<?= e(url('/projects')) ?>" class="nav-link nav-wide"><?= e(t('nav.my_projects')) ?></a>
                 <?php if (is_admin()): ?>
-                    <a href="<?= e(url('/admin')) ?>" class="nav-link"><?= e(t('nav.admin')) ?></a>
+                    <a href="<?= e(url('/admin')) ?>" class="nav-link nav-wide"><?= e(t('nav.admin')) ?></a>
                 <?php endif; ?>
                 <details class="user-menu">
                     <summary><?= e($user['name']) ?></summary>
                     <div class="user-menu-panel">
+                        <a href="<?= e(url('/projects')) ?>" class="nav-narrow"><?= e(t('nav.my_projects')) ?></a>
+                        <?php if (is_admin()): ?>
+                            <a href="<?= e(url('/admin')) ?>" class="nav-narrow"><?= e(t('nav.admin')) ?></a>
+                        <?php endif; ?>
                         <a href="<?= e(url('/account')) ?>"><?= e(t('nav.account')) ?></a>
                         <form method="post" action="<?= e(url('/logout')) ?>">
                             <?= csrf_field() ?>

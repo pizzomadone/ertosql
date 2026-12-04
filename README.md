@@ -164,7 +164,9 @@ All options and their defaults are in `config/defaults.php`; override them in
 | `registration_open` | `false` closes new sign-ups |
 | `mail_from` | sender of password reset emails |
 | `stats.enabled`, `stats.exclude_admins` | visitor statistics on/off, skip administrators |
-| `stats.raw_days` | days of visit-by-visit detail before it is summarized and deleted (7) |
+| `stats.raw_days` | days of visit-by-visit detail (page Visits) before it is summarized and deleted (30) |
+| `stats.session_gap_minutes` | break after which the same visitor's page views start a new visit (30) |
+| `stats.seen_days` | days after the first visit when the browser forgets the visit dates (395, 13 months) |
 | `stats.retention_days` | days the daily totals are kept (1825, five years) |
 | `stats.top_values` | values kept per item and per day; the rest is summed as “Other” (100) |
 | `stats.max_views_per_visitor` | pages per day recorded for the same visitor, against floods (300) |
@@ -213,9 +215,18 @@ codes, and error logs older than `logs_retention_days` (90) are deleted.
 ## Visitor statistics
 
 No cookies and no stored IP addresses. Visitors are counted with an anonymous
-fingerprint (IP + browser + a salt that changes every day), so the same
-person is recognized only within one day. Administrators are excluded by
-default.
+fingerprint (IP + browser + a salt that changes every day), so the server
+recognizes the same person only within one day. Page views by the same
+visitor with no break longer than `stats.session_gap_minutes` (30) form a
+**visit**. Administrators are excluded by default.
+
+**Returning visitors** are recognized by the visitor's own browser, without
+any identifier: `beacon.js` keeps in `localStorage` (`ertosql_seen`) only the
+day of the first visit, the last two visit days, how many different days the
+person came and the site they first came from. With each page it sends
+“visit number 5, back after 12 days, first came 40 days ago from google.com”.
+Nothing links visits made on different days on the server. The record starts
+over after `stats.seen_days` (395 days, 13 months).
 
 Recorded on the server for each page view:
 
@@ -224,6 +235,8 @@ Recorded on the server for each page view:
 - browser and version, operating system and version, device type, brand and
   model (Android), **in-app browsers** (Instagram, Facebook, TikTok,
   LinkedIn, Snapchat, WeChat, Google app, Android WebView…);
+- the editor actions of the visit (SQL copied or downloaded, exports, project
+  saved, shared or imported, sign-up), linked to the visit;
 - browser language, site language viewed, **country**: from the hosting or
   CDN header when present (Cloudflare `CF-IPCountry`, CloudFront, mod_geoip…),
   otherwise from the browser time zone (sent by the browser, mapped with the
@@ -250,9 +263,9 @@ Each page view is first stored with all its details. Once a day is over
 into one row of daily totals (`stats_day`) and one row per value of each
 item (`stats_daily`: country = IT, browser = Chrome 131, page = guide…).
 Only the 100 most frequent values per item and per day are kept, the rest
-is summed as “Other”. After `stats.raw_days` days (7) the detailed rows are
-deleted; the totals stay for five years. Bots and editor actions never
-create one row per request: they increase a daily counter.
+is summed as “Other”. After `stats.raw_days` days (30) the detailed rows and
+the editor actions linked to them are deleted; the totals stay for five
+years. Bots never create one row per request: they increase a daily counter.
 
 Since visitors are recognized only within a day, the visitors of a period
 are the sum of the daily visitors: the totals give exactly the same numbers
@@ -261,16 +274,30 @@ at most once an hour, once the response has been sent, so nobody waits for
 it.
 
 In practice: with 10,000 page views a day the detailed table holds about
-70,000 rows (a few tens of MB), while the totals grow by a few hundred
+300,000 rows (around a hundred MB), while the totals grow by a few hundred
 small rows a day, whatever the traffic. The admin dashboard shows both
 numbers at the bottom of the page.
 
 ### The dashboard
 
 The dashboard at `/admin` shows traffic, countries, languages, time zones,
-bounce rate, active time, scroll depth, load time, entry and exit pages,
-referrers and campaigns, devices and versions, screens, in-app browsers, bots
-and editor actions (SQL copied/downloaded, exports, examples opened).
+new and returning visitors, how many days they take to come back, bounce
+rate, active time, scroll depth, load time, entry and exit pages, channels
+(direct, search engines, AI assistants, social, schools and universities,
+email, ads, campaigns, other sites), referrers and campaigns, devices and
+versions, screens, in-app browsers, bots and editor actions.
+
+`/admin/visits` lists every visit of the last 30 days, day by day: time,
+country, channel and referring site, new or returning visitor (after how
+many days, which visit), pages in order with active time, device, and what
+the visitor did in the editor. Filters by channel, visitor type, action and
+country; CSV export of one day or of all days (semicolon-separated, opens
+in Excel). On top, the 30-day picture: for each channel, referring site,
+country, device, landing page and day of the week, the visits, the share of
+returning visitors, pages per visit, median active time, the share of visits
+that open the editor and that get a result (SQL copied or downloaded,
+export, project saved or shared, import) and sign-ups. Signed-in visitors
+appear only as “signed in”, never by name.
 
 ## SEO
 

@@ -329,4 +329,56 @@ return [
             "DROP TABLE IF EXISTS bot_hits",
         ],
     ],
+
+    // v4: visite raggruppate in sessioni, visitatori di ritorno (dal browser,
+    // senza identificativi) e azioni dell'editor collegate alla visita.
+    // Il dettaglio resta stats.raw_days giorni (30), poi solo i totali.
+    4 => [
+        'mysql' => [
+            "ALTER TABLE visits
+                ADD COLUMN session CHAR(16) NULL,
+                ADD COLUMN ret_gap SMALLINT UNSIGNED NULL,
+                ADD COLUMN visit_n INT UNSIGNED NULL,
+                ADD COLUMN first_src VARCHAR(100) NULL,
+                ADD COLUMN first_age SMALLINT UNSIGNED NULL,
+                ADD KEY ix_visits_date_session (visit_date, session)",
+            "CREATE TABLE IF NOT EXISTS stats_events (
+                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                created_at DATETIME NOT NULL,
+                visit_date DATE NOT NULL,
+                visitor CHAR(16) NOT NULL,
+                session CHAR(16) NULL,
+                name VARCHAR(40) NOT NULL,
+                meta VARCHAR(60) NULL,
+                KEY ix_stats_events_date (visit_date, session)
+            )" . $mysqlTable,
+            "ALTER TABLE stats_day
+                ADD COLUMN sessions INT UNSIGNED NOT NULL DEFAULT 0,
+                ADD COLUMN new_visitors INT UNSIGNED NOT NULL DEFAULT 0,
+                ADD COLUMN ret_visitors INT UNSIGNED NOT NULL DEFAULT 0,
+                ADD COLUMN act_sessions INT UNSIGNED NOT NULL DEFAULT 0",
+        ],
+        'sqlite' => [
+            "ALTER TABLE visits ADD COLUMN session TEXT NULL",
+            "ALTER TABLE visits ADD COLUMN ret_gap INTEGER NULL",
+            "ALTER TABLE visits ADD COLUMN visit_n INTEGER NULL",
+            "ALTER TABLE visits ADD COLUMN first_src TEXT NULL",
+            "ALTER TABLE visits ADD COLUMN first_age INTEGER NULL",
+            "CREATE INDEX IF NOT EXISTS ix_visits_date_session ON visits(visit_date, session)",
+            "CREATE TABLE IF NOT EXISTS stats_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                created_at TEXT NOT NULL,
+                visit_date TEXT NOT NULL,
+                visitor TEXT NOT NULL,
+                session TEXT NULL,
+                name TEXT NOT NULL,
+                meta TEXT NULL
+            )",
+            "CREATE INDEX IF NOT EXISTS ix_stats_events_date ON stats_events(visit_date, session)",
+            "ALTER TABLE stats_day ADD COLUMN sessions INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE stats_day ADD COLUMN new_visitors INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE stats_day ADD COLUMN ret_visitors INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE stats_day ADD COLUMN act_sessions INTEGER NOT NULL DEFAULT 0",
+        ],
+    ],
 ];
