@@ -228,13 +228,18 @@ export class Canvas {
 
     // Strumenti di creazione
     if (this.tool === 'entity') {
-      const e = newEntity(nextName(model.entities, t('editor.default_entity')), this.snapV(world.x), this.snapV(world.y));
-      model.entities.push(e);
-      store.select('entity:' + e.id);
-      store.commit();
-      this.setTool('select');
-      this.onCreated('entity', e.id);
-      return;
+      if (hit && hit.kind === 'entity' || this.insideShape(world)) {
+        // clic su un'entità che c'è già: la si seleziona invece di crearne un'altra sopra
+        this.setTool('select');
+      } else {
+        const e = newEntity(nextName(model.entities, t('editor.default_entity')), this.snapV(world.x), this.snapV(world.y));
+        model.entities.push(e);
+        store.select('entity:' + e.id);
+        store.commit();
+        this.setTool('select');
+        this.onCreated('entity', e.id);
+        return;
+      }
     }
     if (this.tool === 'note') {
       let target = null;
@@ -578,13 +583,38 @@ export class Canvas {
     if (d.moved) this.store.commit({ source: 'canvas' });
   }
 
+  /**
+   * Elemento sotto il puntatore. Durante un trascinamento il foglio "cattura"
+   * il puntatore, quindi click e doppio clic arrivano al foglio intero e non
+   * all'entità: in quel caso si guarda che cosa c'è davvero in quel punto.
+   */
+  hitAt(ev) {
+    const direct = this.hit(ev);
+    if (direct) return direct;
+    const under = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(ev.clientX, ev.clientY) : null;
+    if (!under || !this.svg.contains(under)) return null;
+    return this.hit({ target: under });
+  }
+
+  /** Vero se il punto (coordinate del foglio) cade dentro un'entità o un commento */
+  insideShape(world) {
+    const L = this.layout;
+    if (!L) return false;
+    const inside = (g) => g && world.x >= g.x && world.x <= g.x + g.w && world.y >= g.y && world.y <= g.y + g.h;
+    for (const g of L.entities.values()) if (inside(g)) return true;
+    for (const g of L.notes.values()) if (inside(g)) return true;
+    return false;
+  }
+
   onDoubleClick(ev) {
     if (this.readOnly) return;
-    const hit = this.hit(ev);
+    const hit = this.hitAt(ev);
     const model = this.store.model;
     if (!hit) {
       if (this.tool !== 'select') return;
       const world = this.toWorld(ev.clientX, ev.clientY);
+      // il doppio clic su uno spazio vuoto crea un'entità, mai sopra a una che c'è già
+      if (this.insideShape(world)) return;
       const e = newEntity(nextName(model.entities, t('editor.default_entity')), this.snapV(world.x), this.snapV(world.y));
       model.entities.push(e);
       this.store.select('entity:' + e.id);
