@@ -129,7 +129,7 @@ php ~/repositories/ertosql/cli/create-admin.php you@example.com --name="Your Nam
 If the email does not exist a new administrator is created; if it exists the
 user becomes an administrator and, if you give a password, the password is
 replaced. Without `--password` the script asks for it without showing it.
-(With deploy option B the path is `~/ertosql_app/cli/create-admin.php`.)
+(If the repository is in `public_html`, the path is `~/public_html/cli/create-admin.php`.)
 
 ## Updates
 
@@ -162,7 +162,7 @@ If you prefer a fixed time, add a cPanel **Cron Job**, for example every night:
 php /home/ACCOUNT/repositories/ertosql/cli/cleanup.php
 ```
 
-(with option B the path is `/home/ACCOUNT/ertosql_app/cli/cleanup.php`).
+(if the repository is in `public_html`, the path is `/home/ACCOUNT/public_html/cli/cleanup.php`).
 
 ## Configuration
 
