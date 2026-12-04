@@ -815,12 +815,17 @@ function layoutGeneralizations(model, L) {
       hubM = parentEdge + sgn * Math.max(18, Math.min(gap * 0.45, 60));
       hubC = pg['c' + C];
     }
-    const hub = pt(hubM, hubC);
-
     // Gambo dal genitore al livello del raccordo
     const lo = pg[C] + 14;
     const hi = pg[C] + pg[CZ] - 14;
     const stemC = Math.max(lo, Math.min(hi, hubC));
+    // Il raccordo spostato a mano resta sulla barra, tra il gambo e le figlie:
+    // spostandolo di lato la barra non si allunga verso il vuoto
+    if (manual) {
+      const span = [stemC, ...kids.map((k) => k['c' + C])];
+      hubC = Math.max(Math.min(...span), Math.min(Math.max(...span), hubC));
+    }
+    const hub = pt(hubM, hubC);
     const reaches = sgn * (hubM - parentEdge) > 8;
     const stem = reaches ? [pt(parentEdge, stemC), pt(hubM, stemC)] : [rectBorder(pg, hub.x, hub.y), hub];
     const branches = [];
