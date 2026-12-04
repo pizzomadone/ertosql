@@ -254,9 +254,9 @@ export class Panel {
     const notation = h('div', { class: 'notation-pick', role: 'radiogroup', 'aria-label': t('editor.notation') },
       ['box', 'chen', 'crow'].map((n) => h('button', {
         type: 'button', role: 'radio', class: 'notation-option', 'aria-checked': m.notation === n ? 'true' : 'false',
-        title: t('editor.notation_' + n + '_for'),
+        title: t('editor.notation_' + n) + ' — ' + t('editor.notation_' + n + '_for'),
         onclick: () => this.onNotation(n),
-      }, h('span', { class: 'notation-icon notation-icon-' + n, 'aria-hidden': 'true' }), h('span', {}, t('editor.notation_' + n)))));
+      }, h('span', { class: 'notation-icon notation-icon-' + n, 'aria-hidden': 'true' }), h('span', {}, t('editor.notation_short_' + n)))));
 
     const settings = [];
     if (m.notation === 'chen') {

@@ -313,6 +313,8 @@ return [
         'fullscreen_exit' => 'Quitter le plein écran',
         'sheet_handle' => 'Hauteur du panneau : faites glisser pour la changer, touchez pour agrandir ou réduire le panneau',
         'toggle_panel' => 'Afficher ou masquer le panneau des propriétés',
+        'panel_close' => 'Fermer le panneau',
+        'panel_open' => 'Ouvrir le panneau',
         'attr_delete' => 'Supprimer l’attribut {name}',
         'add_attribute' => '+ Ajouter un attribut',
         'no_attributes_entity' => 'Aucun attribut. Le premier que vous ajoutez devient la clé (PK).',

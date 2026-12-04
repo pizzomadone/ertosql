@@ -313,6 +313,8 @@ return [
         'fullscreen_exit' => 'Salir de pantalla completa',
         'sheet_handle' => 'Altura del panel: arrastra para cambiarla, toca para ampliar o reducir el panel',
         'toggle_panel' => 'Mostrar u ocultar el panel de propiedades',
+        'panel_close' => 'Cerrar el panel',
+        'panel_open' => 'Abrir el panel',
         'attr_delete' => 'Eliminar el atributo {name}',
         'add_attribute' => '+ Añadir atributo',
         'no_attributes_entity' => 'Sin atributos. El primero que añadas será la clave (PK).',

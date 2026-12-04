@@ -320,6 +320,8 @@ return [
         'fullscreen_exit' => 'Exit full screen',
         'sheet_handle' => 'Panel height: drag to change it, tap to enlarge or shrink the panel',
         'toggle_panel' => 'Show or hide the properties panel',
+        'panel_close' => 'Close the panel',
+        'panel_open' => 'Open the panel',
         'attr_delete' => 'Delete the attribute {name}',
         'add_attribute' => '+ Add attribute',
         'no_attributes_entity' => 'No attributes yet. The first one you add becomes the key (PK).',

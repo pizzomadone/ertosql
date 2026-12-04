@@ -421,9 +421,9 @@ window.addEventListener('resize', () => {
 // ---------------------------------------------------------------------
 // Computer: pannello delle proprietà che si può nascondere
 // ---------------------------------------------------------------------
-// Nascosto, il disegno prende tutta la larghezza; se poi si seleziona qualcosa
-// compare in alto a destra il pulsante "Proprietà" per riaprirlo. La scelta
-// resta salvata. Senza una scelta salvata, nelle finestre strette (meno di
+// Si chiude con » in alto nel pannello (o il pulsante nella barra, o il tasto P):
+// resta una striscia sottile "« Proprietà" sul bordo destro per riaprirlo, che
+// si colora quando c'è qualcosa di selezionato. La scelta resta salvata. Senza una scelta salvata, nelle finestre strette (meno di
 // 1200 px) parte nascosto.
 const PANEL_KEY = 'ertosql_panel_hidden';
 function setPanelHidden(hidden, remember) {
@@ -443,7 +443,8 @@ function togglePanel() {
   setPanelHidden(saved === null ? window.innerWidth < 1200 : saved === '1', false);
 })();
 $('btn-panel').addEventListener('click', togglePanel);
-$('panel-peek').addEventListener('click', () => setPanelHidden(false, true));
+$('sheet-collapse').addEventListener('click', () => setPanelHidden(true, true));
+$('sheet-expand').addEventListener('click', () => setPanelHidden(false, true));
 
 // Schermo intero (telefoni Android, tablet e computer): via la barra del browser, più spazio per il disegno
 const fsBtn = document.querySelector('[data-action="fullscreen"]');

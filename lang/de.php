@@ -316,6 +316,8 @@ return [
         'fullscreen_exit' => 'Vollbild beenden',
         'sheet_handle' => 'Höhe des Bereichs: ziehen, um sie zu ändern, tippen, um den Bereich zu vergrößern oder zu verkleinern',
         'toggle_panel' => 'Eigenschaftenbereich ein- oder ausblenden',
+        'panel_close' => 'Bereich schließen',
+        'panel_open' => 'Bereich öffnen',
         'attr_delete' => 'Attribut {name} löschen',
         'add_attribute' => '+ Attribut hinzufügen',
         'no_attributes_entity' => 'Noch keine Attribute. Das erste, das du hinzufügst, wird zum Schlüssel (PK).',

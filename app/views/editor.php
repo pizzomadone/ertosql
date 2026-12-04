@@ -18,6 +18,8 @@ $icon = function (string $name): string {
         'chevron' => '<path d="M6 9l5 5 5-5"/>',
         'panel' => '<rect x="2.5" y="4" width="17" height="14" rx="1.5"/><path d="M13.5 4v14"/>',
         'fullscreen' => '<path d="M3 8V3h5M14 3h5v5M19 14v5h-5M8 19H3v-5"/>',
+        'collapse' => '<path d="M6 6l5 5-5 5M12 6l5 5-5 5"/>',
+        'expand' => '<path d="M16 6l-5 5 5 5M10 6l-5 5 5 5"/>',
     ];
     return '<svg viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($paths[$name] ?? '') . '</svg>';
 };
@@ -137,7 +139,6 @@ include __DIR__ . '/partials/head.php';
     <div class="ed-work">
         <div id="canvas-wrap" class="canvas-wrap" data-tool="select" tabindex="-1">
             <p id="canvas-hint" class="canvas-hint" hidden></p>
-            <button type="button" id="panel-peek" class="panel-peek"><?= $icon('panel') ?> <?= e(t('editor.properties')) ?></button>
             <div id="canvas-empty" class="canvas-empty" hidden>
                 <h2><?= e(t('editor.empty_title')) ?></h2>
                 <p><?= e(t('editor.empty_text')) ?></p>
@@ -157,6 +158,8 @@ include __DIR__ . '/partials/head.php';
 
     <aside id="sheet" class="ed-sheet" aria-label="<?= e(t('editor.properties')) ?>">
         <button type="button" id="sheet-handle" class="sheet-handle" aria-label="<?= e(t('editor.sheet_handle')) ?>" title="<?= e(t('editor.sheet_handle')) ?>"><span aria-hidden="true"></span></button>
+        <button type="button" id="sheet-collapse" class="icon-btn sheet-collapse" aria-label="<?= e(t('editor.panel_close')) ?>" title="<?= e(t('editor.panel_close')) ?> (P)"><?= $icon('collapse') ?></button>
+        <button type="button" id="sheet-expand" class="sheet-expand" aria-label="<?= e(t('editor.panel_open')) ?>" title="<?= e(t('editor.panel_open')) ?> (P)"><?= $icon('expand') ?><span><?= e(t('editor.properties')) ?></span></button>
         <div id="panel" class="ed-panel"></div>
     </aside>
 </div>
