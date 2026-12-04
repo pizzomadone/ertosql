@@ -384,6 +384,12 @@ $tot = $overview['totals'];
                                     </ol>
                                 <?php endif; ?>
                             </div>
+                            <form class="visit-delete" method="post" action="<?= e(url('/admin/visits/delete')) ?>" data-confirm="<?= e(t('admin.v_delete_confirm')) ?>">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="day" value="<?= e($day) ?>">
+                                <input type="hidden" name="key" value="<?= e($s['key']) ?>">
+                                <button class="linkish" type="submit"><?= e(t('admin.v_delete')) ?></button>
+                            </form>
                         </div>
                     </details>
                 <?php endforeach; ?>
@@ -397,6 +403,7 @@ $tot = $overview['totals'];
                 </nav>
             <?php endif; ?>
         <?php endif; ?>
+        <p class="field-hint visit-privacy"><?= e(t('admin.v_admin_hint')) ?></p>
         <p class="field-hint visit-privacy"><?= e(t('admin.v_privacy')) ?></p>
     <?php endif; ?>
 </div>

@@ -156,6 +156,20 @@ final class AdminController
         ]);
     }
 
+    /** Toglie una visita dalle statistiche (es. una propria, fatta prima di entrare) */
+    public function deleteVisit(): void
+    {
+        Auth::requireAdmin();
+        Csrf::check();
+        $day = (string) ($_POST['day'] ?? '');
+        $key = (string) ($_POST['key'] ?? '');
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) && preg_match('/^[a-f0-9]{16}$/', $key)) {
+            Stats::deleteSession($day, $key);
+            flash('success', t('admin.v_deleted'));
+        }
+        redirect('/admin/visits?' . http_build_query(['day' => $day]) . '#byday');
+    }
+
     /** Visite in CSV: un giorno (con i filtri) oppure tutti i giorni disponibili */
     public function visitsCsv(): void
     {

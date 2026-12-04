@@ -547,6 +547,8 @@ kbd {
 .chip.ch-email, .chip.ch-campaign, .chip.ch-ads { background: #e3f3f3; color: #1c6262; }
 .visit-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem 2rem; padding: 0.8rem 0.8rem 1.1rem 4.4rem; background: var(--paper); border-top: 1px dashed var(--line); }
 .visit-body dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.45rem 1rem; margin: 0; }
+.visit-delete { grid-column: 1 / -1; margin: 0; text-align: right; }
+.visit-delete .linkish { color: var(--red); }
 .visit-body dt { font-weight: 700; color: var(--ink-2); }
 .visit-body dd { margin: 0; overflow-wrap: anywhere; }
 .visit-path h4 { font-size: 0.8125rem; color: var(--ink-2); margin: 0 0 0.3rem; }

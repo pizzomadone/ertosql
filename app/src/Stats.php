@@ -69,6 +69,112 @@ final class Stats
         return false;
     }
 
+    /**
+     * Pagine viste e azioni registrate da questo browser nella sessione corrente:
+     * se poi entra un amministratore, si sa esattamente cosa togliere.
+     * @param string|int $item
+     */
+    private static function remember(string $list, $item): void
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            return;
+        }
+        $items = (array) ($_SESSION[$list] ?? []);
+        $items[] = $item;
+        $_SESSION[$list] = array_slice($items, -300);
+    }
+
+    /**
+     * Un amministratore non va mai contato. Appena entra:
+     *  - il suo browser riceve il cookie di esclusione (ertosql_nostats), così
+     *    non viene contato nemmeno dopo l'uscita dall'account;
+     *  - le pagine e le azioni registrate da questo browser prima dell'accesso
+     *    vengono tolte dalle statistiche.
+     */
+    public static function excludeAdminBrowser(): void
+    {
+        try {
+            if (!config('stats.exclude_admins', true) || !is_admin() || !App::get()->hasDb()) {
+                return;
+            }
+            $today = date('Y-m-d');
+            if (!self::optedOut() || ($_SESSION['_stats_admin'] ?? '') !== $today) {
+                // rinnovato una volta al giorno: resta valido finché l'amministratore usa il sito
+                Session::setCookie(self::OPT_OUT_COOKIE, '1', time() + 365 * 86400);
+                $_SESSION['_stats_admin'] = $today;
+            }
+            $tokens = array_values(array_filter((array) ($_SESSION['_stats_views'] ?? []), function ($t) {
+                return is_string($t) && preg_match('/^[a-f0-9]{16}$/', $t);
+            }));
+            $eventIds = array_values(array_filter(array_map('intval', (array) ($_SESSION['_stats_events'] ?? []))));
+            unset($_SESSION['_stats_views'], $_SESSION['_stats_events']);
+            if (!$tokens && !$eventIds) {
+                return;
+            }
+            $visitIds = [];
+            foreach (array_chunk($tokens, 100) as $chunk) {
+                $in = implode(',', array_fill(0, count($chunk), '?'));
+                foreach (db()->all("SELECT id FROM visits WHERE view_token IN ($in)", $chunk) as $r) {
+                    $visitIds[] = (int) $r['id'];
+                }
+            }
+            self::deleteRecorded($visitIds, $eventIds);
+        } catch (\Throwable $e) {
+            Log::error('Stats::excludeAdminBrowser ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Toglie una visita (tutte le sue pagine e azioni) dalle statistiche.
+     * @return int pagine viste cancellate
+     */
+    public static function deleteSession(string $day, string $key): int
+    {
+        $db = db();
+        $where = 'visit_date = ? AND (session = ? OR (session IS NULL AND visitor = ?))';
+        $params = [$day, $key, $key];
+        $visitIds = array_map('intval', array_column($db->all("SELECT id FROM visits WHERE $where", $params), 'id'));
+        $eventIds = array_map('intval', array_column($db->all("SELECT id FROM stats_events WHERE $where", $params), 'id'));
+        self::deleteRecorded($visitIds, $eventIds);
+        return count($visitIds);
+    }
+
+    /**
+     * Cancella pagine viste e azioni e corregge i totali: contatori delle azioni
+     * e riassunti dei giorni già chiusi.
+     * @param int[] $visitIds
+     * @param int[] $eventIds
+     */
+    private static function deleteRecorded(array $visitIds, array $eventIds): void
+    {
+        if (!$visitIds && !$eventIds) {
+            return;
+        }
+        $db = db();
+        $days = [];
+        foreach (array_chunk($eventIds, 200) as $chunk) {
+            $in = implode(',', array_fill(0, count($chunk), '?'));
+            foreach ($db->all("SELECT visit_date, name, COUNT(*) AS n FROM stats_events WHERE id IN ($in) GROUP BY visit_date, name", $chunk) as $r) {
+                $n = (int) $r['n'];
+                $db->run("UPDATE stats_daily SET views = CASE WHEN views > ? THEN views - ? ELSE 0 END WHERE day = ? AND dim = 'event' AND value = ?",
+                    [$n, $n, (string) $r['visit_date'], (string) $r['name']]);
+                $days[(string) $r['visit_date']] = true;
+            }
+            $db->run("DELETE FROM stats_events WHERE id IN ($in)", $chunk);
+        }
+        foreach (array_chunk($visitIds, 200) as $chunk) {
+            $in = implode(',', array_fill(0, count($chunk), '?'));
+            foreach ($db->all("SELECT DISTINCT visit_date FROM visits WHERE id IN ($in)", $chunk) as $r) {
+                $days[(string) $r['visit_date']] = true;
+            }
+            $db->run("DELETE FROM visits WHERE id IN ($in)", $chunk);
+        }
+        foreach (array_keys($days) as $day) {
+            StatsRollup::refreshDay($day);
+        }
+        StatsSessions::clearCache();
+    }
+
     public static function visitorHash(): string
     {
         $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
@@ -175,6 +281,7 @@ final class Stats
                 'session' => $session,
             ]);
             self::$viewToken = $token;
+            self::remember('_stats_views', $token);
         } catch (\Throwable $e) {
             Log::error('Stats::recordVisit ' . $e->getMessage());
         }
@@ -345,7 +452,7 @@ final class Stats
             $today = date('Y-m-d');
             $session = db()->value('SELECT session FROM visits WHERE visit_date = ? AND visitor = ? ORDER BY id DESC LIMIT 1', [$today, $visitor]);
             $meta = $meta !== null ? mb_substr((string) preg_replace('/[^\w .:\/+-]/u', '', $meta), 0, 60) : null;
-            db()->insert('stats_events', [
+            $id = db()->insert('stats_events', [
                 'created_at' => now(),
                 'visit_date' => $today,
                 'visitor' => $visitor,
@@ -353,6 +460,7 @@ final class Stats
                 'name' => $name,
                 'meta' => $meta !== '' ? $meta : null,
             ]);
+            self::remember('_stats_events', $id);
         } catch (\Throwable $e) {
             Log::error('Stats::recordEvent ' . $e->getMessage());
         }

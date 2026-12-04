@@ -75,6 +75,7 @@ final class App
             Migrator::ensure($app->db);
             if (PHP_SAPI !== 'cli') {
                 Auth::init();
+                Stats::excludeAdminBrowser();
             }
             Maintenance::maybeRun($app->db);
         }

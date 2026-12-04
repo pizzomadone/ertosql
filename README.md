@@ -314,7 +314,15 @@ country, device, landing page and day of the week, the visits, the share of
 returning visitors, pages per visit, median active time, the share of visits
 that open the editor and that get a result (SQL copied or downloaded,
 export, project saved or shared, import) and sign-ups. Signed-in visitors
-appear only as “signed in”, never by name.
+appear only as “signed in”, never by name. Any visit can be removed from
+the statistics (open it, “Remove from statistics”): its pages and actions
+are deleted and the totals of that day recalculated.
+
+Administrators are never counted. When an administrator signs in, the
+browser gets the `ertosql_nostats` cookie, so it stays excluded after
+signing out too, and the pages it opened in the same browser session just
+before signing in are removed. A phone or another computer is excluded from
+the first time the administrator signs in on it.
 
 ## SEO
 

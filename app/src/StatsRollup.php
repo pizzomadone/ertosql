@@ -147,6 +147,30 @@ final class StatsRollup
     }
 
     /**
+     * Ricalcola un giorno già riassunto dopo che alcune visite sono state tolte
+     * (es. quelle di un amministratore). I giorni non ancora riassunti si
+     * calcolano comunque dalle visite dettagliate.
+     */
+    public static function refreshDay(string $day): void
+    {
+        $until = self::rolledUntil();
+        if ($until === null || $day > $until) {
+            return;
+        }
+        if (self::compute($day, true)['day']['views'] > 0) {
+            self::rollupDay($day);
+            return;
+        }
+        // Nessuna visita rimasta: via i totali ricavati dalle visite, restano i contatori
+        $db = db();
+        $in = implode(',', array_fill(0, count(self::COUNTER_DIMS), '?'));
+        $db->transaction(function () use ($db, $day, $in) {
+            $db->run("DELETE FROM stats_daily WHERE day = ? AND dim NOT IN ($in)", array_merge([$day], self::COUNTER_DIMS));
+            $db->run('DELETE FROM stats_day WHERE day = ?', [$day]);
+        });
+    }
+
+    /**
      * Totali di un giorno calcolati dalle visite dettagliate.
      * @return array{day:array<string,int>,dims:array<string,array<string,array{views:int,visitors:int,total:int}>>}
      */

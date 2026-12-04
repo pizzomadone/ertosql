@@ -70,6 +70,7 @@ $router->post('/api/hit', [ProjectApiController::class, 'hit']);
 $router->get('/admin', [AdminController::class, 'stats']);
 $router->get('/admin/visits', [AdminController::class, 'visits']);
 $router->get('/admin/visits.csv', [AdminController::class, 'visitsCsv']);
+$router->post('/admin/visits/delete', [AdminController::class, 'deleteVisit']);
 $router->get('/admin/users', [AdminController::class, 'users']);
 $router->post('/admin/users/{id}/role', [AdminController::class, 'toggleRole']);
 $router->post('/admin/users/{id}/delete', [AdminController::class, 'deleteUser']);
