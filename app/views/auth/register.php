@@ -6,8 +6,12 @@
     <p class="lead"><?= e(t('auth.register_lead')) ?></p>
     <form method="post" action="<?= e(url('/register')) ?>">
         <?= csrf_field() ?>
-        <label class="field"><span class="field-label"><?= e(t('auth.name')) ?></span>
-            <input class="input" type="text" name="name" value="<?= e(old('name')) ?>" required minlength="2" maxlength="100" autocomplete="name" autofocus></label>
+        <div class="grid-2">
+            <label class="field"><span class="field-label"><?= e(t('auth.first_name')) ?></span>
+                <input class="input" type="text" name="name" value="<?= e(old('name')) ?>" required minlength="2" maxlength="100" autocomplete="given-name" autofocus></label>
+            <label class="field"><span class="field-label"><?= e(t('auth.surname')) ?></span>
+                <input class="input" type="text" name="surname" value="<?= e(old('surname')) ?>" required maxlength="100" autocomplete="family-name"></label>
+        </div>
         <label class="field"><span class="field-label"><?= e(t('auth.email')) ?></span>
             <input class="input" type="email" name="email" value="<?= e(old('email')) ?>" required autocomplete="email"></label>
         <label class="field"><span class="field-label"><?= e(t('auth.password')) ?></span>

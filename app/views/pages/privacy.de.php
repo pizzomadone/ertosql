@@ -25,7 +25,7 @@ $host = $legal['hosting'] !== '' ? '<strong>' . e($legal['hosting']) . '</strong
     <p><em>Rechtsgrundlage:</em> berechtigtes Interesse am Betrieb und Schutz der Website (Art. 6 Abs. 1 lit. f DSGVO).</p>
 
     <h3>Konto</h3>
-    <p>Wenn du dich registrierst, verarbeiten wir Name, E-Mail-Adresse, Passwort (nur als verschlüsselter Hash gespeichert, nie im Klartext), bevorzugte Sprache, Registrierungsdatum und Datum der letzten Anmeldung. Sie werden gebraucht, damit du dich anmelden kannst und deine Projekte gespeichert bleiben. Du kannst sie jederzeit auf der Seite <a href="<?= e(url('/account')) ?>">Konto</a> ändern oder das Konto löschen: Dabei werden auch alle deine Projekte sofort gelöscht.</p>
+    <p>Wenn du dich registrierst, verarbeiten wir Vorname, Nachname, E-Mail-Adresse, Passwort (nur als verschlüsselter Hash gespeichert, nie im Klartext), bevorzugte Sprache, Registrierungsdatum und Datum der letzten Anmeldung. Sie werden gebraucht, damit du dich anmelden kannst und deine Projekte gespeichert bleiben. Du kannst sie jederzeit auf der Seite <a href="<?= e(url('/account')) ?>">Konto</a> ändern oder das Konto löschen: Dabei werden auch alle deine Projekte sofort gelöscht.</p>
     <p><em>Rechtsgrundlage:</em> Erbringung des von dir gewünschten Dienstes (Art. 6 Abs. 1 lit. b DSGVO).</p>
 
     <h3>Projekte</h3>
@@ -60,7 +60,7 @@ $host = $legal['hosting'] !== '' ? '<strong>' . e($legal['hosting']) . '</strong
     <p><em>Rechtsgrundlage:</em> berechtigtes Interesse am störungsfreien Betrieb des Dienstes (Art. 6 Abs. 1 lit. f DSGVO).</p>
 
     <h2>Musst du Daten angeben?</h2>
-    <p>Nein. Du kannst den Editor ohne Konto nutzen. Name, E-Mail und Passwort werden nur für ein Konto gebraucht: Ohne sie können wir keins anlegen.</p>
+    <p>Nein. Du kannst den Editor ohne Konto nutzen. Vorname, Nachname, E-Mail und Passwort werden nur für ein Konto gebraucht: Ohne sie können wir keins anlegen.</p>
 
     <h2>Empfänger der Daten</h2>
     <p>Die Daten werden nicht verkauft und nicht zu kommerziellen Zwecken an Dritte weitergegeben. Zugriff haben nur:</p>

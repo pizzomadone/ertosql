@@ -25,7 +25,7 @@ $host = $legal['hosting'] !== '' ? '<strong>' . e($legal['hosting']) . '</strong
     <p><em>Base legal:</em> interesse legítimo em fazer o site funcionar e protegê-lo (art. 6.º, n.º 1, alínea f, do RGPD).</p>
 
     <h3>Conta</h3>
-    <p>Se você se cadastrar, tratamos nome, e-mail, senha (guardada só como hash criptografado, nunca em texto aberto), idioma preferido, data de cadastro e data do último acesso. Eles servem para você entrar e para guardar os seus projetos. Você pode alterá-los ou excluir a conta quando quiser na página <a href="<?= e(url('/account')) ?>">Conta</a>: a exclusão apaga na hora também todos os seus projetos.</p>
+    <p>Se você se cadastrar, tratamos nome, sobrenome, e-mail, senha (guardada só como hash criptografado, nunca em texto aberto), idioma preferido, data de cadastro e data do último acesso. Eles servem para você entrar e para guardar os seus projetos. Você pode alterá-los ou excluir a conta quando quiser na página <a href="<?= e(url('/account')) ?>">Conta</a>: a exclusão apaga na hora também todos os seus projetos.</p>
     <p><em>Base legal:</em> execução do serviço que você pediu (art. 6.º, n.º 1, alínea b, do RGPD).</p>
 
     <h3>Projetos</h3>
@@ -60,7 +60,7 @@ $host = $legal['hosting'] !== '' ? '<strong>' . e($legal['hosting']) . '</strong
     <p><em>Base legal:</em> interesse legítimo no bom funcionamento do serviço (art. 6.º, n.º 1, alínea f, do RGPD).</p>
 
     <h2>Você é obrigado a fornecer os dados?</h2>
-    <p>Não. Você pode usar o editor sem conta. Nome, e-mail e senha só são necessários para criar uma conta: sem eles não é possível criá-la.</p>
+    <p>Não. Você pode usar o editor sem conta. Nome, sobrenome, e-mail e senha só são necessários para criar uma conta: sem eles não é possível criá-la.</p>
 
     <h2>Com quem os dados são compartilhados</h2>
     <p>Os dados não são vendidos nem cedidos a terceiros para fins comerciais. Só podem acessá-los:</p>

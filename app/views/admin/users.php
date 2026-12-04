@@ -18,7 +18,7 @@
             <tbody>
             <?php foreach ($users as $u): ?>
                 <tr>
-                    <td><?= e($u['name']) ?></td>
+                    <td><?= e(full_name($u)) ?></td>
                     <td><?= e($u['email']) ?></td>
                     <td><?= e($u['role'] === 'admin' ? t('admin.role_admin') : t('admin.role_user')) ?></td>
                     <td class="num"><?= (int) $u['projects'] ?></td>
@@ -31,7 +31,7 @@
                             <button class="linkish" type="submit"><?= e($u['role'] === 'admin' ? t('admin.make_user') : t('admin.make_admin')) ?></button>
                         </form>
 
-                        <form method="post" action="<?= e(url('/admin/users/' . (int) $u['id'] . '/delete')) ?>" data-confirm="<?= e(t('admin.delete_user_confirm', ['name' => $u['name']])) ?>">
+                        <form method="post" action="<?= e(url('/admin/users/' . (int) $u['id'] . '/delete')) ?>" data-confirm="<?= e(t('admin.delete_user_confirm', ['name' => full_name($u)])) ?>">
                             <?= csrf_field() ?>
                             <button class="linkish" type="submit"><?= e(t('common.delete')) ?></button>
                         </form>

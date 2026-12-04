@@ -26,11 +26,16 @@ final class AccountController
         Csrf::check();
         $user = (array) Auth::user();
         $name = trim((string) ($_POST['name'] ?? ''));
+        $surname = trim((string) ($_POST['surname'] ?? ''));
         $email = mb_strtolower(trim((string) ($_POST['email'] ?? '')));
         $lang = (string) ($_POST['lang'] ?? I18n::lang());
 
         if (mb_strlen($name) < 2 || mb_strlen($name) > 100) {
             flash('error', t('auth.err_name'));
+            redirect('/account');
+        }
+        if ($surname === '' || mb_strlen($surname) > 100) {
+            flash('error', t('auth.err_surname'));
             redirect('/account');
         }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -44,7 +49,7 @@ final class AccountController
         if (!isset(I18n::available()[$lang])) {
             $lang = I18n::lang();
         }
-        db()->update('users', ['name' => $name, 'email' => $email, 'lang' => $lang], 'id = :id', ['id' => (int) $user['id']]);
+        db()->update('users', ['name' => $name, 'surname' => $surname, 'email' => $email, 'lang' => $lang], 'id = :id', ['id' => (int) $user['id']]);
         flash('success', t('account.saved'));
         redirect('/account');
     }

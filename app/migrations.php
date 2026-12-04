@@ -381,4 +381,14 @@ return [
             "ALTER TABLE stats_day ADD COLUMN act_sessions INTEGER NOT NULL DEFAULT 0",
         ],
     ],
+
+    // v5: cognome nella registrazione (vuoto per gli utenti già iscritti)
+    5 => [
+        'mysql' => [
+            "ALTER TABLE users ADD COLUMN surname VARCHAR(100) NULL AFTER name",
+        ],
+        'sqlite' => [
+            "ALTER TABLE users ADD COLUMN surname TEXT NULL",
+        ],
+    ],
 ];

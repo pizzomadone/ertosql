@@ -31,6 +31,12 @@ function t(string $key, array $params = []): string
     return I18n::t($key, $params);
 }
 
+/** Nome e cognome di un utente (il cognome manca per chi si è iscritto prima che venisse chiesto) */
+function full_name(array $user, string $nameKey = 'name', string $surnameKey = 'surname'): string
+{
+    return trim((string) ($user[$nameKey] ?? '') . ' ' . (string) ($user[$surnameKey] ?? ''));
+}
+
 /** Escape HTML */
 function e($value): string
 {

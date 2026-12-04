@@ -22,7 +22,7 @@ final class Auth
         self::$loaded = true;
         $id = (int) ($_SESSION['user_id'] ?? 0);
         if ($id > 0) {
-            self::$user = db()->one('SELECT id, name, email, role, lang, created_at FROM users WHERE id = ?', [$id]);
+            self::$user = db()->one('SELECT id, name, surname, email, role, lang, created_at FROM users WHERE id = ?', [$id]);
             if (!self::$user) {
                 unset($_SESSION['user_id']);
             }
@@ -72,7 +72,7 @@ final class Auth
         Session::regenerate();
         $_SESSION['user_id'] = (int) $row['id'];
         db()->update('users', ['last_login_at' => now()], 'id = :id', ['id' => (int) $row['id']]);
-        self::$user = db()->one('SELECT id, name, email, role, lang, created_at FROM users WHERE id = ?', [(int) $row['id']]);
+        self::$user = db()->one('SELECT id, name, surname, email, role, lang, created_at FROM users WHERE id = ?', [(int) $row['id']]);
         if ($remember) {
             self::issueRememberToken((int) $row['id']);
         }

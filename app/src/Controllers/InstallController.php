@@ -46,6 +46,7 @@ final class InstallController
             'username' => trim((string) ($_POST['db_user'] ?? '')),
             'password' => (string) ($_POST['db_pass'] ?? ''),
             'admin_name' => trim((string) ($_POST['admin_name'] ?? '')),
+            'admin_surname' => trim((string) ($_POST['admin_surname'] ?? '')),
             'admin_email' => mb_strtolower(trim((string) ($_POST['admin_email'] ?? ''))),
             'admin_password' => (string) ($_POST['admin_password'] ?? ''),
             'mail_from' => trim((string) ($_POST['mail_from'] ?? '')),
@@ -61,6 +62,9 @@ final class InstallController
         }
         if (mb_strlen($in['admin_name']) < 2) {
             $errors[] = t('auth.err_name');
+        }
+        if ($in['admin_surname'] === '' || mb_strlen($in['admin_surname']) > 100) {
+            $errors[] = t('auth.err_surname');
         }
         if (!filter_var($in['admin_email'], FILTER_VALIDATE_EMAIL)) {
             $errors[] = t('auth.err_email');
@@ -101,12 +105,14 @@ final class InstallController
         if ($existing) {
             $db->update('users', [
                 'name' => $in['admin_name'],
+                'surname' => $in['admin_surname'],
                 'password_hash' => Auth::hashPassword($in['admin_password']),
                 'role' => 'admin',
             ], 'id = :id', ['id' => (int) $existing['id']]);
         } else {
             $db->insert('users', [
                 'name' => $in['admin_name'],
+                'surname' => $in['admin_surname'],
                 'email' => $in['admin_email'],
                 'password_hash' => Auth::hashPassword($in['admin_password']),
                 'role' => 'admin',

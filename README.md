@@ -130,7 +130,7 @@ password, use the cPanel **Terminal** (or SSH):
 
 ```bash
 php ~/ertosql.com/cli/create-admin.php you@example.com
-php ~/ertosql.com/cli/create-admin.php you@example.com --name="Your Name" --password="..."
+php ~/ertosql.com/cli/create-admin.php you@example.com --name="First" --surname="Last" --password="..."
 ```
 
 If the email does not exist a new administrator is created; if it exists the

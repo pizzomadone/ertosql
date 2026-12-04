@@ -75,8 +75,12 @@ $driver = old('driver', $mysqlOk ? 'mysql' : 'sqlite');
             </div>
 
             <h2><?= e(t('install.admin')) ?></h2>
-            <label class="field"><span class="field-label"><?= e(t('auth.name')) ?></span>
-                <input class="input" type="text" name="admin_name" value="<?= e(old('admin_name')) ?>" required></label>
+            <div class="grid-2">
+                <label class="field"><span class="field-label"><?= e(t('auth.first_name')) ?></span>
+                    <input class="input" type="text" name="admin_name" value="<?= e(old('admin_name')) ?>" required autocomplete="given-name"></label>
+                <label class="field"><span class="field-label"><?= e(t('auth.surname')) ?></span>
+                    <input class="input" type="text" name="admin_surname" value="<?= e(old('admin_surname')) ?>" required maxlength="100" autocomplete="family-name"></label>
+            </div>
             <label class="field"><span class="field-label"><?= e(t('auth.email')) ?></span>
                 <input class="input" type="email" name="admin_email" value="<?= e(old('admin_email')) ?>" required></label>
             <label class="field"><span class="field-label"><?= e(t('auth.password')) ?></span>

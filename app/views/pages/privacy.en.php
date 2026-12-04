@@ -25,7 +25,7 @@ $host = $legal['hosting'] !== '' ? '<strong>' . e($legal['hosting']) . '</strong
     <p><em>Legal basis:</em> legitimate interest in running the site and keeping it secure (Article 6(1)(f) GDPR).</p>
 
     <h3>Account</h3>
-    <p>If you sign up we process your name, email address, password (stored only as an encrypted hash, never in plain text), preferred language, sign-up date and last sign-in date. We need them to let you sign in and to keep your projects. You can change them or delete your account at any time from the <a href="<?= e(url('/account')) ?>">Account</a> page: deleting it also deletes all your projects straight away.</p>
+    <p>If you sign up we process your first and last name, email address, password (stored only as an encrypted hash, never in plain text), preferred language, sign-up date and last sign-in date. We need them to let you sign in and to keep your projects. You can change them or delete your account at any time from the <a href="<?= e(url('/account')) ?>">Account</a> page: deleting it also deletes all your projects straight away.</p>
     <p><em>Legal basis:</em> performance of the service you asked for (Article 6(1)(b) GDPR).</p>
 
     <h3>Projects</h3>
@@ -60,7 +60,7 @@ $host = $legal['hosting'] !== '' ? '<strong>' . e($legal['hosting']) . '</strong
     <p><em>Legal basis:</em> legitimate interest in keeping the service working (Article 6(1)(f) GDPR).</p>
 
     <h2>Do you have to provide your data?</h2>
-    <p>No. You can use the editor without an account. Name, email and password are needed only to create an account: without them we can’t create one.</p>
+    <p>No. You can use the editor without an account. First name, last name, email and password are needed only to create an account: without them we can’t create one.</p>
 
     <h2>Who receives the data</h2>
     <p>Your data is not sold or passed on to anyone for commercial purposes. The only ones who may access it are:</p>

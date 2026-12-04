@@ -8,8 +8,12 @@
         <h2><?= e(t('account.profile')) ?></h2>
         <form method="post" action="<?= e(url('/account/profile')) ?>">
             <?= csrf_field() ?>
-            <label class="field"><span class="field-label"><?= e(t('auth.name')) ?></span>
-                <input class="input" type="text" name="name" value="<?= e($user['name']) ?>" required maxlength="100"></label>
+            <div class="grid-2">
+                <label class="field"><span class="field-label"><?= e(t('auth.first_name')) ?></span>
+                    <input class="input" type="text" name="name" value="<?= e($user['name']) ?>" required minlength="2" maxlength="100" autocomplete="given-name"></label>
+                <label class="field"><span class="field-label"><?= e(t('auth.surname')) ?></span>
+                    <input class="input" type="text" name="surname" value="<?= e((string) ($user['surname'] ?? '')) ?>" required maxlength="100" autocomplete="family-name"></label>
+            </div>
             <label class="field"><span class="field-label"><?= e(t('auth.email')) ?></span>
                 <input class="input" type="email" name="email" value="<?= e($user['email']) ?>" required></label>
             <?php if (count($languages) > 1): ?>

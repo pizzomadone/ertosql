@@ -26,7 +26,7 @@
             <?php foreach ($projects as $p): ?>
                 <tr>
                     <td><a href="<?= e(url('/p/' . $p['share_token'])) ?>"><?= e($p['title']) ?></a><?= (int) $p['share_enabled'] === 1 ? '' : ' <span class="muted">(' . e(t('admin.link_off')) . ')</span>' ?></td>
-                    <td><?= e($p['author'] ?: t('admin.guest')) ?></td>
+                    <td><?= e($p['author'] ? full_name($p, 'author', 'author_surname') : t('admin.guest')) ?></td>
                     <td><?= e(t('editor.notation_short_' . $p['notation'])) ?></td>
                     <td class="num"><?= (int) $p['views'] ?></td>
                     <td><?= e(format_date((string) $p['updated_at'], true)) ?></td>

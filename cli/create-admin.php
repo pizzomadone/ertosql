@@ -3,7 +3,7 @@
  * Crea un amministratore o recupera l'accesso a uno esistente (dal Terminale di cPanel):
  *
  *   php ~/ertosql.com/cli/create-admin.php email@esempio.it
- *   php ~/ertosql.com/cli/create-admin.php email@esempio.it --name="Mario Rossi" --password="..."
+ *   php ~/ertosql.com/cli/create-admin.php email@esempio.it --name="Mario" --surname="Rossi" --password="..."
  *
  * - se l'email non esiste, crea un nuovo utente amministratore;
  * - se esiste, lo rende amministratore e (se indichi una password) la sostituisce.
@@ -26,9 +26,9 @@ if (!$app->installed) {
 }
 
 $email = null;
-$opts = ['name' => null, 'password' => null];
+$opts = ['name' => null, 'surname' => null, 'password' => null];
 foreach (array_slice($argv, 1) as $arg) {
-    if (preg_match('/^--(name|password)=(.*)$/s', $arg, $m)) {
+    if (preg_match('/^--(name|surname|password)=(.*)$/s', $arg, $m)) {
         $opts[$m[1]] = $m[2];
     } elseif ($arg === '--help' || $arg === '-h') {
         $email = null;
@@ -38,7 +38,7 @@ foreach (array_slice($argv, 1) as $arg) {
     }
 }
 if ($email === null || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    fwrite(STDERR, "Usage: php cli/create-admin.php EMAIL [--name=\"Full name\"] [--password=\"...\"]\n");
+    fwrite(STDERR, "Usage: php cli/create-admin.php EMAIL [--name=\"First name\"] [--surname=\"Last name\"] [--password=\"...\"]\n");
     exit(1);
 }
 
@@ -86,6 +86,9 @@ if ($user) {
     if ($opts['name'] !== null && trim($opts['name']) !== '') {
         $fields['name'] = trim($opts['name']);
     }
+    if ($opts['surname'] !== null && trim($opts['surname']) !== '') {
+        $fields['surname'] = mb_substr(trim($opts['surname']), 0, 100);
+    }
     $db->update('users', $fields, 'id = :id', ['id' => (int) $user['id']]);
     if ($password !== '') {
         // Chiude le sessioni "ricordami" aperte con la vecchia password
@@ -107,8 +110,13 @@ if ($name === '') {
 if ($name === '') {
     $name = strstr($email, '@', true) ?: 'Admin';
 }
+$surname = $opts['surname'] !== null ? trim($opts['surname']) : '';
+if ($surname === '') {
+    $surname = trim($ask('Last name: '));
+}
 $db->insert('users', [
     'name' => mb_substr($name, 0, 80),
+    'surname' => $surname !== '' ? mb_substr($surname, 0, 100) : null,
     'email' => $email,
     'password_hash' => Auth::hashPassword($password),
     'role' => 'admin',

@@ -214,11 +214,11 @@ final class AdminController
         $params = [];
         $where = '';
         if ($q !== '') {
-            $where = 'WHERE u.name LIKE ? OR u.email LIKE ?';
-            $params = ['%' . $q . '%', '%' . $q . '%'];
+            $where = 'WHERE u.name LIKE ? OR u.surname LIKE ? OR u.email LIKE ?';
+            $params = ['%' . $q . '%', '%' . $q . '%', '%' . $q . '%'];
         }
         $users = db()->all(
-            "SELECT u.id, u.name, u.email, u.role, u.created_at, u.last_login_at,
+            "SELECT u.id, u.name, u.surname, u.email, u.role, u.created_at, u.last_login_at,
                     (SELECT COUNT(*) FROM projects p WHERE p.user_id = u.id) AS projects
              FROM users u {$where} ORDER BY u.created_at DESC LIMIT 500",
             $params
@@ -280,7 +280,7 @@ final class AdminController
         $total = (int) db()->value("SELECT COUNT(*) FROM projects p {$where}");
         $rows = db()->all(
             "SELECT p.id, p.title, p.notation, p.share_token, p.share_enabled, p.views, p.created_at, p.updated_at,
-                    p.expires_at, u.name AS author, u.email AS author_email, LENGTH(p.data) AS size
+                    p.expires_at, u.name AS author, u.surname AS author_surname, u.email AS author_email, LENGTH(p.data) AS size
              FROM projects p LEFT JOIN users u ON u.id = p.user_id {$where}
              ORDER BY p.updated_at DESC LIMIT " . $perPage . ' OFFSET ' . (($page - 1) * $perPage)
         );

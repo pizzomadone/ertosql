@@ -61,10 +61,11 @@ final class AuthController
             abort(403, t('auth.registration_closed'));
         }
         $name = trim((string) ($_POST['name'] ?? ''));
+        $surname = trim((string) ($_POST['surname'] ?? ''));
         $email = mb_strtolower(trim((string) ($_POST['email'] ?? '')));
         $password = (string) ($_POST['password'] ?? '');
         $confirm = (string) ($_POST['password_confirm'] ?? '');
-        remember_old(['name' => $name, 'email' => $email]);
+        remember_old(['name' => $name, 'surname' => $surname, 'email' => $email]);
 
         // Campo trappola per i bot: deve restare vuoto
         if (!empty($_POST['website'])) {
@@ -78,6 +79,9 @@ final class AuthController
         $errors = [];
         if (mb_strlen($name) < 2 || mb_strlen($name) > 100) {
             $errors[] = t('auth.err_name');
+        }
+        if ($surname === '' || mb_strlen($surname) > 100) {
+            $errors[] = t('auth.err_surname');
         }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 191) {
             $errors[] = t('auth.err_email');
@@ -103,6 +107,7 @@ final class AuthController
 
         $id = db()->insert('users', [
             'name' => $name,
+            'surname' => $surname,
             'email' => $email,
             'password_hash' => Auth::hashPassword($password),
             'role' => 'user',
