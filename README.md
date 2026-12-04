@@ -102,14 +102,11 @@ create by hand.
 
 ### 5. HTTPS
 
-Turn on the certificate in cPanel → **SSL/TLS Status** (AutoSSL). To force
-HTTPS, add at the top of `public/.htaccess`:
-
-```apache
-RewriteEngine On
-RewriteCond %{HTTPS} off
-RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
-```
+Turn on the certificate in cPanel → **SSL/TLS Status** (AutoSSL) and make
+sure `app_url` in `config/config.php` starts with `https://`. With
+`canonical_redirect` on (the default) the site itself sends every `http://`
+request to `https://`. Don't edit the `.htaccess` files of the repository:
+any file changed on the server blocks “Update from Remote”.
 
 ## Administrator
 
@@ -138,6 +135,18 @@ replaced. Without `--password` the script asks for it without showing it.
 (and, with option B, **Deploy HEAD Commit** as well). Database changes are
 applied automatically on the first visit after the update (migrations in
 `app/migrations.php`).
+
+If the site doesn't change after an update, look at *HEAD Commit* in the
+*Pull or Deploy* tab:
+
+- **it shows the latest commit**: the repository is up to date but the site
+  is served from a copy (option B): press **Deploy HEAD Commit**;
+- **it still shows the old commit**: the pull was refused, usually because a
+  file inside the repository folder was changed on the server (an edited
+  `.htaccess`, a file changed with the File Manager). In cPanel → *Terminal*
+  run `cd ~/repositories/ertosql && git status` to see which one, then
+  `git checkout -- <file>` to restore it (or `git stash`), and update again.
+  `config/config.php` is not tracked by Git and is never touched.
 
 ## Automatic cleanup
 
