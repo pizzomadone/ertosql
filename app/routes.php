@@ -45,6 +45,10 @@ $router->get('/login', [AuthController::class, 'showLogin'], ['name' => 'login',
 $router->post('/login', [AuthController::class, 'login']);
 $router->get('/register', [AuthController::class, 'showRegister'], ['name' => 'register', 'track' => true]);
 $router->post('/register', [AuthController::class, 'register']);
+$router->get('/verify-email', [AuthController::class, 'showVerifySent'], ['name' => 'verify_sent']);
+$router->post('/verify-email', [AuthController::class, 'resendVerification']);
+$router->get('/verify-email/{token}', [AuthController::class, 'showVerify'], ['name' => 'verify']);
+$router->post('/verify-email/{token}', [AuthController::class, 'verify']);
 $router->post('/logout', [AuthController::class, 'logout']);
 $router->get('/forgot-password', [AuthController::class, 'showForgot'], ['name' => 'forgot', 'track' => true]);
 $router->post('/forgot-password', [AuthController::class, 'forgot']);
@@ -75,6 +79,7 @@ $router->get('/admin/visits.csv', [AdminController::class, 'visitsCsv']);
 $router->post('/admin/visits/delete', [AdminController::class, 'deleteVisit']);
 $router->get('/admin/users', [AdminController::class, 'users']);
 $router->post('/admin/users/{id}/role', [AdminController::class, 'toggleRole']);
+$router->post('/admin/users/{id}/verify', [AdminController::class, 'verifyUser']);
 $router->post('/admin/users/{id}/delete', [AdminController::class, 'deleteUser']);
 $router->get('/admin/projects', [AdminController::class, 'projects']);
 $router->post('/admin/projects/{id}/delete', [AdminController::class, 'deleteProject']);

@@ -231,7 +231,7 @@ final class AdminController
         // Iscritti per nazionalità (tutti, non solo quelli filtrati)
         $nationalities = db()->all('SELECT nationality, COUNT(*) AS n FROM users GROUP BY nationality ORDER BY n DESC, nationality');
         $users = db()->all(
-            "SELECT u.id, u.name, u.surname, u.nationality, u.email, u.role, u.created_at, u.last_login_at,
+            "SELECT u.id, u.name, u.surname, u.nationality, u.email, u.email_verified_at, u.role, u.created_at, u.last_login_at,
                     (SELECT COUNT(*) FROM projects p WHERE p.user_id = u.id) AS projects
              FROM users u {$where} ORDER BY u.created_at DESC LIMIT 500",
             $params
@@ -262,6 +262,16 @@ final class AdminController
             db()->update('users', ['role' => $u['role'] === 'admin' ? 'user' : 'admin'], 'id = :id', ['id' => $id]);
             flash('success', t('admin.role_changed'));
         }
+        redirect('/admin/users');
+    }
+
+    /** Attiva a mano un account che non ha ricevuto (o non trova) l'email di conferma */
+    public function verifyUser(string $id): void
+    {
+        Auth::requireAdmin();
+        Csrf::check();
+        \App\EmailVerification::markVerified((int) $id);
+        flash('success', t('admin.user_verified'));
         redirect('/admin/users');
     }
 

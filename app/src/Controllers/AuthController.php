@@ -33,6 +33,11 @@ final class AuthController
             redirect('/login');
         }
         if (!Auth::attempt($email, $password, $remember)) {
+            if (Auth::$unverified) {
+                $_SESSION['_verify_email'] = $email;
+                flash('error', t('auth.not_verified'));
+                redirect('/verify-email');
+            }
             RateLimiter::hit($ipKey, 20, 900);
             RateLimiter::hit($mailKey, 8, 900);
             flash('error', t('auth.invalid_credentials'));
@@ -106,7 +111,10 @@ final class AuthController
         if (empty($_POST['privacy'])) {
             $errors[] = t('auth.err_privacy');
         }
-        if (!$errors && db()->value('SELECT id FROM users WHERE email = ?', [$email])) {
+        $existing = $errors ? null : db()->one('SELECT id, email_verified_at FROM users WHERE email = ?', [$email]);
+        // un account mai confermato con la stessa email si sovrascrive: chi ha davvero
+        // quella casella conferma con i propri dati (e nessuno può "occuparla" prima)
+        if ($existing && !\App\EmailVerification::pending($existing)) {
             $errors[] = t('auth.err_email_taken');
         }
         if ($errors) {
@@ -116,18 +124,33 @@ final class AuthController
             redirect('/register');
         }
 
-        $id = db()->insert('users', [
+        $fields = [
             'name' => $name,
             'surname' => $surname,
             'nationality' => $nationality,
-            'email' => $email,
             'password_hash' => Auth::hashPassword($password),
-            'role' => 'user',
             'lang' => \App\I18n::lang(),
-            'created_at' => now(),
-            'last_login_at' => null,
-        ]);
+        ];
+        $verify = \App\EmailVerification::enabled();
+        if ($existing) {
+            $id = (int) $existing['id'];
+            db()->update('users', $fields + ['created_at' => now()], 'id = :id', ['id' => $id]);
+        } else {
+            $id = db()->insert('users', $fields + [
+                'email' => $email,
+                'email_verified_at' => $verify ? null : now(),
+                'role' => 'user',
+                'created_at' => now(),
+                'last_login_at' => null,
+            ]);
+        }
         clear_old();
+        if ($verify) {
+            // l'account si attiva con il link mandato per email
+            \App\EmailVerification::send((int) $id);
+            $_SESSION['_verify_email'] = $email;
+            redirect('/verify-email');
+        }
         $user = db()->one('SELECT * FROM users WHERE id = ?', [$id]);
         Auth::login((array) $user, true);
         \App\Stats::recordEvent('signup', null, true);
@@ -210,10 +233,79 @@ final class AuthController
             redirect('/reset-password/' . $token);
         }
         db()->update('users', ['password_hash' => Auth::hashPassword($password)], 'id = :id', ['id' => (int) $row['user_id']]);
+        // il link è arrivato a quella casella: l'email è confermata
+        db()->run('UPDATE users SET email_verified_at = ? WHERE id = ? AND email_verified_at IS NULL', [now(), (int) $row['user_id']]);
         db()->run('DELETE FROM password_resets WHERE user_id = ?', [(int) $row['user_id']]);
         db()->run('DELETE FROM auth_tokens WHERE user_id = ?', [(int) $row['user_id']]);
         flash('success', t('auth.reset_done'));
         redirect('/login');
+    }
+
+    // -----------------------------------------------------------------
+    // Conferma dell'email
+    // -----------------------------------------------------------------
+
+    /** "Controlla la tua email", con il modulo per farla rimandare */
+    public function showVerifySent(): void
+    {
+        if (Auth::check()) {
+            redirect('/projects');
+        }
+        page('auth/verify_sent', [
+            'title' => t('auth.verify_sent_title'),
+            'email' => (string) ($_SESSION['_verify_email'] ?? ''),
+            'noindex' => true,
+        ]);
+    }
+
+    public function resendVerification(): void
+    {
+        Csrf::check();
+        $email = mb_strtolower(trim((string) ($_POST['email'] ?? '')));
+        $_SESSION['_verify_email'] = $email;
+        if (!\App\AntiBot::verify($_POST)) {
+            flash('error', t('auth.err_antibot'));
+            redirect('/verify-email');
+        }
+        if (!RateLimiter::hit('verify:' . client_ip(), 10, 3600) || !RateLimiter::hit('verify:' . $email, 3, 3600)) {
+            flash('error', t('auth.too_many_attempts'));
+            redirect('/verify-email');
+        }
+        $user = db()->one('SELECT id, email_verified_at FROM users WHERE email = ?', [$email]);
+        if ($user && \App\EmailVerification::pending($user)) {
+            \App\EmailVerification::send((int) $user['id']);
+        }
+        // stesso messaggio in ogni caso, per non rivelare quali email sono registrate
+        flash('success', t('auth.verify_resent'));
+        redirect('/verify-email');
+    }
+
+    /** Pagina del link: un pulsante conferma (i programmi che aprono i link delle email non lo premono) */
+    public function showVerify(string $token): void
+    {
+        $user = \App\EmailVerification::find($token);
+        page('auth/verify', [
+            'title' => $user ? t('auth.verify_title') : t('auth.verify_invalid_title'),
+            'user' => $user,
+            'token' => $token,
+            'email' => (string) ($_SESSION['_verify_email'] ?? ''),
+            'noindex' => true,
+        ]);
+    }
+
+    public function verify(string $token): void
+    {
+        Csrf::check();
+        $user = \App\EmailVerification::find($token);
+        if (!$user) {
+            redirect('/verify-email/' . $token);
+        }
+        \App\EmailVerification::markVerified((int) $user['id']);
+        unset($_SESSION['_verify_email']);
+        Auth::login((array) db()->one('SELECT * FROM users WHERE id = ?', [(int) $user['id']]), true);
+        \App\Stats::recordEvent('signup', null, true);
+        flash('success', t('auth.verified_welcome', ['name' => (string) $user['name']]));
+        redirect('/projects');
     }
 
     /** @return array<string,mixed>|null */

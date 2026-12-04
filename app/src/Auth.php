@@ -62,9 +62,17 @@ final class Auth
         if (password_needs_rehash((string) $row['password_hash'], PASSWORD_DEFAULT)) {
             db()->update('users', ['password_hash' => password_hash($password, PASSWORD_DEFAULT)], 'id = :id', ['id' => (int) $row['id']]);
         }
+        // Password giusta ma email mai confermata: niente accesso finché non apre il link
+        if (EmailVerification::pending($row)) {
+            self::$unverified = $row;
+            return false;
+        }
         self::login($row, $remember);
         return true;
     }
+
+    /** @var array<string,mixed>|null utente con la password giusta ma l'email da confermare (ultimo tentativo) */
+    public static $unverified = null;
 
     /** @param array<string,mixed> $row */
     public static function login(array $row, bool $remember = false): void

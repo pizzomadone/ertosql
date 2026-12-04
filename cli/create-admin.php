@@ -58,7 +58,7 @@ $ask = function (string $prompt, bool $hidden = false): string {
 };
 
 $db = $app->db();
-$user = $db->one('SELECT id, name, role FROM users WHERE LOWER(email) = ?', [$email]);
+$user = $db->one('SELECT id, name, role, email_verified_at FROM users WHERE LOWER(email) = ?', [$email]);
 $password = $opts['password'];
 $minLength = 8;
 
@@ -79,7 +79,8 @@ if ($password !== '' && mb_strlen($password) < $minLength) {
 }
 
 if ($user) {
-    $fields = ['role' => 'admin'];
+    // l'amministratore creato da qui non deve confermare l'email
+    $fields = ['role' => 'admin', 'email_verified_at' => !empty($user['email_verified_at']) ? $user['email_verified_at'] : now()];
     if ($password !== '') {
         $fields['password_hash'] = Auth::hashPassword($password);
     }
@@ -118,6 +119,7 @@ $db->insert('users', [
     'name' => mb_substr($name, 0, 80),
     'surname' => $surname !== '' ? mb_substr($surname, 0, 100) : null,
     'email' => $email,
+    'email_verified_at' => now(),
     'password_hash' => Auth::hashPassword($password),
     'role' => 'admin',
     'lang' => (string) config('default_lang', 'en'),

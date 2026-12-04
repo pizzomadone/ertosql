@@ -24,7 +24,7 @@ $host = $legal['hosting'] !== '' ? '<strong>' . e($legal['hosting']) . '</strong
     <p><em>Base giuridica:</em> legittimo interesse a far funzionare il sito e a proteggerlo (art. 6, par. 1, lett. f GDPR).</p>
 
     <h3>Account</h3>
-    <p>Se ti registri trattiamo nome, cognome, nazionalità, indirizzo email, password (salvata solo come impronta cifrata, mai in chiaro), lingua preferita, data di registrazione e data dell'ultimo accesso. Servono per farti accedere e per conservare i tuoi progetti. La nazionalità la usiamo solo nei conteggi complessivi, per sapere da quali Paesi arrivano gli iscritti e migliorare il sito per loro, per esempio aggiungendo lingue. Puoi modificarli o eliminare l'account quando vuoi dalla pagina <a href="<?= e(url('/account')) ?>">Account</a>: l'eliminazione cancella subito anche tutti i tuoi progetti.</p>
+    <p>Se ti registri trattiamo nome, cognome, nazionalità, indirizzo email, password (salvata solo come impronta cifrata, mai in chiaro), lingua preferita, data di registrazione e data dell'ultimo accesso. Servono per farti accedere e per conservare i tuoi progetti. Quando ti registri ti mandiamo un'email per confermare l'indirizzo: se non lo confermi entro 7 giorni, l'account e i suoi dati vengono cancellati. La nazionalità la usiamo solo nei conteggi complessivi, per sapere da quali Paesi arrivano gli iscritti e migliorare il sito per loro, per esempio aggiungendo lingue. Puoi modificarli o eliminare l'account quando vuoi dalla pagina <a href="<?= e(url('/account')) ?>">Account</a>: l'eliminazione cancella subito anche tutti i tuoi progetti.</p>
     <p><em>Base giuridica:</em> esecuzione del servizio che hai richiesto (art. 6, par. 1, lett. b GDPR).</p>
 
     <h3>Progetti</h3>

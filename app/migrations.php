@@ -401,4 +401,24 @@ return [
             "ALTER TABLE users ADD COLUMN nationality TEXT NULL",
         ],
     ],
+
+    // v7: conferma dell'email alla registrazione. Chi era già iscritto è
+    // considerato confermato; verify_token è l'impronta del link mandato per email.
+    7 => [
+        'mysql' => [
+            "ALTER TABLE users
+                ADD COLUMN email_verified_at DATETIME NULL AFTER email,
+                ADD COLUMN verify_token CHAR(64) NULL,
+                ADD COLUMN verify_sent_at DATETIME NULL,
+                ADD KEY ix_users_verify_token (verify_token)",
+            "UPDATE users SET email_verified_at = created_at WHERE email_verified_at IS NULL",
+        ],
+        'sqlite' => [
+            "ALTER TABLE users ADD COLUMN email_verified_at TEXT NULL",
+            "ALTER TABLE users ADD COLUMN verify_token TEXT NULL",
+            "ALTER TABLE users ADD COLUMN verify_sent_at TEXT NULL",
+            "CREATE INDEX IF NOT EXISTS ix_users_verify_token ON users(verify_token)",
+            "UPDATE users SET email_verified_at = created_at WHERE email_verified_at IS NULL",
+        ],
+    ],
 ];

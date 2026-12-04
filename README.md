@@ -137,6 +137,21 @@ If the email does not exist a new administrator is created; if it exists the
 user becomes an administrator and, if you give a password, the password is
 replaced. Without `--password` the script asks for it without showing it.
 
+### Email confirmation
+
+New accounts stay inactive until the link sent by email is opened (the page
+asks for one click, because some mail programs open links on their own to
+check them). Signing in before that shows the “check your email” page with a
+button to send the link again. Signing up again with an address that was
+never confirmed replaces that registration, so nobody can hold an address
+they don't own; resetting the password also confirms the address.
+Unconfirmed accounts are deleted after 7 days. In Admin → Users they are
+marked “to be confirmed” and can be activated by hand.
+
+This needs the server to send email (PHP `mail()`, the same as password
+reset): after installing, try “Forgot password” with your address. If mail
+doesn't work, set `signup.verify_email` to `false` until it does.
+
 ## Updates
 
 *Git Version Control* → *Manage* → *Pull or Deploy* → **Update from Remote**.
@@ -180,6 +195,7 @@ All options and their defaults are in `config/defaults.php`; override them in
 | `guest_retention_days` | how long projects created without an account live (15) |
 | `registration_open` | `false` closes new sign-ups |
 | `mail_from` | sender of password reset emails |
+| `signup.verify_email`, `signup.link_hours`, `signup.delete_unverified_days` | new accounts are activated from a link sent by email (on, link valid 48 hours, unconfirmed accounts deleted after 7 days) |
 | `antibot.enabled`, `antibot.max_number` | bot check on sign-up and password reset: the browser solves a small SHA-256 puzzle while the form is filled in, no external service and no cookies (on, 500000) |
 | `branding.signature` | “Made with ERtoSQL.com” in the corner of exported PNG and SVG images (on) |
 | `branding.embed` | diagrams can be embedded in other websites (on) |

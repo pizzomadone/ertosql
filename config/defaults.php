@@ -38,6 +38,13 @@ return [
 
     'mail_from' => '',               // es. noreply@ertosql.com (vuoto = noreply@dominio)
     'registration_open' => true,
+    // Conferma dell'email: l'account si attiva solo aprendo il link mandato per posta
+    // (serve che il server sappia spedire email, come per il recupero password)
+    'signup' => [
+        'verify_email' => true,
+        'link_hours' => 48,            // validità del link di conferma
+        'delete_unverified_days' => 7, // account mai confermati cancellati dopo questi giorni
+    ],
     'canonical_redirect' => true,    // www/non-www e http → https verso l'indirizzo di app_url (SEO)
     'guest_retention_days' => 15,    // giorni di vita dei progetti creati senza account
     'max_project_bytes' => 2000000,  // dimensione massima di un progetto salvato

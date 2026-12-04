@@ -25,7 +25,7 @@ $host = $legal['hosting'] !== '' ? '<strong>' . e($legal['hosting']) . '</strong
     <p><em>Legal basis:</em> legitimate interest in running the site and keeping it secure (Article 6(1)(f) GDPR).</p>
 
     <h3>Account</h3>
-    <p>If you sign up we process your first and last name, nationality, email address, password (stored only as an encrypted hash, never in plain text), preferred language, sign-up date and last sign-in date. We need them to let you sign in and to keep your projects. We use your nationality only in overall counts, to see which countries our users come from and to improve the site for them, for example by adding languages. You can change them or delete your account at any time from the <a href="<?= e(url('/account')) ?>">Account</a> page: deleting it also deletes all your projects straight away.</p>
+    <p>If you sign up we process your first and last name, nationality, email address, password (stored only as an encrypted hash, never in plain text), preferred language, sign-up date and last sign-in date. We need them to let you sign in and to keep your projects. When you sign up we send you an email to confirm the address: if you don't confirm it within 7 days, the account and its data are deleted. We use your nationality only in overall counts, to see which countries our users come from and to improve the site for them, for example by adding languages. You can change them or delete your account at any time from the <a href="<?= e(url('/account')) ?>">Account</a> page: deleting it also deletes all your projects straight away.</p>
     <p><em>Legal basis:</em> performance of the service you asked for (Article 6(1)(b) GDPR).</p>
 
     <h3>Projects</h3>

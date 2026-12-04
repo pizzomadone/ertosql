@@ -108,12 +108,14 @@ final class InstallController
                 'surname' => $in['admin_surname'],
                 'password_hash' => Auth::hashPassword($in['admin_password']),
                 'role' => 'admin',
+                'email_verified_at' => now(),
             ], 'id = :id', ['id' => (int) $existing['id']]);
         } else {
             $db->insert('users', [
                 'name' => $in['admin_name'],
                 'surname' => $in['admin_surname'],
                 'email' => $in['admin_email'],
+                'email_verified_at' => now(),
                 'password_hash' => Auth::hashPassword($in['admin_password']),
                 'role' => 'admin',
                 'lang' => \App\I18n::lang(),

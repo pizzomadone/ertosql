@@ -25,7 +25,7 @@ $host = $legal['hosting'] !== '' ? '<strong>' . e($legal['hosting']) . '</strong
     <p><em>Base legal:</em> interesse legítimo em fazer o site funcionar e protegê-lo (art. 6.º, n.º 1, alínea f, do RGPD).</p>
 
     <h3>Conta</h3>
-    <p>Se você se cadastrar, tratamos nome, sobrenome, nacionalidade, e-mail, senha (guardada só como hash criptografado, nunca em texto aberto), idioma preferido, data de cadastro e data do último acesso. Eles servem para você entrar e para guardar os seus projetos. A nacionalidade só é usada em contagens gerais, para saber de quais países vêm os usuários e melhorar o site para eles, por exemplo adicionando idiomas. Você pode alterá-los ou excluir a conta quando quiser na página <a href="<?= e(url('/account')) ?>">Conta</a>: a exclusão apaga na hora também todos os seus projetos.</p>
+    <p>Se você se cadastrar, tratamos nome, sobrenome, nacionalidade, e-mail, senha (guardada só como hash criptografado, nunca em texto aberto), idioma preferido, data de cadastro e data do último acesso. Eles servem para você entrar e para guardar os seus projetos. Quando você se cadastra, enviamos um e-mail para confirmar o endereço: se você não o confirmar em 7 dias, a conta e seus dados são apagados. A nacionalidade só é usada em contagens gerais, para saber de quais países vêm os usuários e melhorar o site para eles, por exemplo adicionando idiomas. Você pode alterá-los ou excluir a conta quando quiser na página <a href="<?= e(url('/account')) ?>">Conta</a>: a exclusão apaga na hora também todos os seus projetos.</p>
     <p><em>Base legal:</em> execução do serviço que você pediu (art. 6.º, n.º 1, alínea b, do RGPD).</p>
 
     <h3>Projetos</h3>

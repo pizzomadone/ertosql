@@ -53,6 +53,7 @@ final class Maintenance
         $out['rate_limits'] = $db->run('DELETE FROM rate_limits WHERE window_start < ?', [time() - 86400])->rowCount();
         $out['old_logs'] = self::purgeLogs();
         $out['old_sessions'] = Session::purgeFiles();
+        $out['unverified_users'] = EmailVerification::purgeUnverified();
 
         // Statistiche: riassume i giorni conclusi e cancella il dettaglio vecchio
         $out['stats_days_rolled'] = StatsRollup::catchUp(20.0);

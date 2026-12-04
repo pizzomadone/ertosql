@@ -33,13 +33,19 @@
             <?php foreach ($users as $u): ?>
                 <tr>
                     <td><?= e(full_name($u)) ?></td>
-                    <td><?= e($u['email']) ?></td>
+                    <td><?= e($u['email']) ?><?php if (\App\EmailVerification::pending($u)): ?> <span class="chip"><?= e(t('admin.unverified')) ?></span><?php endif; ?></td>
                     <td><?= e(!empty($u['nationality']) ? country_name((string) $u['nationality']) : '—') ?></td>
                     <td><?= e($u['role'] === 'admin' ? t('admin.role_admin') : t('admin.role_user')) ?></td>
                     <td class="num"><?= (int) $u['projects'] ?></td>
                     <td><?= e(format_date((string) $u['created_at'])) ?></td>
                     <td><?= e($u['last_login_at'] ? format_date((string) $u['last_login_at'], true) : '—') ?></td>
                     <td>
+                        <?php if (\App\EmailVerification::pending($u)): ?>
+                        <form method="post" action="<?= e(url('/admin/users/' . (int) $u['id'] . '/verify')) ?>">
+                            <?= csrf_field() ?>
+                            <button class="linkish" type="submit"><?= e(t('admin.verify_user')) ?></button>
+                        </form>
+                        <?php endif; ?>
                         <?php if ((int) $u['id'] !== \App\Auth::id()): ?>
                         <form method="post" action="<?= e(url('/admin/users/' . (int) $u['id'] . '/role')) ?>">
                             <?= csrf_field() ?>
