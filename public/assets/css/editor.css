@@ -405,3 +405,10 @@ body.output-collapsed .output-toggle svg { transform: rotate(180deg); }
 .swatch-e-gray { background: #dde2ea; border-color: #55607a; }
 .swatches { flex-wrap: wrap; }
 @media (max-width: 860px) { .start-options { grid-template-columns: 1fr; } }
+
+/* Finestra Condividi: codice per incorporare il diagramma */
+.embed-share { margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--line); }
+.embed-share h3 { font-size: 0.95rem; margin: 0 0 0.3rem; }
+.embed-code { width: 100%; font-family: var(--mono); font-size: 0.75rem; line-height: 1.4; resize: vertical; margin: 0.4rem 0; }
+.embed-actions { display: flex; justify-content: flex-end; }
+

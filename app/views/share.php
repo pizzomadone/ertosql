@@ -30,5 +30,11 @@ $author = !empty($project['author_name']) ? t('share.by', ['name' => (string) $p
             <button type="button" class="icon-btn" id="v-zoom-in" aria-label="<?= e(t('editor.zoom_in')) ?>">+</button>
         </div>
     </div>
+    <?php if (!$owner): ?>
+        <aside class="made-with">
+            <p><?= e(t('share.made_with')) ?></p>
+            <a class="btn btn-primary btn-small" href="<?= e(url('/editor')) ?>"><?= e(t('share.try_cta')) ?></a>
+        </aside>
+    <?php endif; ?>
     <section class="share-output" id="share-output" aria-label="<?= e(t('editor.results')) ?>"></section>
 </div>

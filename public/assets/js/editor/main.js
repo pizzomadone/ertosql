@@ -703,6 +703,24 @@ async function share() {
     onclick: async () => { if (await copyText(link.value)) toast(t('common.copied')); },
   }, t('share.copy_link'));
   const body = [h('p', {}, t('share.link_label')), h('div', { class: 'input-row' }, link, copyBtn)];
+  // Codice per incorporare il diagramma (blog, Moodle, siti dei corsi): l'iframe
+  // più una riga di testo con i link, che resta nella pagina che ospita il diagramma
+  const embed = h('textarea', {
+    class: 'input embed-code', readonly: true, rows: 4, spellcheck: 'false', 'aria-label': t('share.embed_title'),
+    onfocus: (ev) => ev.target.select(),
+  });
+  embed.value = embedCode(p);
+  const embedBtn = h('button', {
+    type: 'button', class: 'btn btn-ghost btn-small',
+    onclick: async () => { if (await copyText(embed.value)) { toast(t('common.copied')); trackEvent(cfg, 'embed_copy'); } },
+  }, t('share.embed_copy'));
+  const syncEmbed = () => { embed.disabled = p.isGuest ? false : !state.project.shareEnabled; embedBtn.disabled = embed.disabled; };
+  const embedSection = h('div', { class: 'embed-share' },
+    h('h3', {}, t('share.embed_title')),
+    h('p', { class: 'field-hint' }, t('share.embed_hint')),
+    embed,
+    p.isGuest && p.expiresLabel ? h('p', { class: 'field-hint' }, t('share.embed_guest', { date: p.expiresLabel })) : null,
+    h('div', { class: 'embed-actions' }, embedBtn));
   if (p.isGuest && p.expiresLabel) {
     body.push(h('p', { class: 'notice' }, t('share.guest_expiry', { date: p.expiresLabel }), ' ',
       h('a', { href: home + 'register' }, t('editor.register_cta'))));
@@ -714,10 +732,13 @@ async function share() {
           const res = await api(base + 'api/projects/' + p.id + '/share', { method: 'POST', body: { enabled: ev.target.checked }, csrf: cfg.csrf });
           state.project = res.project;
           link.disabled = !res.project.shareEnabled;
+          syncEmbed();
         } catch (e) { toast(e.message, 'error'); }
       },
     }), ' ', t('share.enabled')));
   }
+  body.push(embedSection);
+  syncEmbed();
   body.push(h('p', {}, h('button', {
     type: 'button', class: 'linkish',
     onclick: async () => {
@@ -726,12 +747,25 @@ async function share() {
         const res = await api(base + 'api/projects/' + p.id + '/share', { method: 'POST', body: { regenerate: true }, csrf: cfg.csrf });
         state.project = res.project;
         link.value = res.project.shareUrl;
+        embed.value = embedCode(res.project);
         toast(t('editor.link_regenerated'));
       } catch (e) { toast(e.message, 'error'); }
     },
   }, t('share.regenerate'))));
   modal({ title: t('share.title'), body });
   trackEvent(cfg, 'project_shared');
+}
+
+/** Codice da incollare in un altro sito: il riquadro con il diagramma e, sotto, i link */
+function embedCode(p) {
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const title = (state.title || '').trim() || t('editor.untitled');
+  const frame = `<iframe src="${esc(p.embedUrl)}" width="100%" height="500" style="border:1px solid #d5dbe5;border-radius:8px;max-width:100%" loading="lazy" title="${esc(title)}" allowfullscreen></iframe>`;
+  // il testo tradotto ha due segnaposto: {diagram} (link al diagramma) e {site} (link al sito)
+  const credit = esc(t('share.embed_credit', { diagram: '\u0001', site: '\u0002' }))
+    .replace('\u0001', `<a href="${esc(p.shareUrl)}">${esc(title)}</a>`)
+    .replace('\u0002', `<a href="${esc(cfg.siteUrl || '')}">ERtoSQL</a>`);
+  return `${frame}\n<p style="font-size:14px;margin:6px 0 0">${credit}</p>`;
 }
 
 // ---------------------------------------------------------------------
@@ -759,16 +793,21 @@ async function fontCss() {
   return fontCssCache;
 }
 
+/** Firma in basso a destra sulle immagini esportate (si spegne con branding.signature) */
+function exportSignature() {
+  return cfg.signature === false ? null : { text: t('editor.signature'), url: cfg.siteUrl || '' };
+}
+
 async function exportSVG() {
   const L = computeLayout(store.model);
-  const svg = standaloneSVG(store.model, L, { fontCss: await fontCss() });
+  const svg = standaloneSVG(store.model, L, { fontCss: await fontCss(), signature: exportSignature() });
   downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), fileName(state.title, 'svg'));
   trackEvent(cfg, 'export_svg');
 }
 
 async function exportPNG() {
   const L = computeLayout(store.model);
-  const svg = standaloneSVG(store.model, L, { fontCss: await fontCss() });
+  const svg = standaloneSVG(store.model, L, { fontCss: await fontCss(), signature: exportSignature() });
   const scale = 2;
   const m = svg.match(/width="(\d+)" height="(\d+)"/);
   const w = m ? +m[1] : 1000;

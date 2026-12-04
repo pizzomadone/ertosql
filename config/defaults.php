@@ -49,6 +49,12 @@ return [
         'min_age' => 14,
     ],
 
+    // Firma "Creato con ERtoSQL.com" sulle immagini esportate e diagrammi incorporabili in altri siti
+    'branding' => [
+        'signature' => true,
+        'embed' => true,
+    ],
+
     'stats' => [
         'enabled' => true,
         'raw_days' => 30,             // giorni di dettaglio visita per visita (pagina Visite); poi restano solo i totali giornalieri

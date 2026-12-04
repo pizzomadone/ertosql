@@ -7,7 +7,7 @@
  * @var array $screens @var array $viewports @var array $densities @var array $connections
  * @var array $languages @var array $pageLangs @var array $countries @var array $countrySources
  * @var array $timezones @var array $entries @var array $exits @var array $engagement @var array $quality
- * @var array $bots @var array $hourly @var array $events @var int $live @var array $totals @var array $storage
+ * @var array $embeds @var array $bots @var array $hourly @var array $events @var int $live @var array $totals @var array $storage
  * @var array $retention @var array $channels
  */
 use App\Charts;
@@ -287,6 +287,11 @@ $sections = [
         <section class="card">
             <h3><?= e(t('admin.referrers_title')) ?></h3>
             <?= $bars($referrers) ?>
+        </section>
+        <section class="card">
+            <h3><?= e(t('admin.embeds_title')) ?></h3>
+            <?= $bars($embeds, function ($host) { return $host === '-' ? t('admin.embed_unknown') : $host; }) ?>
+            <p class="field-hint"><?= e(t('admin.embeds_hint')) ?></p>
         </section>
         <section class="card">
             <h3><?= e(t('admin.v_first_src')) ?></h3>

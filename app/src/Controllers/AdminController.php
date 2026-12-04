@@ -48,6 +48,7 @@ final class AdminController
             'daily' => $r->daily(),
             'pages' => $r->top('route', 12, 'views'),
             'referrers' => $r->top('referrer', 12),
+            'embeds' => $r->top('embed', 12, 'views'),
             'refPages' => $r->top('ref_page', 12),
             'utmSources' => $r->top('utm_source', 8),
             'utmMediums' => $r->top('utm_medium', 8),

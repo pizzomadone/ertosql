@@ -180,6 +180,8 @@ All options and their defaults are in `config/defaults.php`; override them in
 | `guest_retention_days` | how long projects created without an account live (15) |
 | `registration_open` | `false` closes new sign-ups |
 | `mail_from` | sender of password reset emails |
+| `branding.signature` | “Made with ERtoSQL.com” in the corner of exported PNG and SVG images (on) |
+| `branding.embed` | diagrams can be embedded in other websites (on) |
 | `stats.enabled`, `stats.exclude_admins` | visitor statistics on/off, skip administrators |
 | `stats.raw_days` | days of visit-by-visit detail (page Visits) before it is summarized and deleted (30) |
 | `stats.session_gap_minutes` | break after which the same visitor's page views start a new visit (30) |
@@ -343,6 +345,24 @@ the first time the administrator signs in on it.
   the language-switch links.
 - Speed: fonts preloaded, long cache for images and fonts, compression, pages
   that the browser can restore instantly with the back button.
+
+### Signature and embedding
+
+Every exported PNG or SVG carries a small “Made with ERtoSQL.com” in the
+bottom right corner (a link in the SVG). The Share window also gives an
+embed code for blogs, Moodle, Google Sites and course pages: an iframe that
+shows the diagram (`/embed/{token}`, the only page allowed inside other
+sites) followed by one line of text with two plain links, one to the shared
+diagram and one to the home page. That line stays in the host page, so it
+counts as a link to the site; the iframe alone would not. The embedded
+diagram follows the saved project and stops working if sharing is turned
+off or a guest project expires.
+
+Embedded diagrams are not counted as visits. Each view adds one to the
+website that shows it (taken from the Referer, no visitor data), listed in
+the dashboard under “Embedded diagrams”; clicks from inside the frame come
+with `utm_source=embed`. A visitor who opens a shared link sees an
+invitation to draw their own diagram.
 
 After publishing, add the site to Google Search Console and Bing Webmaster
 Tools and submit `https://your-domain/sitemap.xml`.

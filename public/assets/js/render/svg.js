@@ -341,12 +341,18 @@ export function renderSelection(model, L, selection) {
 }
 
 /** SVG completo e autonomo (esportazione e anteprime) */
-export function standaloneSVG(model, L, { padding = 30, background = '#ffffff', fontCss = '', maxWidth = 0 } = {}) {
+/**
+ * Disegno come SVG autonomo (esportazioni, anteprime).
+ * signature: { text, url } aggiunge in basso a destra la firma "Creato con ERtoSQL.com"
+ * (nell'SVG è anche un link).
+ */
+export function standaloneSVG(model, L, { padding = 30, background = '#ffffff', fontCss = '', maxWidth = 0, signature = null } = {}) {
   const b = L.bounds.empty ? { x: 0, y: 0, w: 400, h: 200 } : L.bounds;
   const x = Math.floor(b.x - padding);
   const y = Math.floor(b.y - padding);
+  const sigH = signature ? 20 : 0;
   const w = Math.ceil(b.w + padding * 2);
-  const h = Math.ceil(b.h + padding * 2);
+  const h = Math.ceil(b.h + padding * 2) + sigH;
   let width = w;
   let height = h;
   if (maxWidth && w > maxWidth) {
@@ -357,7 +363,13 @@ export function standaloneSVG(model, L, { padding = 30, background = '#ffffff', 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${x} ${y} ${w} ${h}">${style}`
     + (background ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${background}"/>` : '')
     + renderDiagram(model, L, { interactive: false })
+    + (signature ? signatureSVG(signature, x + w - 12, y + h - 10) : '')
     + '</svg>';
+}
+
+function signatureSVG({ text, url }, x, y) {
+  const label = `<text x="${x}" y="${y}" text-anchor="end" font-family="${esc(FONT)}" font-size="11" fill="#7d879b">${esc(text)}</text>`;
+  return url ? `<a href="${esc(url)}" target="_blank">${label}</a>` : label;
 }
 
 export { unit };

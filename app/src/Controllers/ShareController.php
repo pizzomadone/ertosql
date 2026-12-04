@@ -56,6 +56,38 @@ final class ShareController
         ]);
     }
 
+    /**
+     * Diagramma da incorporare in altri siti (blog, Moodle, siti dei corsi) con un iframe.
+     * Pagina minima: il disegno in sola lettura e, sotto, il titolo e "Creato con ERtoSQL".
+     */
+    public function embed(string $token): void
+    {
+        // questa pagina, e solo questa, si può mostrare dentro siti di altri
+        header_remove('X-Frame-Options');
+        header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors *; base-uri 'self'; form-action 'self'");
+        header('X-Robots-Tag: noindex');
+
+        $p = config('branding.embed', true) ? Projects::findByToken($token) : null;
+        if (!$p || (int) $p['share_enabled'] !== 1) {
+            http_response_code(404);
+            echo view('embed', ['project' => null, 'config' => null, 'utm' => []]);
+            return;
+        }
+        $host = \App\Stats::recordEmbed();
+        // i clic dall'incorporamento arrivano dal nostro dominio: senza questi
+        // parametri nelle statistiche sembrerebbero visite dirette
+        $utm = ['utm_source' => 'embed', 'utm_medium' => 'referral'] + ($host !== null ? ['utm_content' => $host] : []);
+        $config = js_config([
+            'project' => [
+                'id' => (int) $p['id'],
+                'title' => (string) $p['title'],
+                'notation' => (string) $p['notation'],
+                'data' => json_decode((string) $p['data'], true),
+            ],
+        ]);
+        echo view('embed', ['project' => $p, 'config' => $config, 'utm' => $utm]);
+    }
+
     public function thumb(string $id): void
     {
         $p = Projects::find((int) $id);

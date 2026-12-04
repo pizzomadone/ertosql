@@ -358,6 +358,29 @@ kbd {
 .viewer.canvas-wrap .canvas-svg { cursor: grab; }
 .viewer.canvas-wrap .canvas-svg:active { cursor: grabbing; }
 
+/* Diagramma incorporato in altri siti (iframe) */
+html:has(.embed-body), .embed-body { height: 100%; }
+.embed-body { margin: 0; background: var(--paper); }
+.embed { display: flex; flex-direction: column; height: 100%; }
+.embed-viewer { flex: 1; min-height: 0; height: auto; border: 0; border-radius: 0; }
+.embed-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 34px; padding: 0.25rem 0.65rem;
+  border-top: 1px solid var(--line); background: var(--paper); font-size: 0.8125rem; line-height: 1.3;
+}
+.embed-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--ink); text-decoration: none; }
+.embed-title:hover { text-decoration: underline; }
+.embed-brand { display: inline-flex; flex: none; align-items: center; gap: 0.35rem; color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+.embed-brand:hover { color: var(--pen); text-decoration: underline; }
+.embed-missing { display: grid; place-content: center; gap: 0.4rem; height: 100%; padding: 1rem; text-align: center; color: var(--ink-2); font-size: 0.9rem; }
+.embed-missing p { margin: 0; }
+
+/* Pagina del link condiviso: invito a provare l'editor */
+.made-with {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+  margin-top: 1rem; padding: 0.8rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--pen-soft);
+}
+.made-with p { margin: 0; max-width: 60ch; }
+
 /* ---------------------------------------------------------------
    Pannello risultati (condiviso con l'editor)
    --------------------------------------------------------------- */

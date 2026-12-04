@@ -159,6 +159,7 @@ final class Projects
             'notation' => (string) $p['notation'],
             'shareToken' => (string) $p['share_token'],
             'shareUrl' => absolute_url('/p/' . $p['share_token'], ''),
+            'embedUrl' => absolute_url('/embed/' . $p['share_token']),
             'shareEnabled' => (bool) $p['share_enabled'],
             'editUrl' => url('/editor/' . (int) $p['id']),
             'isGuest' => empty($p['user_id']),

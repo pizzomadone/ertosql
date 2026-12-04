@@ -304,6 +304,8 @@ function js_config(array $extra = [], array $extraSections = []): array
         'i18n' => I18n::jsStrings($extraSections),
         'base' => url('/', [], ''),
         'home' => url('/'),
+        'siteUrl' => absolute_url('/'),
+        'signature' => (bool) config('branding.signature', true),
         'csrf' => csrf_token(),
     ], $extra);
 }

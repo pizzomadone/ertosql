@@ -15,10 +15,12 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 const GRID = 20;
 
 export class Canvas {
-  constructor({ wrap, store, readOnly = false, onToolChange, onCreated }) {
+  constructor({ wrap, store, readOnly = false, pageScroll = false, onToolChange, onCreated }) {
     this.wrap = wrap;
     this.store = store;
     this.readOnly = readOnly;
+    // incorporato in un'altra pagina: la rotella senza Ctrl fa scorrere quella pagina
+    this.pageScroll = pageScroll;
     this.onToolChange = onToolChange || (() => {});
     this.onCreated = onCreated || (() => {});
     this.view = { x: 0, y: 0, k: 1 };
@@ -194,6 +196,7 @@ export class Canvas {
   }
 
   onWheel(ev) {
+    if (this.pageScroll && !(ev.ctrlKey || ev.metaKey)) return;
     ev.preventDefault();
     this.userMoved = true;
     if (ev.ctrlKey || ev.metaKey) {

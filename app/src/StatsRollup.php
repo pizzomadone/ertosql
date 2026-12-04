@@ -16,7 +16,7 @@ namespace App;
 final class StatsRollup
 {
     /** Voci ricavate dalle visite (le altre, bot ed eventi, sono contatori) */
-    public const COUNTER_DIMS = ['event', 'bot', 'botcat'];
+    public const COUNTER_DIMS = ['event', 'bot', 'botcat', 'embed'];
 
     /** Colonne semplici: voce => colonna della tabella visits */
     private const COLUMNS = [

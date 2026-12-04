@@ -21,7 +21,7 @@ final class Stats
     public const EVENTS = [
         'sql_copy', 'sql_download', 'export_png', 'export_svg', 'export_json',
         'import_json', 'project_saved', 'project_shared', 'example_opened', 'notation_switch',
-        'import_sql', 'format_copy', 'format_download', 'sqlpage_submit',
+        'import_sql', 'format_copy', 'format_download', 'sqlpage_submit', 'embed_copy',
     ];
 
     /** Eventi registrati dal server (non accettati dal browser) */
@@ -30,7 +30,7 @@ final class Stats
     /** Azioni che dicono che il sito è servito davvero (per la "qualità" delle visite) */
     public const KEY_EVENTS = [
         'sql_copy', 'sql_download', 'export_png', 'export_svg', 'export_json', 'project_saved', 'project_shared',
-        'import_sql', 'format_copy', 'format_download', 'signup',
+        'import_sql', 'format_copy', 'format_download', 'embed_copy', 'signup',
     ];
 
     /** @var string|null */
@@ -173,6 +173,41 @@ final class Stats
             StatsRollup::refreshDay($day);
         }
         StatsSessions::clearCache();
+    }
+
+    /**
+     * Un diagramma incorporato è stato mostrato: si conta solo il sito che lo
+     * ospita (dal Referer), nessun dato sul visitatore.
+     * @return string|null il sito che ospita il diagramma, se noto
+     */
+    public static function recordEmbed(): ?string
+    {
+        $ref = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+        $host = strtolower((string) parse_url($ref, PHP_URL_HOST));
+        if (strpos($host, 'www.') === 0) {
+            $host = substr($host, 4);
+        }
+        $host = $host !== '' ? substr($host, 0, 191) : null;
+        try {
+            if (!config('stats.enabled', true) || !App::get()->hasDb() || self::optedOut()) {
+                return $host;
+            }
+            $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+            if ($ua === '' || self::isBot($ua)) {
+                return $host;
+            }
+            $own = strtolower(explode(':', (string) ($_SERVER['HTTP_HOST'] ?? ''))[0]);
+            if (strpos($own, 'www.') === 0) {
+                $own = substr($own, 4);
+            }
+            if ($host !== null && $host === $own) {
+                return $host; // anteprima aperta dal nostro sito
+            }
+            StatsRollup::increment('embed', $host ?? '-');
+        } catch (\Throwable $e) {
+            Log::error('Stats::recordEmbed ' . $e->getMessage());
+        }
+        return $host;
     }
 
     public static function visitorHash(): string

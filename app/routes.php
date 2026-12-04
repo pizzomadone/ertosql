@@ -36,6 +36,8 @@ $router->get('/editor/{id}', [EditorController::class, 'edit'], ['name' => 'edit
 
 // Progetti condivisi
 $router->get('/p/{token}', [ShareController::class, 'show'], ['name' => 'share', 'track' => true]);
+// Diagramma incorporato in altri siti (iframe): non è una visita, si conta a parte per sito
+$router->get('/embed/{token}', [ShareController::class, 'embed'], ['name' => 'embed']);
 $router->get('/thumb/{id}.svg', [ShareController::class, 'thumb']);
 
 // Account
