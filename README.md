@@ -180,6 +180,7 @@ All options and their defaults are in `config/defaults.php`; override them in
 | `guest_retention_days` | how long projects created without an account live (15) |
 | `registration_open` | `false` closes new sign-ups |
 | `mail_from` | sender of password reset emails |
+| `antibot.enabled`, `antibot.max_number` | bot check on sign-up and password reset: the browser solves a small SHA-256 puzzle while the form is filled in, no external service and no cookies (on, 500000) |
 | `branding.signature` | “Made with ERtoSQL.com” in the corner of exported PNG and SVG images (on) |
 | `branding.embed` | diagrams can be embedded in other websites (on) |
 | `stats.enabled`, `stats.exclude_admins` | visitor statistics on/off, skip administrators |

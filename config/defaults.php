@@ -49,6 +49,13 @@ return [
         'min_age' => 14,
     ],
 
+    // Verifica anti-bot su registrazione e recupero password: il browser risolve un
+    // calcolo (in media max_number/2 tentativi SHA-256, un secondo o poco più)
+    'antibot' => [
+        'enabled' => true,
+        'max_number' => 500000,
+    ],
+
     // Firma "Creato con ERtoSQL.com" sulle immagini esportate e diagrammi incorporabili in altri siti
     'branding' => [
         'signature' => true,

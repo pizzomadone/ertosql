@@ -72,7 +72,14 @@ final class AuthController
         if (!empty($_POST['website'])) {
             redirect('/');
         }
-        if (!RateLimiter::hit('register:' . client_ip(), 10, 3600)) {
+        // Verifica anti-bot (calcolo fatto dal browser, tempo minimo): prima del
+        // limite per indirizzo, così i bot non consumano i tentativi delle persone
+        if (!\App\AntiBot::verify($_POST)) {
+            flash('error', t('auth.err_antibot'));
+            redirect('/register');
+        }
+        // 40 l'ora: un'intera classe si registra dallo stesso indirizzo della scuola
+        if (!RateLimiter::hit('register:' . client_ip(), 40, 3600)) {
             flash('error', t('auth.too_many_attempts'));
             redirect('/register');
         }
@@ -145,6 +152,11 @@ final class AuthController
     {
         Csrf::check();
         $email = mb_strtolower(trim((string) ($_POST['email'] ?? '')));
+        // niente email di recupero mandate in serie dai bot a indirizzi altrui
+        if (!\App\AntiBot::verify($_POST)) {
+            flash('error', t('auth.err_antibot'));
+            redirect('/forgot-password');
+        }
         if (!RateLimiter::hit('forgot:' . client_ip(), 5, 3600) || !RateLimiter::hit('forgot:' . $email, 3, 3600)) {
             flash('error', t('auth.too_many_attempts'));
             redirect('/forgot-password');

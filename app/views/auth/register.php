@@ -1,3 +1,4 @@
+<?php push_script('js/pages/antibot.js'); ?>
 <div class="auth-card">
     <h1><?= e(t('auth.register_title')) ?></h1>
     <?php if (empty($open)): ?>
@@ -31,6 +32,7 @@
         ?>
         <label class="check"><input type="checkbox" name="privacy" value="1" required>
             <span><?= $sentence ?></span></label>
+        <?= \App\AntiBot::fields() ?>
         <button type="submit" class="btn btn-primary"><?= e(t('auth.register_submit')) ?></button>
     </form>
     <p class="auth-alt"><?= e(t('auth.have_account')) ?> <a href="<?= e(url('/login')) ?>"><?= e(t('auth.login_link')) ?></a></p>
