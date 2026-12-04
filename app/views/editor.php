@@ -16,6 +16,8 @@ $icon = function (string $name): string {
         'plus' => '<path d="M6 11h10M11 6v10"/>',
         'fit' => '<path d="M4 8V4h4M14 4h4v4M18 14v4h-4M8 18H4v-4"/>',
         'chevron' => '<path d="M6 9l5 5 5-5"/>',
+        'panel' => '<rect x="2.5" y="4" width="17" height="14" rx="1.5"/><path d="M13.5 4v14"/>',
+        'fullscreen' => '<path d="M3 8V3h5M14 3h5v5M19 14v5h-5M8 19H3v-5"/>',
     ];
     return '<svg viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($paths[$name] ?? '') . '</svg>';
 };
@@ -60,6 +62,9 @@ include __DIR__ . '/partials/head.php';
         <button type="button" id="btn-zoom-in" class="icon-btn" aria-label="<?= e(t('editor.zoom_in')) ?>" title="<?= e(t('editor.zoom_in')) ?>"><?= $icon('plus') ?></button>
         <button type="button" id="btn-fit" class="icon-btn" aria-label="<?= e(t('editor.fit')) ?>" title="<?= e(t('editor.fit')) ?> (F)"><?= $icon('fit') ?></button>
     </div>
+    <div class="ed-group ed-view">
+        <button type="button" id="btn-panel" class="icon-btn" aria-pressed="true" aria-controls="sheet" aria-label="<?= e(t('editor.toggle_panel')) ?>" title="<?= e(t('editor.toggle_panel')) ?> (P)"><?= $icon('panel') ?></button>
+    </div>
 
     <span class="ed-spacer"></span>
 
@@ -74,13 +79,13 @@ include __DIR__ . '/partials/head.php';
                 <?php endforeach; ?>
                 <hr>
                 <button role="menuitem" type="button" data-action="share"><?= e(t('editor.share')) ?></button>
-                <button role="menuitem" type="button" data-action="fullscreen" hidden data-on="<?= e(t('editor.fullscreen')) ?>" data-off="<?= e(t('editor.fullscreen_exit')) ?>"><?= e(t('editor.fullscreen')) ?></button>
                 <hr>
             </div>
             <a role="menuitem" href="<?= e(url('/editor')) ?>"><?= e(t('editor.new_project')) ?></a>
             <a role="menuitem" href="<?= e(url('/projects')) ?>"><?= e(t('editor.my_projects')) ?></a>
             <button role="menuitem" type="button" data-action="examples"><?= e(t('editor.open_example')) ?></button>
             <button role="menuitem" type="button" data-action="import-sql"><?= e(t('sqlimport.menu')) ?></button>
+            <button role="menuitem" type="button" data-action="fullscreen" hidden data-on="<?= e(t('editor.fullscreen')) ?>" data-off="<?= e(t('editor.fullscreen_exit')) ?>"><?= e(t('editor.fullscreen')) ?></button>
             <hr>
             <button role="menuitem" type="button" data-action="png"><?= e(t('editor.export_png')) ?></button>
             <button role="menuitem" type="button" data-action="svg"><?= e(t('editor.export_svg')) ?></button>
@@ -132,6 +137,7 @@ include __DIR__ . '/partials/head.php';
     <div class="ed-work">
         <div id="canvas-wrap" class="canvas-wrap" data-tool="select" tabindex="-1">
             <p id="canvas-hint" class="canvas-hint" hidden></p>
+            <button type="button" id="panel-peek" class="panel-peek"><?= $icon('panel') ?> <?= e(t('editor.properties')) ?></button>
             <div id="canvas-empty" class="canvas-empty" hidden>
                 <h2><?= e(t('editor.empty_title')) ?></h2>
                 <p><?= e(t('editor.empty_text')) ?></p>

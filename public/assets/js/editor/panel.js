@@ -293,7 +293,7 @@ export class Panel {
       ['V', t('editor.tool_select')], ['E', t('editor.tool_entity')], ['A', t('editor.tool_relationship')],
       ['G', t('editor.tool_generalization')], ['T', t('editor.tool_attribute')], ['C', t('editor.tool_note')],
       [t('editor.key_delete'), t('common.delete')],
-      ['Ctrl+Z', t('editor.undo')], ['Ctrl+S', t('common.save')], ['F', t('editor.fit')],
+      ['Ctrl+Z', t('editor.undo')], ['Ctrl+S', t('common.save')], ['F', t('editor.fit')], ['P', t('editor.toggle_panel')],
     ];
 
     this.put(

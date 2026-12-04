@@ -315,6 +315,7 @@ return [
         'fullscreen' => 'Schermo intero',
         'fullscreen_exit' => 'Esci da schermo intero',
         'sheet_handle' => 'Altezza del pannello: trascina per cambiarla, tocca per ingrandire o rimpicciolire il pannello',
+        'toggle_panel' => 'Mostra o nascondi il pannello delle proprietà',
         'attr_delete' => 'Elimina l\'attributo {name}',
         'add_attribute' => '+ Aggiungi attributo',
         'no_attributes_entity' => 'Nessun attributo. Il primo che aggiungi diventa la chiave (PK).',

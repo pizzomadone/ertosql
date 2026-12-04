@@ -312,6 +312,7 @@ return [
         'fullscreen' => 'Tela cheia',
         'fullscreen_exit' => 'Sair da tela cheia',
         'sheet_handle' => 'Altura do painel: arraste para mudá-la, toque para ampliar ou reduzir o painel',
+        'toggle_panel' => 'Mostrar ou ocultar o painel de propriedades',
         'attr_delete' => 'Excluir o atributo {name}',
         'add_attribute' => '+ Adicionar atributo',
         'no_attributes_entity' => 'Nenhum atributo ainda. O primeiro que você adicionar vira a chave (PK).',

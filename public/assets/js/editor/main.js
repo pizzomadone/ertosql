@@ -418,7 +418,34 @@ window.addEventListener('resize', () => {
   }, 60);
 });
 
-// Schermo intero (telefoni Android e tablet): via la barra del browser, più spazio per il disegno
+// ---------------------------------------------------------------------
+// Computer: pannello delle proprietà che si può nascondere
+// ---------------------------------------------------------------------
+// Nascosto, il disegno prende tutta la larghezza; se poi si seleziona qualcosa
+// compare in alto a destra il pulsante "Proprietà" per riaprirlo. La scelta
+// resta salvata. Senza una scelta salvata, nelle finestre strette (meno di
+// 1200 px) parte nascosto.
+const PANEL_KEY = 'ertosql_panel_hidden';
+function setPanelHidden(hidden, remember) {
+  document.body.classList.toggle('panel-hidden', hidden);
+  $('btn-panel').setAttribute('aria-pressed', hidden ? 'false' : 'true');
+  if (remember) {
+    try { localStorage.setItem(PANEL_KEY, hidden ? '1' : '0'); } catch (e) { /* ignorato */ }
+  }
+}
+function togglePanel() {
+  if (narrow()) return;
+  setPanelHidden(!document.body.classList.contains('panel-hidden'), true);
+}
+(() => {
+  let saved = null;
+  try { saved = localStorage.getItem(PANEL_KEY); } catch (e) { /* ignorato */ }
+  setPanelHidden(saved === null ? window.innerWidth < 1200 : saved === '1', false);
+})();
+$('btn-panel').addEventListener('click', togglePanel);
+$('panel-peek').addEventListener('click', () => setPanelHidden(false, true));
+
+// Schermo intero (telefoni Android, tablet e computer): via la barra del browser, più spazio per il disegno
 const fsBtn = document.querySelector('[data-action="fullscreen"]');
 if (fsBtn && document.fullscreenEnabled && document.documentElement.requestFullscreen) {
   fsBtn.hidden = false;
@@ -483,6 +510,7 @@ document.addEventListener('keydown', (ev) => {
   const tools = { v: 'select', e: 'entity', a: 'relationship', g: 'generalization', t: 'attribute', c: 'note' };
   if (tools[k]) { canvas.setTool(tools[k]); return; }
   if (k === 'f') { canvas.fit(); return; }
+  if (k === 'p') { togglePanel(); return; }
   if (k === '+' || k === '=') { canvas.zoomBy(1.2); return; }
   if (k === '-') { canvas.zoomBy(1 / 1.2); return; }
   if (ev.key.startsWith('Arrow') && store.selection.size) {
@@ -520,8 +548,10 @@ try {
     document.body.classList.add('output-collapsed');
   } else {
     const hgt = parseInt(localStorage.getItem('ertosql_output_h') || '', 10);
-    if (hgt > 80) outputEl.style.height = hgt + 'px';
-    if (localStorage.getItem('ertosql_output_collapsed') === '1') document.body.classList.add('output-collapsed');
+    if (hgt > 80) outputEl.style.height = Math.min(hgt, Math.round(window.innerHeight * 0.45)) + 'px';
+    const collapsed = localStorage.getItem('ertosql_output_collapsed');
+    // finestra bassa e nessuna scelta salvata: si parte con i risultati chiusi (si aprono toccando una scheda)
+    if (collapsed === '1' || (collapsed === null && window.innerHeight < 760)) document.body.classList.add('output-collapsed');
   }
 } catch (e) { /* ignorato */ }
 $('btn-output-toggle').setAttribute('aria-expanded', document.body.classList.contains('output-collapsed') ? 'false' : 'true');
@@ -538,7 +568,7 @@ $('output-resize').addEventListener('pointerdown', (ev) => {
   const startH = outputEl.getBoundingClientRect().height;
   document.body.classList.remove('output-collapsed');
   const move = (e) => {
-    const hgt = Math.max(120, Math.min(window.innerHeight - 200, startH + (startY - e.clientY)));
+    const hgt = Math.max(120, Math.min(window.innerHeight - 220, startH + (startY - e.clientY)));
     outputEl.style.height = hgt + 'px';
   };
   const up = () => {
