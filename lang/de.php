@@ -225,7 +225,7 @@ return [
         'open_example' => 'Beispiel öffnen',
         'how_to' => 'So geht’s los',
         'howto_1' => 'Wähle das Werkzeug Entität und klicke auf das Blatt.',
-        'howto_2' => 'Mit Attribut klickst du auf die Entität: Das erste Attribut wird zum Schlüssel.',
+        'howto_2' => 'Mit Attribut klickst du auf die Entität, oder du doppelklickst in den leeren Bereich unter dem Namen: Das erste Attribut wird zum Schlüssel.',
         'howto_3' => 'Mit Beziehung klickst du auf zwei Entitäten und stellst die Kardinalitäten im Seitenbereich ein.',
         'howto_4' => 'Unter dem Blatt findest du das relationale Modell und den SQL-Code, immer aktuell.',
         'shortcuts' => 'Tastenkürzel',

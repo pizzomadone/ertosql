@@ -222,7 +222,7 @@ return [
         'open_example' => 'Ouvrir un exemple',
         'how_to' => 'Pour commencer',
         'howto_1' => 'Choisissez l’outil Entité et cliquez sur la feuille.',
-        'howto_2' => 'Avec Attribut, cliquez sur l’entité : le premier attribut devient la clé.',
+        'howto_2' => 'Avec Attribut, cliquez sur l’entité, ou double-cliquez dans la partie vide sous le nom : le premier attribut devient la clé.',
         'howto_3' => 'Avec Association, cliquez sur deux entités et réglez les cardinalités dans le panneau.',
         'howto_4' => 'Sous la feuille, vous trouvez le modèle relationnel et le code SQL, toujours à jour.',
         'shortcuts' => 'Raccourcis',

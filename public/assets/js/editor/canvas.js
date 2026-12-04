@@ -626,6 +626,20 @@ export class Canvas {
       this.onCreated('entity', e.id);
       return;
     }
+    // Riquadri e tabelle: doppio clic nella parte degli attributi, dove non c'è
+    // un attributo, = nuovo attributo da scrivere subito (sul titolo resta il nome)
+    if (hit.kind === 'entity' && this.layout && this.layout.notation !== 'chen') {
+      const g = this.layout.entities.get(hit.id);
+      const world = this.toWorld(ev.clientX, ev.clientY);
+      const head = this.layout.notation === 'crow' ? 26 : 34;
+      const ent = findEntity(model, hit.id);
+      if (g && ent && world.y > g.y + head) {
+        const a = this.addAttribute(ent, 'entity');
+        this.store.select('attribute:' + a.id);
+        this.inlineEdit('attribute', a.id, { fresh: true });
+        return;
+      }
+    }
     const kind = hit.kind === 'relbox' ? 'relationship' : hit.kind;
     if (['entity', 'relationship', 'attribute', 'note'].includes(kind)) this.inlineEdit(kind, hit.id);
   }
@@ -633,7 +647,11 @@ export class Canvas {
   // ---------------------------------------------------------------
   // Modifica del testo direttamente sul foglio
   // ---------------------------------------------------------------
-  inlineEdit(kind, id) {
+  /**
+   * @param {{fresh?: boolean}} opts fresh: attributo appena aggiunto e non ancora
+   *   salvato; con Esc (o nome vuoto) sparisce senza lasciare traccia nella cronologia
+   */
+  inlineEdit(kind, id, opts = {}) {
     this.render();
     const L = this.layout;
     const model = this.store.model;
@@ -687,6 +705,15 @@ export class Canvas {
       done = true;
       const v = input.value;
       input.remove();
+      if (opts.fresh && kind === 'attribute' && (!save || !v.trim())) {
+        const f = findAttribute(this.store.model, id);
+        if (f) {
+          f.owner.attributes = f.owner.attributes.filter((a) => a.id !== id);
+          this.store.select(f.ownerKind + ':' + f.owner.id);
+          this.render();
+        }
+        return;
+      }
       if (!save) return;
       if (kind === 'note') target.text = v.slice(0, 2000);
       else if (kind === 'entity') renameEntity(target, v.trim().slice(0, 100), t('editor.default_pk'));

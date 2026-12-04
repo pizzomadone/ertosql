@@ -222,7 +222,7 @@ return [
         'open_example' => 'Abrir um exemplo',
         'how_to' => 'Como começar',
         'howto_1' => 'Escolha a ferramenta Entidade e clique na folha.',
-        'howto_2' => 'Com Atributo, clique na entidade: o primeiro atributo vira a chave.',
+        'howto_2' => 'Com Atributo, clique na entidade, ou dê um clique duplo na parte vazia abaixo do nome: o primeiro atributo vira a chave.',
         'howto_3' => 'Com Relacionamento, clique em duas entidades e ajuste as cardinalidades no painel.',
         'howto_4' => 'Embaixo da folha ficam o modelo relacional e o código SQL, sempre atualizados.',
         'shortcuts' => 'Atalhos',

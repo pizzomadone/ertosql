@@ -228,7 +228,7 @@ return [
         'open_example' => 'Open an example',
         'how_to' => 'Getting started',
         'howto_1' => 'Pick the Entity tool and click on the sheet.',
-        'howto_2' => 'With Attribute, click on the entity: the first attribute becomes the key.',
+        'howto_2' => 'With Attribute, click on the entity, or double-click the empty part under its name: the first attribute becomes the key.',
         'howto_3' => 'With Relationship, click on two entities and set the cardinalities in the panel.',
         'howto_4' => 'Below the sheet you’ll find the relational model and the SQL code, always up to date.',
         'shortcuts' => 'Shortcuts',

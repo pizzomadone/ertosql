@@ -224,7 +224,7 @@ return [
         'open_example' => 'Apri un esempio',
         'how_to' => 'Come si inizia',
         'howto_1' => 'Scegli lo strumento Entità e fai clic sul foglio.',
-        'howto_2' => 'Con Attributo fai clic sull\'entità: il primo attributo diventa la chiave.',
+        'howto_2' => 'Con Attributo fai clic sull\'entità, oppure fai doppio clic nella parte vuota sotto il nome: il primo attributo diventa la chiave.',
         'howto_3' => 'Con Associazione fai clic su due entità e imposta le cardinalità nel pannello.',
         'howto_4' => 'Sotto il foglio trovi il modello logico e il codice SQL, sempre aggiornati.',
         'shortcuts' => 'Scorciatoie',
