@@ -29,6 +29,8 @@ $tools = [
 $description = t('editor.meta_description');
 $noindex = !empty($config['project']['id']);
 $schema = $noindex ? null : [schema_app(), schema_publisher(), schema_breadcrumb([[t('nav.home'), '/'], [t('nav.editor'), '/editor']])];
+// Sul telefono la tastiera restringe la pagina invece di coprirla: il pannello resta sopra la tastiera
+$viewportExtra = ', interactive-widget=resizes-content';
 include __DIR__ . '/partials/head.php';
 ?>
 <link rel="stylesheet" href="<?= e(asset('css/editor.css')) ?>">
@@ -72,6 +74,7 @@ include __DIR__ . '/partials/head.php';
                 <?php endforeach; ?>
                 <hr>
                 <button role="menuitem" type="button" data-action="share"><?= e(t('editor.share')) ?></button>
+                <button role="menuitem" type="button" data-action="fullscreen" hidden data-on="<?= e(t('editor.fullscreen')) ?>" data-off="<?= e(t('editor.fullscreen_exit')) ?>"><?= e(t('editor.fullscreen')) ?></button>
                 <hr>
             </div>
             <a role="menuitem" href="<?= e(url('/editor')) ?>"><?= e(t('editor.new_project')) ?></a>
@@ -105,8 +108,9 @@ include __DIR__ . '/partials/head.php';
 
 <?php if (!$user): ?>
 <div id="guest-banner" class="guest-banner" hidden>
-    <span data-text></span>
-    <a href="<?= e(url('/register')) ?>"><?= e(t('editor.register_cta')) ?></a>
+    <span class="banner-long" data-text></span>
+    <span class="banner-short" data-text-short></span>
+    <a href="<?= e(url('/register')) ?>"><span class="banner-long"><?= e(t('editor.register_cta')) ?></span><span class="banner-short"><?= e(t('editor.register_short')) ?></span></a>
     <button type="button" class="banner-close" data-banner-close aria-label="<?= e(t('common.close')) ?>" title="<?= e(t('common.close')) ?>">×</button>
 </div>
 <?php endif; ?>
@@ -145,7 +149,10 @@ include __DIR__ . '/partials/head.php';
         </section>
     </div>
 
-    <aside id="panel" class="ed-panel" aria-label="<?= e(t('editor.properties')) ?>"></aside>
+    <aside id="sheet" class="ed-sheet" aria-label="<?= e(t('editor.properties')) ?>">
+        <button type="button" id="sheet-handle" class="sheet-handle" aria-label="<?= e(t('editor.sheet_handle')) ?>" title="<?= e(t('editor.sheet_handle')) ?>"><span aria-hidden="true"></span></button>
+        <div id="panel" class="ed-panel"></div>
+    </aside>
 </div>
 
 <script type="application/json" id="app-config"><?= json_encode($config, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>

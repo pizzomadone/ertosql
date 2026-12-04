@@ -12,6 +12,10 @@ import { grammarFor } from '../core/grammar.js';
 import { noun, generalizationSentences } from '../core/reading.js';
 import { exampleList } from '../core/examples.js';
 
+// Mouse o trackpad: il suggerimento del browser mentre si scrive il tipo è comodo.
+// Sul telefono no: mostra solo i tipi che iniziano come il testo già scritto.
+const FINE_POINTER = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+
 export class Panel {
   constructor(root, { store, canvas, onLoadExample, onNotation }) {
     this.root = root;
@@ -93,14 +97,26 @@ export class Panel {
       h('span', { class: 'panel-kind' }, label), title ? h('h2', { class: 'panel-title' }, title) : null);
   }
 
+  /** Aggiunge le sezioni al pannello saltando quelle assenti (null) */
+  put(...nodes) {
+    this.root.append(...nodes.flat().filter((x) => x !== null && x !== undefined && x !== false));
+  }
+
   field(label, control, hint) {
     return h('label', { class: 'field' }, h('span', { class: 'field-label' }, label), control, hint ? h('span', { class: 'field-hint' }, hint) : null);
   }
 
-  textInput(value, focusKey, onInput, attrs = {}) {
+  textInput(value, focusKey, onInput, attrs = {}, syncTitle = false) {
     return h('input', {
       type: 'text', class: 'input', value: value || '', 'data-focus-key': focusKey, maxlength: 100,
-      oninput: (ev) => { onInput(ev.target.value); this.preview(); },
+      oninput: (ev) => {
+        onInput(ev.target.value);
+        if (syncTitle) {
+          const title = this.root.querySelector('.panel-title');
+          if (title) title.textContent = ev.target.value.trim() || '—';
+        }
+        this.preview();
+      },
       onchange: () => this.commit(),
       onkeydown: (ev) => { if (ev.key === 'Enter') ev.target.blur(); },
       ...attrs,
@@ -142,12 +158,27 @@ export class Panel {
           }
         },
       });
-      const type = h('input', {
-        type: 'text', class: 'input attr-type', value: a.type, list: 'sql-types', placeholder: t('editor.attr_type'),
+      const typeInput = h('input', {
+        type: 'text', class: 'input attr-type', value: a.type, list: FINE_POINTER ? 'sql-types' : null, placeholder: t('editor.attr_type'),
         'aria-label': t('editor.attr_type'), 'data-focus-key': 'attr-type-' + a.id, maxlength: 40, spellcheck: 'false',
+        autocapitalize: 'characters', autocomplete: 'off',
         oninput: (ev) => { a.type = ev.target.value.toUpperCase().replace(/\s+/g, ' '); a.typeAuto = false; this.preview(); },
         onchange: () => this.commit(),
       });
+      // Il suggerimento del browser mostra solo i tipi che iniziano come il testo
+      // già scritto (con VARCHAR(50) solo i VARCHAR): questo menu li mostra tutti.
+      const current = COMMON_TYPES.includes(a.type) ? a.type : '';
+      const typePick = h('select', {
+        class: 'type-pick', 'aria-label': t('editor.attr_type_pick'), title: t('editor.attr_type_pick'),
+        onchange: (ev) => {
+          if (!ev.target.value) return;
+          a.type = ev.target.value;
+          a.typeAuto = false;
+          this.commit(true);
+        },
+      }, h('option', { value: '', hidden: true, selected: current ? null : 'selected' }, t('editor.attr_type_pick')),
+      COMMON_TYPES.map((v) => h('option', { value: v, selected: v === current ? 'selected' : null }, v)));
+      const type = h('div', { class: 'type-combo' }, typeInput, typePick);
       const del = h('button', {
         type: 'button', class: 'icon-btn', 'aria-label': t('editor.attr_delete', { name: a.name || '?' }), title: t('common.delete'),
         onclick: () => { removeAttribute(this.model, a.id); this.store.pruneSelection(); this.commit(true); },
@@ -184,9 +215,9 @@ export class Panel {
         [list[i], list[j]] = [list[j], list[i]];
         this.commit(true);
       };
-      flags.append(h('span', { class: 'spacer' }),
+      flags.append(h('span', { class: 'spacer' }), h('span', { class: 'attr-move' },
         h('button', { type: 'button', class: 'icon-btn icon-small', disabled: i === 0, 'aria-label': t('editor.move_up'), title: t('editor.move_up'), onclick: () => move(-1) }, '↑'),
-        h('button', { type: 'button', class: 'icon-btn icon-small', disabled: i === owner.attributes.length - 1, 'aria-label': t('editor.move_down'), title: t('editor.move_down'), onclick: () => move(1) }, '↓'));
+        h('button', { type: 'button', class: 'icon-btn icon-small', disabled: i === owner.attributes.length - 1, 'aria-label': t('editor.move_down'), title: t('editor.move_down'), onclick: () => move(1) }, '↓')));
 
       row.append(h('div', { class: 'attr-main' }, name, type, del), flags);
       wrap.append(row);
@@ -265,7 +296,7 @@ export class Panel {
       ['Ctrl+Z', t('editor.undo')], ['Ctrl+S', t('common.save')], ['F', t('editor.fit')],
     ];
 
-    this.root.append(
+    this.put(
       this.head(t('editor.project')),
       h('section', { class: 'panel-section' }, h('h3', {}, t('editor.notation')), notation, settings),
       h('section', { class: 'panel-section' },
@@ -308,10 +339,10 @@ export class Panel {
       ? h('section', { class: 'panel-section' }, h('h3', {}, t('editor.gen_section')), hier)
       : null;
 
-    this.root.append(
+    this.put(
       this.head(t('editor.kind_entity'), e.name || '—'),
       h('section', { class: 'panel-section' },
-        this.field(t('editor.name'), this.textInput(e.name, 'entity-name', (v) => { renameEntity(e, v, t('editor.default_pk')); })),
+        this.field(t('editor.name'), this.textInput(e.name, 'entity-name', (v) => { renameEntity(e, v, t('editor.default_pk')); }, {}, true)),
         h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('editor.entity_color')),
           h('div', { class: 'swatches', role: 'radiogroup', 'aria-label': t('editor.entity_color') },
             ENTITY_COLORS.map((c) => h('button', {
@@ -425,7 +456,7 @@ export class Panel {
     const sections = [
       this.head(t('editor.kind_relationship'), r.name || '—'),
       h('section', { class: 'panel-section' },
-        this.field(t('editor.rel_name'), this.textInput(r.name, 'rel-name', (v) => { r.name = v; }, { placeholder: t('editor.rel_name_placeholder') })),
+        this.field(t('editor.rel_name'), this.textInput(r.name, 'rel-name', (v) => { r.name = v; }, { placeholder: t('editor.rel_name_placeholder') }, true)),
         this.field(t('editor.inverse'), this.textInput(r.inverse, 'rel-inverse', (v) => { r.inverse = v; }, { placeholder: t('editor.inverse_placeholder') }), t('editor.inverse_hint')),
         direction),
       h('section', { class: 'panel-section' },
@@ -452,7 +483,7 @@ export class Panel {
       onclick: () => { removeRelationship(m, r.id); this.store.clearSelection(); this.commit(true); },
     }, t('editor.delete_relationship')));
     sections.push(this.actions(...acts));
-    this.root.append(...sections);
+    this.put(...sections);
   }
 
   // ---------------------------------------------------------------
@@ -521,7 +552,7 @@ export class Panel {
       onclick: () => { removeGeneralization(m, gen.id); this.store.clearSelection(); this.commit(true); },
     }, t('editor.delete_generalization')));
 
-    this.root.append(
+    this.put(
       this.head(t('editor.kind_generalization'), nameOf(gen.parent)),
       h('section', { class: 'panel-section' },
         this.field(t('editor.gen_parent'), parentSelect),
@@ -569,7 +600,7 @@ export class Panel {
     })) : null,
     h('optgroup', { label: t('editor.attributes') }, m.entities.flatMap((e) => e.attributes.map((a) => opt('attribute:' + a.id, (e.name || '?') + '.' + (a.name || '?'))))));
 
-    this.root.append(
+    this.put(
       this.head(t('editor.kind_note')),
       h('section', { class: 'panel-section' },
         this.field(t('editor.note_text'), text),
@@ -584,7 +615,7 @@ export class Panel {
 
   renderMultiple() {
     const n = this.store.selection.size;
-    this.root.append(
+    this.put(
       this.head(t('editor.multiple', { count: n })),
       h('section', { class: 'panel-section' }, h('p', { class: 'field-hint' }, t('editor.multiple_hint'))),
       this.actions(h('button', {

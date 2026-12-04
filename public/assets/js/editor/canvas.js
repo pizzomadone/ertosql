@@ -55,6 +55,10 @@ export class Canvas {
         const key = Math.round(r.width) + 'x' + Math.round(r.height);
         if (key === last) return;
         last = key;
+        // Tastiera aperta per scrivere nel pannello: il foglio si restringe solo per poco, il disegno non cambia zoom
+        const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('input, textarea, select')
+          && !this.wrap.contains(document.activeElement);
+        if (typing) return;
         if (this.fitted && !this.userMoved) this.fit(this.lastFitMax || 1.2);
       }).observe(this.wrap);
     }

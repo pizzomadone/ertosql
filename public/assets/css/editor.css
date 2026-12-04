@@ -85,6 +85,7 @@ body.editor-body {
   background: var(--marker); border-bottom: 1px solid #ecd97a;
 }
 .guest-banner a { font-weight: 700; }
+.banner-short { display: none; }
 
 /* Area principale ---------------------------------------------------- */
 /* Righe fisse: senza l'avviso per gli ospiti (utenti registrati, o avviso chiuso)
@@ -161,7 +162,9 @@ body.output-collapsed .output-body .out-body { display: none; }
 body.output-collapsed .output-toggle svg { transform: rotate(180deg); }
 
 /* Pannello delle proprietà ------------------------------------------ */
-.ed-panel { background: var(--paper); border-left: 1px solid var(--line); overflow-y: auto; padding: 1rem 1.1rem 2rem; min-height: 0; }
+.ed-sheet { display: flex; flex-direction: column; min-height: 0; background: var(--paper); border-left: 1px solid var(--line); }
+.sheet-handle { display: none; }
+.ed-panel { flex: 1; overflow-y: auto; padding: 1rem 1.1rem 2rem; min-height: 0; }
 .panel-head { margin-bottom: 0.9rem; }
 .panel-kind { font-size: 0.8125rem; color: var(--ink-3); font-weight: 700; }
 .panel-title { font-size: 1.2rem; margin: 0.1em 0 0; overflow-wrap: anywhere; }
@@ -177,6 +180,19 @@ body.output-collapsed .output-toggle svg { transform: rotate(180deg); }
 .attr-main { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 0.35rem; align-items: center; }
 .attr-main .input { min-height: 32px; padding: 0.25em 0.45em; font-size: 0.875rem; }
 .attr-type { font-family: var(--mono); font-size: 0.78rem !important; text-transform: uppercase; }
+/* Tipo: si può scrivere a mano, oppure scegliere dal menu con la freccia (mostra sempre tutti i tipi) */
+.type-combo { position: relative; min-width: 0; }
+.type-combo .attr-type { width: 100%; padding-right: 26px; }
+.attr-type::-webkit-calendar-picker-indicator { display: none !important; }
+.type-combo::after {
+  content: ''; position: absolute; right: 10px; top: 50%; width: 7px; height: 7px; margin-top: -5px;
+  border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg); pointer-events: none;
+}
+.type-pick { position: absolute; right: 0; top: 0; bottom: 0; width: 30px; opacity: 0; cursor: pointer; font-size: 16px; border: 0; }
+.type-pick option { color: var(--ink); background: var(--paper); }
+.type-combo:hover::after, .type-combo:has(.type-pick:focus-visible)::after { border-color: var(--pen); }
+.type-combo:has(.type-pick:focus-visible) .attr-type { border-color: var(--pen); box-shadow: var(--focus); }
+.attr-move { display: inline-flex; gap: 2px; }
 .attr-flags { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; margin-top: 0.4rem; }
 .chip {
   border: 1px solid var(--line-strong); border-radius: 999px; padding: 0.12em 0.6em; background: var(--paper); font: inherit;
@@ -278,7 +294,12 @@ body.output-collapsed .output-toggle svg { transform: rotate(180deg); }
     max-height: calc(100vh - 64px); overflow-y: auto;
   }
   @supports (height: 100dvh) { .menu { max-height: calc(100dvh - 64px); } }
-  .guest-banner { padding: 0.25rem 0.25rem 0.25rem 0.75rem; gap: 0.5rem; font-size: 0.78rem; line-height: 1.3; }
+  .guest-banner { padding: 0.15rem 0.25rem 0.15rem 0.75rem; gap: 0.5rem; font-size: 0.78rem; line-height: 1.3; }
+  .guest-banner .banner-long { display: none; }
+  .guest-banner .banner-short { display: inline; }
+  .guest-banner > .banner-short { flex: 1; min-width: 0; }
+  .guest-banner a { white-space: nowrap; }
+  .guest-banner .banner-close { width: 30px; height: 30px; }
   .ed-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .ed-tools {
     flex-direction: row; justify-content: flex-start; gap: 2px; border-right: 0; border-bottom: 1px solid var(--line);
@@ -297,14 +318,31 @@ body.output-collapsed .output-toggle svg { transform: rotate(180deg); }
   /* risultati: chiusi all'avvio (main.js), aperti occupano metà schermo */
   .ed-output { height: 50vh !important; }
   .output-resize { display: none; }
-  /* proprietà: foglio che sale dal basso, con il pulsante per chiuderlo */
-  .ed-panel {
-    position: fixed; left: 0; right: 0; bottom: 0; max-height: 50vh; z-index: 40; border-left: 0; border-top: 1.5px solid var(--ink);
-    box-shadow: 0 -6px 20px rgba(28, 35, 51, 0.15); border-radius: 12px 12px 0 0; display: none; padding-top: 0.75rem;
+  /* proprietà: foglio che sale dal basso. Parte basso (circa un terzo dello
+     schermo) per lasciare vedere il disegno; la maniglia in alto lo alza o
+     lo abbassa (main.js salva l'altezza scelta). */
+  .ed-sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; height: var(--sheet-h, 34vh); max-height: calc(100% - 96px);
+    border-left: 0; border-top: 1.5px solid var(--ink); box-shadow: 0 -6px 20px rgba(28, 35, 51, 0.15);
+    border-radius: 12px 12px 0 0; display: none;
   }
-  body.has-selection .ed-panel { display: block; }
-  .panel-head { position: relative; padding-right: 40px; }
-  .panel-close { display: grid; place-items: center; position: absolute; right: -4px; top: -4px; font-size: 1.4rem; }
+  body.has-selection .ed-sheet { display: flex; }
+  .sheet-handle {
+    display: flex; justify-content: center; align-items: center; flex: none; width: 100%; height: 24px; padding: 0;
+    border: 0; border-radius: 12px 12px 0 0; background: transparent; cursor: ns-resize; touch-action: none;
+  }
+  .sheet-handle span { width: 44px; height: 5px; border-radius: 3px; background: var(--line-strong); }
+  .sheet-handle:focus-visible { outline: none; }
+  .sheet-handle:focus-visible span { background: var(--pen); }
+  .ed-panel { padding: 0 0.9rem 1.5rem; overscroll-behavior: contain; }
+  /* titolo compatto e sempre visibile mentre il pannello scorre */
+  .panel-head {
+    position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.5rem;
+    margin: 0; padding: 0 40px 0.45rem 0; background: var(--paper);
+  }
+  .panel-title { font-size: 1.05rem; margin: 0; }
+  .panel-close { display: grid; place-items: center; position: absolute; right: -6px; top: -8px; font-size: 1.4rem; }
+  .panel-section { padding: 0.7rem 0; }
   .start-options { grid-template-columns: 1fr; }
   .start-preview { height: 110px; }
 }

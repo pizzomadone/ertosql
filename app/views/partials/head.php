@@ -3,6 +3,7 @@
  * @var string $title @var string|null $description @var bool|null $noindex
  * @var array|null $schema dati strutturati della pagina (schema.org)
  * @var string|null $ogType @var bool|null $plainTitle titolo senza " — ERtoSQL"
+ * @var string|null $viewportExtra parametri in più per il meta viewport (editor)
  */
 $appName = (string) config('app_name', 'ERtoSQL');
 $pageTitle = isset($title) && $title !== '' ? (!empty($plainTitle) ? $title : $title . ' — ' . $appName) : $appName;
@@ -13,7 +14,7 @@ $ogImage = og_image();
 $locales = ['en' => 'en_US', 'it' => 'it_IT', 'es' => 'es_ES', 'fr' => 'fr_FR', 'de' => 'de_DE', 'pt' => 'pt_BR'];
 ?>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1<?= e($viewportExtra ?? '') ?>">
 <title><?= e($pageTitle) ?></title>
 <meta name="description" content="<?= e($metaDescription) ?>">
 <?php if (!empty($noindex)): ?>

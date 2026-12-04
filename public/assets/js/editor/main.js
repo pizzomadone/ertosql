@@ -103,7 +103,9 @@ store.subscribe((type, info) => {
   } else if (type === 'selection') {
     canvas.renderOverlay();
     panel.render();
+    const opening = store.selection.size > 0 && !document.body.classList.contains('has-selection');
     document.body.classList.toggle('has-selection', store.selection.size > 0);
+    if (opening) restoreSheet();
     keepAboveSheet();
   }
 });
@@ -211,6 +213,7 @@ fileMenu.addEventListener('click', (ev) => {
   else if (action === 'import-sql') importSQLDialog();
   else if (action === 'examples') chooseExample();
   else if (action === 'share') share();
+  else if (action === 'fullscreen') toggleFullscreen();
   // 'notation': la cambia già il gestore comune dei pulsanti [data-notation]
 });
 $('import-file').addEventListener('change', (ev) => importJSON(ev.target.files && ev.target.files[0]));
@@ -322,7 +325,7 @@ function keepAboveSheet() {
   }
   if (!c) return;
   const wrapRect = canvas.svg.getBoundingClientRect();
-  const panelRect = $('panel').getBoundingClientRect();
+  const panelRect = $('sheet').getBoundingClientRect();
   const visibleBottom = Math.min(wrapRect.bottom, panelRect.height ? panelRect.top : wrapRect.bottom) - wrapRect.top;
   const p = canvas.toScreen(c.x, c.y);
   const margin = 60;
@@ -331,6 +334,101 @@ function keepAboveSheet() {
     canvas.userMoved = true;
     canvas.applyView();
   }
+}
+
+// ---------------------------------------------------------------------
+// Telefono: altezza del pannello che sale dal basso
+// ---------------------------------------------------------------------
+// Si apre basso (circa un terzo dello schermo) per lasciare vedere il disegno.
+// La maniglia in alto: trascinata cambia l'altezza (e il sito la ricorda),
+// toccata ingrandisce il pannello o lo riporta all'altezza scelta.
+const sheet = $('sheet');
+const sheetHandle = $('sheet-handle');
+const SHEET_KEY = 'ertosql_sheet_h';
+const SHEET_DEFAULT = 0.34;
+const SHEET_BIG = 0.8;
+const SHEET_MIN = 64; // resta visibile solo il titolo
+
+function sheetMax() {
+  return Math.max(SHEET_MIN, window.innerHeight - 96);
+}
+function setSheetHeight(px, remember) {
+  const hgt = Math.round(Math.min(sheetMax(), Math.max(SHEET_MIN, px < SHEET_MIN + 30 ? SHEET_MIN : px)));
+  sheet.style.setProperty('--sheet-h', hgt + 'px');
+  if (remember) {
+    try { localStorage.setItem(SHEET_KEY, String(Math.round((hgt / window.innerHeight) * 1000) / 1000)); } catch (e) { /* ignorato */ }
+  }
+}
+function savedSheetFraction() {
+  try {
+    const f = parseFloat(localStorage.getItem(SHEET_KEY) || '');
+    if (f > 0 && f < 1) return f;
+  } catch (e) { /* ignorato */ }
+  return SHEET_DEFAULT;
+}
+function restoreSheet() {
+  setSheetHeight(savedSheetFraction() * window.innerHeight, false);
+}
+restoreSheet();
+
+let sheetDrag = null;
+let sheetDragged = false;
+sheetHandle.addEventListener('pointerdown', (ev) => {
+  if (!narrow()) return;
+  sheetDrag = { y: ev.clientY, h: sheet.getBoundingClientRect().height, moved: false };
+  sheetDragged = false;
+  try { sheetHandle.setPointerCapture(ev.pointerId); } catch (e) { /* ignorato */ }
+});
+sheetHandle.addEventListener('pointermove', (ev) => {
+  if (!sheetDrag) return;
+  const dy = ev.clientY - sheetDrag.y;
+  if (Math.abs(dy) > 6) sheetDrag.moved = true;
+  if (sheetDrag.moved) setSheetHeight(sheetDrag.h - dy, false);
+});
+const endSheetDrag = () => {
+  if (!sheetDrag) return;
+  if (sheetDrag.moved) {
+    sheetDragged = true;
+    setSheetHeight(sheet.getBoundingClientRect().height, true);
+    keepAboveSheet();
+  }
+  sheetDrag = null;
+};
+sheetHandle.addEventListener('pointerup', endSheetDrag);
+sheetHandle.addEventListener('pointercancel', endSheetDrag);
+sheetHandle.addEventListener('click', () => {
+  if (sheetDragged) { sheetDragged = false; return; }
+  const f = sheet.getBoundingClientRect().height / window.innerHeight;
+  const saved = savedSheetFraction();
+  setSheetHeight((f < Math.max(0.6, saved + 0.1) ? SHEET_BIG : saved) * window.innerHeight, false);
+  keepAboveSheet();
+});
+sheetHandle.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') return;
+  ev.preventDefault();
+  setSheetHeight(sheet.getBoundingClientRect().height + (ev.key === 'ArrowUp' ? 48 : -48), true);
+  keepAboveSheet();
+});
+// Rotazione dello schermo o tastiera aperta/chiusa: la stessa proporzione
+let sheetResizeTimer = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(sheetResizeTimer);
+  sheetResizeTimer = setTimeout(() => {
+    if (!sheetDrag) restoreSheet();
+  }, 60);
+});
+
+// Schermo intero (telefoni Android e tablet): via la barra del browser, più spazio per il disegno
+const fsBtn = document.querySelector('[data-action="fullscreen"]');
+if (fsBtn && document.fullscreenEnabled && document.documentElement.requestFullscreen) {
+  fsBtn.hidden = false;
+  document.addEventListener('fullscreenchange', () => {
+    fsBtn.textContent = document.fullscreenElement ? fsBtn.dataset.off : fsBtn.dataset.on;
+  });
+}
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
 }
 
 function updateEmpty() {
@@ -556,6 +654,9 @@ function updateGuestBanner() {
   banner.querySelector('[data-text]').textContent = p && p.expiresLabel
     ? t('editor.guest_saved', { date: p.expiresLabel })
     : t('editor.guest_unsaved', { days: cfg.guestDays });
+  banner.querySelector('[data-text-short]').textContent = p && p.expiresLabel
+    ? t('editor.guest_saved_short', { date: p.expiresLabel })
+    : t('editor.guest_unsaved_short', { days: cfg.guestDays });
 }
 
 // ---------------------------------------------------------------------
