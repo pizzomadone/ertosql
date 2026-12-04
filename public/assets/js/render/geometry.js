@@ -106,6 +106,95 @@ function boxOverlap(a, b, m = 0) {
   return a.x - m < b.x + b.w && a.x + a.w + m > b.x && a.y - m < b.y + b.h && a.y + a.h + m > b.y;
 }
 
+const clampN = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+/** Lato di un'entità rivolto verso il punto P (null se P è dentro l'entità) */
+function facingSide(g, P) {
+  const dx = (P.x - g.cx) / (g.w / 2);
+  const dy = (P.y - g.cy) / (g.h / 2);
+  if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) return null;
+  if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 'right' : 'left';
+  return dy > 0 ? 'bottom' : 'top';
+}
+
+/** Lato di g rivolto verso l'entità o (solo orizzontale o solo verticale) */
+function sideToward(g, o, horizontal) {
+  if (horizontal) return o.cx > g.cx ? 'right' : 'left';
+  return o.cy > g.cy ? 'bottom' : 'top';
+}
+
+const isHSide = (side) => side === 'left' || side === 'right';
+
+/** Punto di attacco sul lato (at = coordinata lungo il lato) */
+function sidePoint(g, side, at) {
+  if (side === 'right') return { x: g.x + g.w, y: at };
+  if (side === 'left') return { x: g.x, y: at };
+  if (side === 'bottom') return { x: at, y: g.y + g.h };
+  return { x: at, y: g.y };
+}
+
+/**
+ * Più linee sullo stesso lato di un'entità: ognuna vicino al punto che vorrebbe,
+ * ma ad almeno `gap` dalle altre e dentro il lato (lasciando un margine).
+ */
+function spreadAlongSide(ends, gap) {
+  const free = ends.filter((e) => !e.fixed);
+  if (!free.length) return;
+  const { g, side } = ends[0];
+  const m = 10;
+  const lo = isHSide(side) ? g.y + m : g.x + m;
+  const hi = isHSide(side) ? g.y + g.h - m : g.x + g.w - m;
+  const all = ends.slice().sort((a, b) => a.want - b.want || (a.fixed ? -1 : 1));
+  for (const e of all) if (e.fixed) e.at = e.want;
+  const n = all.length;
+  if (hi <= lo || hi - lo < gap * (n - 1)) {
+    // non c'è posto per tutte: quelle a squadra distribuite in modo uniforme
+    free.sort((a, b) => a.want - b.want);
+    free.forEach((e, i) => { e.at = free.length === 1 || hi <= lo ? (lo + hi) / 2 : lo + ((hi - lo) * i) / (free.length - 1); });
+    return;
+  }
+  // le linee dritte (fixed) restano dove sono, le altre si scostano
+  let prev = -Infinity;
+  for (const e of all) {
+    if (e.fixed) { prev = e.at; continue; }
+    e.at = Math.max(clampN(e.want, lo, hi), prev + gap);
+    prev = e.at;
+  }
+  let next = Infinity;
+  for (let i = n - 1; i >= 0; i--) {
+    const e = all[i];
+    if (e.fixed) { next = e.at; continue; }
+    e.at = Math.min(e.at, next - gap, hi);
+    next = e.at;
+  }
+  for (const e of free) e.at = clampN(e.at, lo, hi);
+}
+
+/** Lato dell'entità su cui sta il punto E (null se E non è su un lato) */
+function sideOf(g, E) {
+  const tol = 0.6;
+  if (Math.abs(E.x - (g.x + g.w)) < tol) return 'right';
+  if (Math.abs(E.x - g.x) < tol) return 'left';
+  if (Math.abs(E.y - (g.y + g.h)) < tol) return 'bottom';
+  if (Math.abs(E.y - g.y) < tol) return 'top';
+  return null;
+}
+
+/** Percorso a squadra da E (sul lato) a P: esce perpendicolare al lato e gira una volta */
+function squarePath(E, side, P) {
+  if (isHSide(side)) return Math.abs(E.y - P.y) < 0.5 ? [E, P] : [E, { x: P.x, y: E.y }, P];
+  return Math.abs(E.x - P.x) < 0.5 ? [E, P] : [E, { x: E.x, y: P.y }, P];
+}
+
+/** Toglie dal percorso (che finisce al centro del rombo) il tratto dentro il rombo */
+function trimToDiamond(path, D) {
+  const inside = (q) => Math.abs(q.x - D.cx) / (D.w / 2) + Math.abs(q.y - D.cy) / (D.h / 2) < 1;
+  let i = path.length - 2;
+  while (i > 0 && inside(path[i])) i--;
+  const q = path[i];
+  return [...path.slice(0, i + 1), diamondBorder(D, q.x, q.y)];
+}
+
 function angleDiff(a, b) {
   let d = Math.abs(a - b) % (Math.PI * 2);
   return d > Math.PI ? Math.PI * 2 - d : d;
@@ -219,7 +308,10 @@ function layoutClassic(model, L, notation, showTypes) {
     neighborAngles.get(gb.id).push(Math.atan2(ga.cy - gb.cy, ga.cx - gb.cx));
   }
 
-  // Associazioni
+  // Associazioni: prima i percorsi delle linee, poi etichette, rombi e riquadri
+  const routes = new Map();
+  const elbows = [];
+  const fixedEnds = [];
   for (const r of model.relationships) {
     const ga = L.entities.get(r.ends[0].entity);
     const gb = L.entities.get(r.ends[1].entity);
@@ -317,6 +409,59 @@ function layoutClassic(model, L, notation, showTypes) {
         }
       }
       if (!Ea || !Eb) {
+        // Entità non allineate: linee a squadra che escono dal lato rivolto
+        // verso l'altra entità (mai dirette verso il centro). Il punto di
+        // attacco si decide dopo, quando si conoscono tutte le linee di quel lato.
+        const sx = Math.sign(gb.cx - ga.cx) || 1;
+        const sy = Math.sign(gb.cy - ga.cy) || 1;
+        let mode;
+        let sa;
+        let sb;
+        if (auto && (sepX || sepY)) {
+          // Il tratto centrale (con l'associazione) passa nello spazio libero tra
+          // le due entità: verticale se sono affiancate, orizzontale se una sta
+          // sopra l'altra; in diagonale dove c'è più spazio.
+          const gapX = Math.max(gb.x - (ga.x + ga.w), ga.x - (gb.x + gb.w));
+          const gapY = Math.max(gb.y - (ga.y + ga.h), ga.y - (gb.y + gb.h));
+          if (notation === 'chen') {
+            // il rombo deve stare tutto nello spazio libero
+            const dh = SIZES.chen.diamondH;
+            const zh = sepX ? Math.min(gapX - diamondW - 16, Math.abs(gb.cy - ga.cy) - dh) : -Infinity;
+            const zv = sepY ? Math.min(gapY - dh - 16, Math.abs(gb.cx - ga.cx) - diamondW) : -Infinity;
+            if (Math.max(zh, zv) >= 0) mode = zh >= zv ? 'zh' : 'zv';
+          } else {
+            mode = sepX && (!sepY || gapX >= gapY) ? 'zh' : 'zv';
+          }
+          if (mode === 'zh') { sa = sideToward(ga, gb, true); sb = sideToward(gb, ga, true); }
+          else if (mode === 'zv') { sa = sideToward(ga, gb, false); sb = sideToward(gb, ga, false); }
+        }
+        if (!mode) {
+          // spostata a mano, o rombo che non entra tra le entità: si passa dal punto P
+          if (!P) {
+            const u = unit(gb.cx - ga.cx, gb.cy - ga.cy);
+            const o2 = (k - (n - 1) / 2) * (notation === 'chen' ? 90 : 70);
+            P = { x: (ga.cx + gb.cx) / 2 - u.y * o2, y: (ga.cy + gb.cy) / 2 + u.x * o2 };
+          }
+          mode = 'manual';
+          sa = facingSide(ga, P);
+          sb = facingSide(gb, P);
+        }
+        if (mode && sa && sb) {
+          // più associazioni tra le stesse due entità: linee annidate, senza incroci
+          const t = off;
+          // a metà del lato; a parità, prima la linea che va dalla parte dell'altra
+          // entità (chi sale sta sopra a chi scende): così le linee non si incrociano
+          const want = (g, o, side) => (isHSide(side) ? g.cy + (o.cy - g.cy) * 0.01 : g.cx + (o.cx - g.cx) * 0.01) + t;
+          let wa;
+          let wb;
+          if (mode === 'manual') { wa = isHSide(sa) ? P.y : P.x; wb = isHSide(sb) ? P.y : P.x; }
+          else { wa = want(ga, gb, sa); wb = want(gb, ga, sb); }
+          const el = { id: r.id, mode, P: mode === 'manual' ? P : null, t, sx, sy,
+            a: { g: ga, side: sa, want: wa }, b: { g: gb, side: sb, want: wb } };
+          elbows.push(el);
+          routes.set(r.id, { r, ga, gb, recursive, P, Ea: null, Eb: null, pathA: null, pathB: null, recSide, auto, name, labelW, diamondW, elbow: el });
+          continue;
+        }
         if (!P) {
           const mx = (ga.cx + gb.cx) / 2;
           const my = (ga.cy + gb.cy) / 2;
@@ -324,16 +469,73 @@ function layoutClassic(model, L, notation, showTypes) {
           const o2 = (k - (n - 1) / 2) * (notation === 'chen' ? 90 : 70);
           P = { x: mx - u.y * o2, y: my + u.x * o2 };
         }
+        // entità sovrapposte: linea diretta
         Ea = rectBorder(ga, P.x, P.y);
         Eb = rectBorder(gb, P.x, P.y);
       }
       pathA = [Ea, P];
       pathB = [Eb, P];
     }
+    routes.set(r.id, { r, ga, gb, recursive, P, Ea, Eb, pathA, pathB, recSide, auto, name, labelW, diamondW, elbow: null });
+    for (const [g, E] of [[ga, Ea], [gb, Eb]]) {
+      const side = sideOf(g, E);
+      if (side) fixedEnds.push({ g, side, want: isHSide(side) ? E.y : E.x, fixed: true });
+    }
+  }
+
+  // Linee a squadra: punti di attacco distribuiti lato per lato, poi i percorsi
+  {
+    const slots = new Map();
+    for (const el of [...elbows, { a: null, b: null, fixed: fixedEnds }]) {
+      for (const end of el.fixed || [el.a, el.b]) {
+        const key = end.g.id + '|' + end.side;
+        if (!slots.has(key)) slots.set(key, []);
+        slots.get(key).push(end);
+      }
+    }
+    // con i rombi le cardinalità sono più larghe: sopra e sotto serve più distanza
+    for (const ends of slots.values()) {
+      const horizontalSide = ends[0].side === 'top' || ends[0].side === 'bottom';
+      spreadAlongSide(ends, notation === 'chen' ? (horizontalSide ? 46 : 26) : (horizontalSide ? 26 : 22));
+    }
+    for (const el of elbows) {
+      const pre = routes.get(el.id);
+      const Ea = sidePoint(el.a.g, el.a.side, el.a.at);
+      const Eb = sidePoint(el.b.g, el.b.side, el.b.at);
+      let P = el.P;
+      let pathA;
+      let pathB;
+      if (el.mode === 'manual') {
+        pathA = squarePath(Ea, el.a.side, P);
+        pathB = squarePath(Eb, el.b.side, P);
+      } else {
+        // tratto centrale a metà strada, con l'associazione nel mezzo
+        if (el.mode === 'zh') {
+          const mx = (Ea.x + Eb.x) / 2 - el.sx * el.sy * el.t;
+          P = { x: mx, y: (Ea.y + Eb.y) / 2 };
+          pathA = Math.abs(Ea.y - Eb.y) < 0.5 ? [Ea, P] : [Ea, { x: mx, y: Ea.y }, P];
+          pathB = Math.abs(Ea.y - Eb.y) < 0.5 ? [Eb, P] : [Eb, { x: mx, y: Eb.y }, P];
+        } else {
+          const my = (Ea.y + Eb.y) / 2 - el.sx * el.sy * el.t;
+          P = { x: (Ea.x + Eb.x) / 2, y: my };
+          pathA = Math.abs(Ea.x - Eb.x) < 0.5 ? [Ea, P] : [Ea, { x: Ea.x, y: my }, P];
+          pathB = Math.abs(Ea.x - Eb.x) < 0.5 ? [Eb, P] : [Eb, { x: Eb.x, y: my }, P];
+        }
+      }
+      Object.assign(pre, { P, Ea, Eb, pathA, pathB });
+    }
+  }
+
+  for (const r of model.relationships) {
+    const pre = routes.get(r.id);
+    if (!pre) continue;
+    const { ga, gb, recursive, P, Ea, Eb, pathA, pathB, recSide, auto, name, labelW, diamondW, elbow } = pre;
     const da = unit(pathA[1].x - Ea.x, pathA[1].y - Ea.y);
     const db = unit(pathB[1].x - Eb.x, pathB[1].y - Eb.y);
     const overall = recursive ? { x: 0, y: 1 } : unit(Eb.x - Ea.x, Eb.y - Ea.y);
-    const horizontal = Math.abs(overall.x) >= Math.abs(overall.y);
+    // linee a squadra: conta il tratto su cui sta l'associazione
+    const lastA = pathA[pathA.length - 2];
+    const horizontal = elbow ? Math.abs(P.x - lastA.x) >= Math.abs(P.y - lastA.y) : Math.abs(overall.x) >= Math.abs(overall.y);
     const horizA = Math.abs(da.x) >= Math.abs(da.y);
     const horizB = Math.abs(db.x) >= Math.abs(db.y);
 
@@ -351,8 +553,8 @@ function layoutClassic(model, L, notation, showTypes) {
       const size = chen ? 13 : SIZES.rel.cardSize;
       const along = chen ? (minmax ? 26 : 20) : 24;
       rg.cards = [
-        { ...cardPosition(Ea, da, recursive ? horizA : horizontal, along, measure(va, size, 700), recNormal(recSide, 0)), value: va, size },
-        { ...cardPosition(Eb, db, recursive ? horizB : horizontal, along, measure(vb, size, 700), recNormal(recSide, 1)), value: vb, size },
+        { ...cardPosition(Ea, da, recursive || elbow ? horizA : horizontal, along, measure(va, size, 700), recNormal(recSide, 0)), value: va, size },
+        { ...cardPosition(Eb, db, recursive || elbow ? horizB : horizontal, along, measure(vb, size, 700), recNormal(recSide, 1)), value: vb, size },
       ];
     }
 
@@ -364,6 +566,11 @@ function layoutClassic(model, L, notation, showTypes) {
       const toward = r.direction === 1 ? pathA[1] : pathB[1];
       rg.arrow = unit(toward.x - P.x, toward.y - P.y);
       if (Math.abs(rg.arrow.x) < 1e-6 && Math.abs(rg.arrow.y) < 1e-6) rg.arrow = { x: 1, y: 0 };
+    } else if (elbow) {
+      // lungo il tratto dell'associazione, verso l'oggetto
+      const fromSubj = r.direction === 1 ? pathB : pathA;
+      const q = fromSubj[fromSubj.length - 2];
+      rg.arrow = unit(P.x - q.x, P.y - q.y);
     } else {
       rg.arrow = unit(obj.cx - subj.cx, obj.cy - subj.cy);
     }
@@ -375,8 +582,8 @@ function layoutClassic(model, L, notation, showTypes) {
       rg.diamond = { cx: P.x, cy: P.y, w, h, x: P.x - w / 2, y: P.y - h / 2 };
       // Le linee arrivano al bordo del rombo
       if (!recursive) {
-        rg.pathA = [Ea, diamondBorder(rg.diamond, Ea.x, Ea.y)];
-        rg.pathB = [Eb, diamondBorder(rg.diamond, Eb.x, Eb.y)];
+        rg.pathA = trimToDiamond(pathA, rg.diamond);
+        rg.pathB = trimToDiamond(pathB, rg.diamond);
       }
       rg.bbox = { x: rg.diamond.x, y: rg.diamond.y, w, h };
       L.obstacles.push({ ...rg.bbox });

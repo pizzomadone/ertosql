@@ -133,6 +133,48 @@ function route(ga, gb, P, off) {
     const M = { x: (Ea.x + Eb.x) / 2, y: my };
     return { Ea, Eb, P: M, pathA: [Ea, { x: Ea.x, y: my }, M], pathB: [Eb, { x: Eb.x, y: my }, M], orient: 'zv' };
   }
+  // tabelle vicinissime ma una sopra l'altra (o affiancate): linea dritta dal lato
+  const apartY = ga.y + ga.h <= gb.y || gb.y + gb.h <= ga.y;
+  const apartX = ga.x + ga.w <= gb.x || gb.x + gb.w <= ga.x;
+  if (apartY && ox1 >= ox0) {
+    const x = clamp(P ? P.x : (ox0 + ox1) / 2 + off, ox0, ox1);
+    const Ea = { x, y: aTop ? ga.y + ga.h : ga.y };
+    const Eb = { x, y: aTop ? gb.y : gb.y + gb.h };
+    const M = { x, y: (Ea.y + Eb.y) / 2 };
+    return { Ea, Eb, P: M, pathA: [Ea, M], pathB: [Eb, M], orient: 'v' };
+  }
+  if (apartX && oy1 >= oy0) {
+    const y = clamp(P ? P.y : (oy0 + oy1) / 2 + off, oy0, oy1);
+    const Ea = { x: aLeft ? ga.x + ga.w : ga.x, y };
+    const Eb = { x: aLeft ? gb.x : gb.x + gb.w, y };
+    const M = { x: (Ea.x + Eb.x) / 2, y };
+    return { Ea, Eb, P: M, pathA: [Ea, M], pathB: [Eb, M], orient: 'h' };
+  }
+  // Tabelle vicinissime in diagonale: una sola curva (L), uscendo di lato da una
+  // ed entrando dall'alto o dal basso nell'altra; tratti abbastanza lunghi per i simboli
+  const ell = (g1, g2, swap) => {
+    const right = g2.cx > g1.cx;
+    const below = g2.cy > g1.cy;
+    const sideX = right ? g1.x + g1.w : g1.x;
+    // vicino all'angolo verso l'altra tabella: lascia libero il centro del lato per le altre linee
+    const y = below ? Math.min(g1.y + g1.h - 12, g2.y - 26) : Math.max(g1.y + 12, g2.y + g2.h + 26);
+    if (y < g1.y + 10 || y > g1.y + g1.h - 10) return null;
+    const lo = Math.max(g2.x + 12, right ? sideX + 26 : -Infinity);
+    const hi = Math.min(g2.x + g2.w - 12, right ? Infinity : sideX - 26);
+    if (lo > hi) return null;
+    const x = clamp(g2.cx + off, lo, hi);
+    const E1 = { x: sideX, y };
+    const E2 = { x, y: below ? g2.y : g2.y + g2.h };
+    const C = { x, y };
+    const horizLonger = Math.abs(C.x - E1.x) >= Math.abs(E2.y - C.y);
+    const M = horizLonger ? { x: (E1.x + C.x) / 2, y } : { x, y: (C.y + E2.y) / 2 };
+    const p1 = horizLonger ? [E1, M] : [E1, C, M];
+    const p2 = horizLonger ? [E2, C, M] : [E2, M];
+    const out = { orient: horizLonger ? 'h' : 'v', P: M };
+    return swap ? { ...out, Ea: E2, Eb: E1, pathA: p2, pathB: p1 } : { ...out, Ea: E1, Eb: E2, pathA: p1, pathB: p2 };
+  };
+  const l1 = ell(ga, gb, false) || ell(gb, ga, true);
+  if (l1) return l1;
   // rettangoli sovrapposti: linea diretta
   const Ea = rectBorder(ga, gb.cx, gb.cy);
   const Eb = rectBorder(gb, ga.cx, ga.cy);
