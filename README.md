@@ -81,16 +81,18 @@ a subdomain, set its *document root* in cPanel → **Domains** to
 `repositories/ertosql/public`. The code stays out of the public folder and
 updating is just “Update from Remote”.
 
-**B. Main domain (`public_html`).** If the site must live in `public_html`,
-use the cPanel deploy: *Git Version Control* → *Manage* → *Pull or Deploy* →
-**Deploy HEAD Commit**. The `.cpanel.yml` file copies the code to
-`~/ertosql_app` (not reachable from the web) and the contents of `public/` to
-`~/public_html`. Files from `public/` overwrite files with the same name that
-are already in `public_html`.
+**B. Main domain (`public_html`), only if `public_html` is empty.** Clone
+the repository straight into `public_html` (*Repository Path*:
+`public_html`). The top-level `.htaccess` sends every request to `public/`
+and blocks access to code, configuration and data. Updating is just
+“Update from Remote”. Never copy the app into a `public_html` that already
+holds another site.
 
-**C.** The document root can also point at the repository folder itself: the
-top-level `.htaccess` forwards everything to `public/` and blocks access to
-code, configuration and data.
+**C.** Any other domain can also have its document root on the repository
+folder itself, as in B.
+
+There is no `.cpanel.yml`, so the *Deploy HEAD Commit* button stays disabled:
+the app never copies files anywhere else in the account.
 
 ### 4. Guided installation
 
@@ -131,16 +133,17 @@ replaced. Without `--password` the script asks for it without showing it.
 
 ## Updates
 
-*Git Version Control* → *Manage* → *Pull or Deploy* → **Update from Remote**
-(and, with option B, **Deploy HEAD Commit** as well). Database changes are
+*Git Version Control* → *Manage* → *Pull or Deploy* → **Update from Remote**.
+Database changes are
 applied automatically on the first visit after the update (migrations in
 `app/migrations.php`).
 
 If the site doesn't change after an update, look at *HEAD Commit* in the
 *Pull or Deploy* tab:
 
-- **it shows the latest commit**: the repository is up to date but the site
-  is served from a copy (option B): press **Deploy HEAD Commit**;
+- **it shows the latest commit**: the files are up to date; check that the
+  domain's document root points at the repository's `public/` folder (or at
+  the repository folder) and empty any cache (LiteSpeed Cache, Cloudflare);
 - **it still shows the old commit**: the pull was refused, usually because a
   file inside the repository folder was changed on the server (an edited
   `.htaccess`, a file changed with the File Manager). In cPanel → *Terminal*
