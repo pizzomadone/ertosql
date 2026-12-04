@@ -391,4 +391,14 @@ return [
             "ALTER TABLE users ADD COLUMN surname TEXT NULL",
         ],
     ],
+
+    // v6: nazionalità nella registrazione (codice ISO 3166-1; vuota per chi si è iscritto prima)
+    6 => [
+        'mysql' => [
+            "ALTER TABLE users ADD COLUMN nationality CHAR(2) NULL AFTER surname",
+        ],
+        'sqlite' => [
+            "ALTER TABLE users ADD COLUMN nationality TEXT NULL",
+        ],
+    ],
 ];

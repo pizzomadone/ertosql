@@ -27,6 +27,7 @@ final class AccountController
         $user = (array) Auth::user();
         $name = trim((string) ($_POST['name'] ?? ''));
         $surname = trim((string) ($_POST['surname'] ?? ''));
+        $nationality = strtoupper(trim((string) ($_POST['nationality'] ?? '')));
         $email = mb_strtolower(trim((string) ($_POST['email'] ?? '')));
         $lang = (string) ($_POST['lang'] ?? I18n::lang());
 
@@ -36,6 +37,10 @@ final class AccountController
         }
         if ($surname === '' || mb_strlen($surname) > 100) {
             flash('error', t('auth.err_surname'));
+            redirect('/account');
+        }
+        if (!isset(countries()[$nationality])) {
+            flash('error', t('auth.err_nationality'));
             redirect('/account');
         }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -49,7 +54,7 @@ final class AccountController
         if (!isset(I18n::available()[$lang])) {
             $lang = I18n::lang();
         }
-        db()->update('users', ['name' => $name, 'surname' => $surname, 'email' => $email, 'lang' => $lang], 'id = :id', ['id' => (int) $user['id']]);
+        db()->update('users', ['name' => $name, 'surname' => $surname, 'nationality' => $nationality, 'email' => $email, 'lang' => $lang], 'id = :id', ['id' => (int) $user['id']]);
         flash('success', t('account.saved'));
         redirect('/account');
     }

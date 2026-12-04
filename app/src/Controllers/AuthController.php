@@ -62,10 +62,11 @@ final class AuthController
         }
         $name = trim((string) ($_POST['name'] ?? ''));
         $surname = trim((string) ($_POST['surname'] ?? ''));
+        $nationality = strtoupper(trim((string) ($_POST['nationality'] ?? '')));
         $email = mb_strtolower(trim((string) ($_POST['email'] ?? '')));
         $password = (string) ($_POST['password'] ?? '');
         $confirm = (string) ($_POST['password_confirm'] ?? '');
-        remember_old(['name' => $name, 'surname' => $surname, 'email' => $email]);
+        remember_old(['name' => $name, 'surname' => $surname, 'nationality' => $nationality, 'email' => $email]);
 
         // Campo trappola per i bot: deve restare vuoto
         if (!empty($_POST['website'])) {
@@ -82,6 +83,9 @@ final class AuthController
         }
         if ($surname === '' || mb_strlen($surname) > 100) {
             $errors[] = t('auth.err_surname');
+        }
+        if (!isset(countries()[$nationality])) {
+            $errors[] = t('auth.err_nationality');
         }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 191) {
             $errors[] = t('auth.err_email');
@@ -108,6 +112,7 @@ final class AuthController
         $id = db()->insert('users', [
             'name' => $name,
             'surname' => $surname,
+            'nationality' => $nationality,
             'email' => $email,
             'password_hash' => Auth::hashPassword($password),
             'role' => 'user',

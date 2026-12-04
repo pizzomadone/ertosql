@@ -12,6 +12,7 @@
             <label class="field"><span class="field-label"><?= e(t('auth.surname')) ?></span>
                 <input class="input" type="text" name="surname" value="<?= e(old('surname')) ?>" required maxlength="100" autocomplete="family-name"></label>
         </div>
+        <?php $selected = (string) old('nationality'); include __DIR__ . '/../partials/nationality.php'; ?>
         <label class="field"><span class="field-label"><?= e(t('auth.email')) ?></span>
             <input class="input" type="email" name="email" value="<?= e(old('email')) ?>" required autocomplete="email"></label>
         <label class="field"><span class="field-label"><?= e(t('auth.password')) ?></span>

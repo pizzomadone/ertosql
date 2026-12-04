@@ -25,7 +25,7 @@ $host = $legal['hosting'] !== '' ? '<strong>' . e($legal['hosting']) . '</strong
     <p><em>Base juridique :</em> intérêt légitime à faire fonctionner le site et à le protéger (article 6, paragraphe 1, point f) du RGPD).</p>
 
     <h3>Compte</h3>
-    <p>Si vous vous inscrivez, nous traitons votre prénom, votre nom, votre adresse e-mail, votre mot de passe (conservé uniquement sous forme d’empreinte chiffrée, jamais en clair), votre langue préférée, la date d’inscription et la date de dernière connexion. Ils servent à vous connecter et à conserver vos projets. Vous pouvez les modifier ou supprimer le compte à tout moment depuis la page <a href="<?= e(url('/account')) ?>">Compte</a> : la suppression efface aussi immédiatement tous vos projets.</p>
+    <p>Si vous vous inscrivez, nous traitons votre prénom, votre nom, votre nationalité, votre adresse e-mail, votre mot de passe (conservé uniquement sous forme d’empreinte chiffrée, jamais en clair), votre langue préférée, la date d’inscription et la date de dernière connexion. Ils servent à vous connecter et à conserver vos projets. Nous n’utilisons la nationalité que dans des décomptes globaux, pour savoir de quels pays viennent les inscrits et améliorer le site pour eux, par exemple en ajoutant des langues. Vous pouvez les modifier ou supprimer le compte à tout moment depuis la page <a href="<?= e(url('/account')) ?>">Compte</a> : la suppression efface aussi immédiatement tous vos projets.</p>
     <p><em>Base juridique :</em> exécution du service que vous avez demandé (article 6, paragraphe 1, point b) du RGPD).</p>
 
     <h3>Projets</h3>
@@ -60,7 +60,7 @@ $host = $legal['hosting'] !== '' ? '<strong>' . e($legal['hosting']) . '</strong
     <p><em>Base juridique :</em> intérêt légitime au bon fonctionnement du service (article 6, paragraphe 1, point f) du RGPD).</p>
 
     <h2>Êtes-vous obligé de fournir vos données ?</h2>
-    <p>Non. Vous pouvez utiliser l’éditeur sans compte. Le prénom, le nom, l’e-mail et le mot de passe ne sont nécessaires que pour créer un compte : sans eux, nous ne pouvons pas le créer.</p>
+    <p>Non. Vous pouvez utiliser l’éditeur sans compte. Le prénom, le nom, la nationalité, l’e-mail et le mot de passe ne sont nécessaires que pour créer un compte : sans eux, nous ne pouvons pas le créer.</p>
 
     <h2>Destinataires des données</h2>
     <p>Les données ne sont ni vendues ni cédées à des tiers à des fins commerciales. Seuls peuvent y accéder :</p>

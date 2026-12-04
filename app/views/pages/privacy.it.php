@@ -24,7 +24,7 @@ $host = $legal['hosting'] !== '' ? '<strong>' . e($legal['hosting']) . '</strong
     <p><em>Base giuridica:</em> legittimo interesse a far funzionare il sito e a proteggerlo (art. 6, par. 1, lett. f GDPR).</p>
 
     <h3>Account</h3>
-    <p>Se ti registri trattiamo nome, cognome, indirizzo email, password (salvata solo come impronta cifrata, mai in chiaro), lingua preferita, data di registrazione e data dell'ultimo accesso. Servono per farti accedere e per conservare i tuoi progetti. Puoi modificarli o eliminare l'account quando vuoi dalla pagina <a href="<?= e(url('/account')) ?>">Account</a>: l'eliminazione cancella subito anche tutti i tuoi progetti.</p>
+    <p>Se ti registri trattiamo nome, cognome, nazionalità, indirizzo email, password (salvata solo come impronta cifrata, mai in chiaro), lingua preferita, data di registrazione e data dell'ultimo accesso. Servono per farti accedere e per conservare i tuoi progetti. La nazionalità la usiamo solo nei conteggi complessivi, per sapere da quali Paesi arrivano gli iscritti e migliorare il sito per loro, per esempio aggiungendo lingue. Puoi modificarli o eliminare l'account quando vuoi dalla pagina <a href="<?= e(url('/account')) ?>">Account</a>: l'eliminazione cancella subito anche tutti i tuoi progetti.</p>
     <p><em>Base giuridica:</em> esecuzione del servizio che hai richiesto (art. 6, par. 1, lett. b GDPR).</p>
 
     <h3>Progetti</h3>
@@ -59,7 +59,7 @@ $host = $legal['hosting'] !== '' ? '<strong>' . e($legal['hosting']) . '</strong
     <p><em>Base giuridica:</em> legittimo interesse al buon funzionamento del servizio (art. 6, par. 1, lett. f GDPR).</p>
 
     <h2>Sei obbligato a fornire i dati?</h2>
-    <p>No. Puoi usare l'editor senza account. Nome, cognome, email e password servono solo per creare un account: senza questi dati non è possibile crearlo.</p>
+    <p>No. Puoi usare l'editor senza account. Nome, cognome, nazionalità, email e password servono solo per creare un account: senza questi dati non è possibile crearlo.</p>
 
     <h2>A chi vengono comunicati i dati</h2>
     <p>I dati non vengono venduti né ceduti a terzi per fini commerciali. Possono accedervi soltanto:</p>

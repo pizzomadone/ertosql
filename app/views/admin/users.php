@@ -1,4 +1,4 @@
-<?php /** @var array $users @var string $q */ ?>
+<?php /** @var array $users @var string $q @var string $nat @var array $nationalities */ ?>
 <header class="page-head wrap">
     <h1><?= e(t('admin.users_title')) ?></h1>
 </header>
@@ -7,12 +7,26 @@
     <form method="get" action="<?= e(url('/admin/users')) ?>" class="range-pick">
         <label class="visually-hidden" for="q"><?= e(t('admin.search')) ?></label>
         <input class="input" style="max-width:320px" type="search" id="q" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('admin.search_users')) ?>">
+        <?php if ($nat !== ''): ?><input type="hidden" name="nat" value="<?= e($nat) ?>"><?php endif; ?>
         <button class="btn btn-ghost btn-small" type="submit"><?= e(t('admin.search')) ?></button>
     </form>
+    <?php if ($nationalities): ?>
+        <div class="nat-summary">
+            <span class="nat-summary-title"><?= e(t('admin.users_by_nationality')) ?></span>
+            <?php if ($nat !== ''): ?>
+                <a class="chip" href="<?= e(url('/admin/users', $q !== '' ? ['q' => $q] : [])) ?>"><?= e(t('admin.all_nationalities')) ?></a>
+            <?php endif; ?>
+            <?php foreach ($nationalities as $row): ?>
+                <?php $code = $row['nationality'] !== null && $row['nationality'] !== '' ? (string) $row['nationality'] : 'NONE'; ?>
+                <a class="chip<?= $code === $nat ? ' is-on' : '' ?>" href="<?= e(url('/admin/users', array_filter(['q' => $q, 'nat' => $code]))) ?>">
+                    <?= e($code === 'NONE' ? t('admin.nationality_none') : country_label($code)) ?> <strong><?= (int) $row['n'] ?></strong></a>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
     <div class="table-scroll">
         <table class="data-table">
             <thead><tr>
-                <th><?= e(t('auth.name')) ?></th><th><?= e(t('auth.email')) ?></th><th><?= e(t('admin.role')) ?></th>
+                <th><?= e(t('auth.name')) ?></th><th><?= e(t('auth.email')) ?></th><th><?= e(t('auth.nationality')) ?></th><th><?= e(t('admin.role')) ?></th>
                 <th class="num"><?= e(t('admin.tab_projects')) ?></th><th><?= e(t('admin.registered')) ?></th><th><?= e(t('admin.last_login')) ?></th><th></th>
             </tr></thead>
             <tbody>
@@ -20,6 +34,7 @@
                 <tr>
                     <td><?= e(full_name($u)) ?></td>
                     <td><?= e($u['email']) ?></td>
+                    <td><?= e(!empty($u['nationality']) ? country_name((string) $u['nationality']) : '—') ?></td>
                     <td><?= e($u['role'] === 'admin' ? t('admin.role_admin') : t('admin.role_user')) ?></td>
                     <td class="num"><?= (int) $u['projects'] ?></td>
                     <td><?= e(format_date((string) $u['created_at'])) ?></td>

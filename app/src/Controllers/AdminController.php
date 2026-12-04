@@ -211,14 +211,26 @@ final class AdminController
     {
         Auth::requireAdmin();
         $q = trim((string) ($_GET['q'] ?? ''));
+        $nat = strtoupper(trim((string) ($_GET['nat'] ?? '')));
         $params = [];
-        $where = '';
+        $conds = [];
         if ($q !== '') {
-            $where = 'WHERE u.name LIKE ? OR u.surname LIKE ? OR u.email LIKE ?';
-            $params = ['%' . $q . '%', '%' . $q . '%', '%' . $q . '%'];
+            $conds[] = '(u.name LIKE ? OR u.surname LIKE ? OR u.email LIKE ?)';
+            array_push($params, '%' . $q . '%', '%' . $q . '%', '%' . $q . '%');
         }
+        if ($nat === 'NONE') {
+            $conds[] = 'u.nationality IS NULL';
+        } elseif (preg_match('/^[A-Z]{2}$/', $nat)) {
+            $conds[] = 'u.nationality = ?';
+            $params[] = $nat;
+        } else {
+            $nat = '';
+        }
+        $where = $conds ? 'WHERE ' . implode(' AND ', $conds) : '';
+        // Iscritti per nazionalità (tutti, non solo quelli filtrati)
+        $nationalities = db()->all('SELECT nationality, COUNT(*) AS n FROM users GROUP BY nationality ORDER BY n DESC, nationality');
         $users = db()->all(
-            "SELECT u.id, u.name, u.surname, u.email, u.role, u.created_at, u.last_login_at,
+            "SELECT u.id, u.name, u.surname, u.nationality, u.email, u.role, u.created_at, u.last_login_at,
                     (SELECT COUNT(*) FROM projects p WHERE p.user_id = u.id) AS projects
              FROM users u {$where} ORDER BY u.created_at DESC LIMIT 500",
             $params
@@ -227,6 +239,8 @@ final class AdminController
             'title' => t('admin.users_title'),
             'users' => $users,
             'q' => $q,
+            'nat' => $nat,
+            'nationalities' => $nationalities,
             'noindex' => true,
             'bodyClass' => 'page-admin',
             'adminTab' => 'users',

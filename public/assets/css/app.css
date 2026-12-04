@@ -538,6 +538,11 @@ kbd {
 .v-type-unknown { color: var(--ink-3); }
 .v-acts { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .chip { display: inline-block; padding: 0.05em 0.55em; border-radius: 999px; font-size: 0.75rem; background: var(--paper-3); color: var(--ink-2); white-space: nowrap; }
+.nat-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0 0 1rem; }
+.nat-summary-title { font-weight: 700; font-size: var(--fs-sm); margin-right: 0.25rem; }
+.nat-summary .chip { font-size: 0.8125rem; padding: 0.2em 0.7em; text-decoration: none; }
+.nat-summary .chip:hover { background: var(--pen-soft, #e8eef9); }
+.nat-summary .chip.is-on { background: var(--ink); color: var(--paper); }
 .chip-good { background: #e3f3e8; color: #1d6b37; }
 .chip-strong { background: var(--pen); color: #fff; }
 .chip.ch-search { background: #e6eefb; color: #1e4fa3; }

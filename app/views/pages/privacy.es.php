@@ -25,7 +25,7 @@ $host = $legal['hosting'] !== '' ? '<strong>' . e($legal['hosting']) . '</strong
     <p><em>Base jurídica:</em> interés legítimo en hacer funcionar el sitio y protegerlo (art. 6, apartado 1, letra f, del RGPD).</p>
 
     <h3>Cuenta</h3>
-    <p>Si te registras tratamos tu nombre, tus apellidos, dirección de correo, contraseña (guardada solo como huella cifrada, nunca en claro), idioma preferido, fecha de registro y fecha del último acceso. Los necesitamos para que puedas iniciar sesión y para guardar tus proyectos. Puedes cambiarlos o eliminar la cuenta cuando quieras desde la página <a href="<?= e(url('/account')) ?>">Cuenta</a>: al eliminarla se borran también, de inmediato, todos tus proyectos.</p>
+    <p>Si te registras tratamos tu nombre, tus apellidos, tu nacionalidad, dirección de correo, contraseña (guardada solo como huella cifrada, nunca en claro), idioma preferido, fecha de registro y fecha del último acceso. Los necesitamos para que puedas iniciar sesión y para guardar tus proyectos. La nacionalidad solo la usamos en recuentos globales, para saber de qué países vienen los usuarios y mejorar el sitio para ellos, por ejemplo añadiendo idiomas. Puedes cambiarlos o eliminar la cuenta cuando quieras desde la página <a href="<?= e(url('/account')) ?>">Cuenta</a>: al eliminarla se borran también, de inmediato, todos tus proyectos.</p>
     <p><em>Base jurídica:</em> prestación del servicio que has solicitado (art. 6, apartado 1, letra b, del RGPD).</p>
 
     <h3>Proyectos</h3>
@@ -60,7 +60,7 @@ $host = $legal['hosting'] !== '' ? '<strong>' . e($legal['hosting']) . '</strong
     <p><em>Base jurídica:</em> interés legítimo en el buen funcionamiento del servicio (art. 6, apartado 1, letra f, del RGPD).</p>
 
     <h2>¿Estás obligado a facilitar tus datos?</h2>
-    <p>No. Puedes usar el editor sin cuenta. Nombre, apellidos, correo y contraseña solo hacen falta para crear una cuenta: sin ellos no podemos crearla.</p>
+    <p>No. Puedes usar el editor sin cuenta. Nombre, apellidos, nacionalidad, correo y contraseña solo hacen falta para crear una cuenta: sin ellos no podemos crearla.</p>
 
     <h2>A quién se comunican los datos</h2>
     <p>Los datos no se venden ni se ceden a terceros con fines comerciales. Solo pueden acceder a ellos:</p>

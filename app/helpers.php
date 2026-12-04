@@ -333,6 +333,37 @@ function stats_beacon_tag(): string
         . ' data-s="' . (int) config('stats.seen_days', 395) . '"></script>';
 }
 
+/**
+ * Paesi nella lingua dell'interfaccia, in ordine alfabetico: codice ISO → nome
+ * (app/data/countries.php, generato dai dati ICU).
+ * @return array<string,string>
+ */
+function countries(): array
+{
+    static $all = null;
+    if ($all === null) {
+        $all = require ERTOSQL_ROOT . '/app/data/countries.php';
+    }
+    return $all[\App\I18n::lang()] ?? $all['en'];
+}
+
+/** Nome del paese nella lingua dell'interfaccia (il codice, se sconosciuto) */
+function country_name(string $code): string
+{
+    $code = strtoupper($code);
+    $list = countries();
+    if (isset($list[$code])) {
+        return $list[$code];
+    }
+    if (preg_match('/^[A-Z]{2}$/', $code) && class_exists('Locale')) {
+        $n = \Locale::getDisplayRegion('-' . $code, \App\I18n::lang());
+        if (is_string($n) && $n !== '' && $n !== $code) {
+            return $n;
+        }
+    }
+    return $code;
+}
+
 /** Nome del paese nella lingua dell'interfaccia, con la bandierina */
 function country_label(string $code): string
 {
@@ -340,13 +371,7 @@ function country_label(string $code): string
     if (!preg_match('/^[A-Z]{2}$/', $code)) {
         return $code;
     }
-    $name = $code;
-    if (class_exists('Locale')) {
-        $n = \Locale::getDisplayRegion('-' . $code, \App\I18n::lang());
-        if (is_string($n) && $n !== '' && $n !== $code) {
-            $name = $n;
-        }
-    }
+    $name = country_name($code);
     $flag = '';
     foreach (str_split($code) as $ch) {
         $flag .= mb_chr(0x1F1E6 + ord($ch) - 65, 'UTF-8');

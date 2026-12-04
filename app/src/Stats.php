@@ -287,6 +287,12 @@ final class Stats
         }
     }
 
+    /** Paese probabile del visitatore (dagli header del server o dalla lingua del browser), o null */
+    public static function guessCountry(): ?string
+    {
+        return self::countryFromRequest()[0];
+    }
+
     /** Paese dagli header del server (Cloudflare, CDN, mod_geoip) o dalla lingua del browser */
     private static function countryFromRequest(): array
     {
