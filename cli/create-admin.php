@@ -2,8 +2,8 @@
 /**
  * Crea un amministratore o recupera l'accesso a uno esistente (dal Terminale di cPanel):
  *
- *   php ~/ertosql/cli/create-admin.php email@esempio.it
- *   php ~/ertosql/cli/create-admin.php email@esempio.it --name="Mario Rossi" --password="..."
+ *   php ~/ertosql.com/cli/create-admin.php email@esempio.it
+ *   php ~/ertosql.com/cli/create-admin.php email@esempio.it --name="Mario Rossi" --password="..."
  *
  * - se l'email non esiste, crea un nuovo utente amministratore;
  * - se esiste, lo rende amministratore e (se indichi una password) la sostituisce.

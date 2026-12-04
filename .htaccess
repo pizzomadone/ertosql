@@ -1,6 +1,6 @@
-# Usato quando la document root del dominio punta alla cartella del repository
-# (per esempio repository clonato direttamente in public_html) invece che a
-# public/. Inoltra tutte le richieste a public/ e blocca il resto.
+# Usato quando la document root del dominio è la cartella del repository
+# (es. ~/ertosql.com) invece di public/. Inoltra tutte le richieste a public/
+# e blocca codice, configurazione, dati e la cartella .git.
 Options -Indexes
 
 <IfModule mod_rewrite.c>

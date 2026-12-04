@@ -67,32 +67,39 @@ cPanel → **MySQL Databases**: create a database (e.g. `account_ertosql`) and a
 user with a password, then give the user **all privileges** on the database.
 If you would rather not use MySQL, pick SQLite during installation.
 
-### 2. Clone the repository
+### 2. Clone the repository into the domain's folder
+
+ERtoSQL lives entirely in the folder of its own domain, for example
+`~/ertosql.com`. It never reads or writes anywhere else in the account: code,
+settings, the SQLite database, sessions, logs and cache all stay inside that
+folder. (A MySQL database is the one thing kept elsewhere, in the MySQL server,
+as a database of its own.)
 
 cPanel → **Git Version Control** → **Create**:
 
 - *Clone URL*: `https://github.com/pizzomadone/ertosql.git`
-- *Repository Path*: for example `repositories/ertosql`
+- *Repository Path*: `ertosql.com`, the domain's folder itself.
 
-### 3. Point the domain at it (pick one)
+Git only clones into an empty folder. If cPanel put something in it when the
+domain was added (`cgi-bin`, a placeholder `index.html`, `.well-known`), delete
+it first; AutoSSL recreates `.well-known` when it needs it.
 
-**A. Dedicated domain (recommended).** If `ertosql.com` is an addon domain or
-a subdomain, set its *document root* in cPanel → **Domains** to
-`repositories/ertosql/public`. The code stays out of the public folder and
-updating is just “Update from Remote”.
+### 3. Leave the domain as it is
 
-**B. Main domain (`public_html`), only if `public_html` is empty.** Clone
-the repository straight into `public_html` (*Repository Path*:
-`public_html`). The top-level `.htaccess` sends every request to `public/`
-and blocks access to code, configuration and data. Updating is just
-“Update from Remote”. Never copy the app into a `public_html` that already
-holds another site.
+The domain's document root stays `ertosql.com`. The `.htaccess` at the top of
+the repository sends every request to `public/` and blocks the code, the
+settings, the data and the `.git` folder. Updating is just “Update from
+Remote”.
 
-**C.** Any other domain can also have its document root on the repository
-folder itself, as in B.
+(Alternative: clone into a subfolder, e.g. *Repository Path*
+`ertosql.com/ertosql`, and set the domain's document root in cPanel →
+**Domains** to `ertosql.com/ertosql/public`. Everything still stays inside
+`ertosql.com`.)
 
-There is no `.cpanel.yml`, so the *Deploy HEAD Commit* button stays disabled:
-the app never copies files anywhere else in the account.
+Never use a *Repository Path* outside the domain's folder (`repositories/…`,
+`public_html`, another domain's folder). The repository has no `.cpanel.yml`
+and must never get one: the *Deploy HEAD Commit* button stays disabled, so
+nothing is ever copied anywhere else in the account.
 
 ### 4. Guided installation
 
@@ -122,14 +129,13 @@ To create another administrator, or to get back in if you forgot the
 password, use the cPanel **Terminal** (or SSH):
 
 ```bash
-php ~/repositories/ertosql/cli/create-admin.php you@example.com
-php ~/repositories/ertosql/cli/create-admin.php you@example.com --name="Your Name" --password="..."
+php ~/ertosql.com/cli/create-admin.php you@example.com
+php ~/ertosql.com/cli/create-admin.php you@example.com --name="Your Name" --password="..."
 ```
 
 If the email does not exist a new administrator is created; if it exists the
 user becomes an administrator and, if you give a password, the password is
 replaced. Without `--password` the script asks for it without showing it.
-(If the repository is in `public_html`, the path is `~/public_html/cli/create-admin.php`.)
 
 ## Updates
 
@@ -147,22 +153,21 @@ If the site doesn't change after an update, look at *HEAD Commit* in the
 - **it still shows the old commit**: the pull was refused, usually because a
   file inside the repository folder was changed on the server (an edited
   `.htaccess`, a file changed with the File Manager). In cPanel → *Terminal*
-  run `cd ~/repositories/ertosql && git status` to see which one, then
+  run `cd ~/ertosql.com && git status` to see which one, then
   `git checkout -- <file>` to restore it (or `git stash`), and update again.
   `config/config.php` is not tracked by Git and is never touched.
 
 ## Automatic cleanup
 
-Expired guest projects and old tokens are removed, finished days of
+Expired guest projects, old tokens and abandoned session files are removed, finished days of
 statistics are summarized and old visit details deleted automatically, at
 most once an hour, right after a normal visit has been answered.
 If you prefer a fixed time, add a cPanel **Cron Job**, for example every night:
 
 ```
-php /home/ACCOUNT/repositories/ertosql/cli/cleanup.php
+php /home/ACCOUNT/ertosql.com/cli/cleanup.php
 ```
 
-(if the repository is in `public_html`, the path is `/home/ACCOUNT/public_html/cli/cleanup.php`).
 
 ## Configuration
 

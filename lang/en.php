@@ -1093,7 +1093,7 @@ return [
         'hint_ext' => 'enable the extension in cPanel → Select PHP Version',
         'hint_sqlite' => 'only needed if you choose SQLite',
         'hint_config' => 'otherwise you will have to create the file by hand',
-        'hint_storage' => 'needed for SQLite and for the logs',
+        'hint_storage' => 'needed for sessions, SQLite and the logs',
         'site' => 'Site',
         'app_url' => 'Site address',
         'app_url_hint' => 'No trailing slash. Used for share links and emails.',

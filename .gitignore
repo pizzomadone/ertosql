@@ -8,6 +8,7 @@
 !/storage/logs/.gitkeep
 /storage/cache/*
 !/storage/cache/.gitkeep
+/storage/sessions/
 
 # Strumenti di sviluppo
 /node_modules/

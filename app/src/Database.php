@@ -20,6 +20,23 @@ final class Database
         $this->driver = $driver;
     }
 
+    /**
+     * Il file SQLite deve stare dentro la cartella dell'app: percorso relativo,
+     * senza "..". Un percorso assoluto è accettato solo se punta già lì dentro.
+     */
+    private static function insideRoot(string $path): string
+    {
+        $path = str_replace('\\', '/', trim($path));
+        $root = rtrim(str_replace('\\', '/', ERTOSQL_ROOT), '/') . '/';
+        if (strpos($path, $root) === 0) {
+            $path = substr($path, strlen($root));
+        }
+        if ($path === '' || $path[0] === '/' || preg_match('#(^|/)\.\.(/|$)#', $path) || preg_match('#^[a-z]+:#i', $path)) {
+            throw new \RuntimeException('sqlite_path must be a path inside the ERtoSQL folder (e.g. storage/database.sqlite)');
+        }
+        return $root . $path;
+    }
+
     /** @param array<string,mixed> $cfg */
     public static function connect(array $cfg): Database
     {
@@ -32,8 +49,8 @@ final class Database
 
         if ($driver === 'sqlite') {
             $path = (string) ($cfg['sqlite_path'] ?? 'storage/database.sqlite');
-            if ($path !== ':memory:' && $path[0] !== '/') {
-                $path = ERTOSQL_ROOT . '/' . $path;
+            if ($path !== ':memory:') {
+                $path = self::insideRoot($path);
             }
             $pdo = new PDO('sqlite:' . $path, null, null, $options);
             $pdo->exec('PRAGMA foreign_keys = ON');

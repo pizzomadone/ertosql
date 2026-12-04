@@ -1,7 +1,7 @@
 <?php
 /**
  * Pulizia manuale o pianificata (cron job di cPanel), ad esempio ogni notte:
- *   php /home/UTENTE/ertosql/cli/cleanup.php
+ *   php /home/UTENTE/ertosql.com/cli/cleanup.php
  * Elimina i progetti ospite scaduti, token vecchi e statistiche oltre il periodo
  * di conservazione. Non è obbligatorio: la stessa pulizia parte da sola
  * durante le normali visite al sito, al massimo una volta l'ora.

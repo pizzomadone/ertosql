@@ -1089,7 +1089,7 @@ return [
         'hint_ext' => 'aktiviere die Erweiterung in cPanel → PHP-Version auswählen',
         'hint_sqlite' => 'nur nötig, wenn du SQLite wählst',
         'hint_config' => 'sonst musst du die Datei von Hand anlegen',
-        'hint_storage' => 'nötig für SQLite und die Logdateien',
+        'hint_storage' => 'nötig für Sitzungen, SQLite und die Logdateien',
         'site' => 'Website',
         'app_url' => 'Adresse der Website',
         'app_url_hint' => 'Ohne Schrägstrich am Ende. Wird für Links zum Teilen und E-Mails verwendet.',

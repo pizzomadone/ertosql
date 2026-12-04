@@ -2,9 +2,9 @@
 /**
  * ERtoSQL — front controller.
  *
- * Cerca il codice dell'applicazione in due posizioni:
- *  1) la cartella padre (document root impostata su .../ertosql/public)
- *  2) $HOME/ertosql_app (installazione tramite .cpanel.yml in public_html)
+ * Il codice dell'applicazione è SOLO nella cartella padre di public/, cioè
+ * nella cartella del repository (es. ~/ertosql.com). L'app non legge e non
+ * scrive mai fuori da quella cartella.
  */
 // Server di sviluppo di PHP (php -S): i file statici vengono serviti direttamente
 if (PHP_SAPI === 'cli-server') {
@@ -14,23 +14,12 @@ if (PHP_SAPI === 'cli-server') {
     }
 }
 
-$candidates = [
-    dirname(__DIR__),
-    dirname(__DIR__) . '/ertosql_app',
-];
+$appRoot = dirname(__DIR__);
 
-$appRoot = null;
-foreach ($candidates as $dir) {
-    if (is_file($dir . '/app/bootstrap.php')) {
-        $appRoot = $dir;
-        break;
-    }
-}
-
-if ($appRoot === null) {
+if (!is_file($appRoot . '/app/bootstrap.php')) {
     http_response_code(500);
     header('Content-Type: text/plain; charset=utf-8');
-    echo "ERtoSQL: cartella dell'applicazione non trovata. Controlla la configurazione del deploy (vedi README).";
+    echo "ERtoSQL: application folder not found. public/ must stay inside the repository folder (see README).";
     exit;
 }
 

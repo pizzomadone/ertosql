@@ -1086,7 +1086,7 @@ return [
         'hint_ext' => 'activez l’extension dans cPanel → Sélectionner une version de PHP',
         'hint_sqlite' => 'utile seulement si vous choisissez SQLite',
         'hint_config' => 'sinon il faudra créer le fichier à la main',
-        'hint_storage' => 'nécessaire pour SQLite et pour les journaux',
+        'hint_storage' => 'nécessaire pour les sessions, SQLite et les journaux',
         'site' => 'Site',
         'app_url' => 'Adresse du site',
         'app_url_hint' => 'Sans barre oblique finale. Sert pour les liens de partage et les e-mails.',

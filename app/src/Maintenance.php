@@ -52,6 +52,7 @@ final class Maintenance
         $out['password_resets'] = $db->run('DELETE FROM password_resets WHERE expires_at < ?', [$now])->rowCount();
         $out['rate_limits'] = $db->run('DELETE FROM rate_limits WHERE window_start < ?', [time() - 86400])->rowCount();
         $out['old_logs'] = self::purgeLogs();
+        $out['old_sessions'] = Session::purgeFiles();
 
         // Statistiche: riassume i giorni conclusi e cancella il dettaglio vecchio
         $out['stats_days_rolled'] = StatsRollup::catchUp(20.0);

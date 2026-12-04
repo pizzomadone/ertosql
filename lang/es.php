@@ -1086,7 +1086,7 @@ return [
         'hint_ext' => 'activa la extensión en cPanel → Seleccionar versión de PHP',
         'hint_sqlite' => 'solo hace falta si eliges SQLite',
         'hint_config' => 'si no, tendrás que crear el archivo a mano',
-        'hint_storage' => 'hace falta para SQLite y para los registros',
+        'hint_storage' => 'hace falta para las sesiones, SQLite y los registros',
         'site' => 'Sitio',
         'app_url' => 'Dirección del sitio',
         'app_url_hint' => 'Sin barra final. Se usa en los enlaces para compartir y en los correos.',

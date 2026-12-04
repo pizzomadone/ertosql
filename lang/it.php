@@ -1089,7 +1089,7 @@ return [
         'hint_ext' => 'attiva l\'estensione in cPanel → Seleziona versione PHP',
         'hint_sqlite' => 'serve solo se scegli SQLite',
         'hint_config' => 'altrimenti dovrai creare il file a mano',
-        'hint_storage' => 'serve per SQLite e per i log',
+        'hint_storage' => 'serve per le sessioni, SQLite e i log',
         'site' => 'Sito',
         'app_url' => 'Indirizzo del sito',
         'app_url_hint' => 'Senza barra finale. Serve per i link di condivisione e le email.',
