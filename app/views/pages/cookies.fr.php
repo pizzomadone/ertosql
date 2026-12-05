@@ -38,6 +38,8 @@
         <li><code>ertosql_snap</code> : l’alignement sur la grille ;</li>
         <li><code>ertosql_export_format</code> : votre choix entre Mermaid et DBML dans le panneau des résultats ;</li>
         <li><code>ertosql_import</code> (stockage de session, <code>sessionStorage</code>) : le SQL collé sur la page « Du SQL au diagramme E/A », transmis à l’éditeur et effacé dès que l’éditeur l’a lu ;</li>
+        <li><code>ertosql_panel_hidden</code> : si tu as fermé le panneau des propriétés sur ordinateur ;</li>
+        <li><code>ertosql_sheet_h</code> : hauteur du panneau qui monte depuis le bas sur téléphone ;</li>
         <li><code>ertosql_output_h</code> et <code>ertosql_output_collapsed</code> : hauteur et état du panneau des résultats.</li>
     </ul>
     <p>Ils restent jusqu’à ce que vous les effaciez dans le navigateur ; le brouillon est aussi supprimé quand vous enregistrez le projet ou videz la feuille.</p>

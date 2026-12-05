@@ -694,15 +694,37 @@ function updateGuestBanner() {
 // Condivisione
 // ---------------------------------------------------------------------
 async function share() {
+  // se un salvataggio automatico è in corso (per esempio il primo, che crea il
+  // progetto) si aspetta che finisca, altrimenti il link non c'è ancora
+  for (let i = 0; i < 150 && state.saving; i++) await new Promise((r) => setTimeout(r, 100));
   if (!state.project || isDirty()) await save({ silent: true });
   const p = state.project;
-  if (!p) return;
+  if (!p) return; // il salvataggio non è riuscito: l'errore è già stato mostrato
   const link = h('input', { type: 'text', class: 'input', readonly: true, value: p.shareUrl, 'aria-label': t('share.title'), onfocus: (ev) => ev.target.select() });
   const copyBtn = h('button', {
     type: 'button', class: 'btn btn-primary',
     onclick: async () => { if (await copyText(link.value)) toast(t('common.copied')); },
   }, t('share.copy_link'));
   const body = [h('p', {}, t('share.link_label')), h('div', { class: 'input-row' }, link, copyBtn)];
+  // Sul telefono: il pannello di condivisione del sistema (WhatsApp, email, Telegram…)
+  const nativeBtn = typeof navigator.share === 'function' ? h('button', {
+    type: 'button', class: 'btn btn-primary share-native',
+    onclick: async () => {
+      const title = (state.title || '').trim() || t('editor.untitled');
+      try {
+        await navigator.share({ title, text: t('share.native_text', { title }), url: link.value });
+      } catch (e) {
+        if (!e || e.name !== 'AbortError') {
+          // il sistema non ha potuto aprire il pannello: almeno il link va negli appunti
+          if (await copyText(link.value)) toast(t('common.copied'));
+        }
+      }
+    },
+  }, t('share.native')) : null;
+  if (nativeBtn) {
+    body.push(nativeBtn);
+    copyBtn.className = 'btn btn-ghost'; // un solo pulsante principale
+  }
   // Codice per incorporare il diagramma (blog, Moodle, siti dei corsi): l'iframe
   // più una riga di testo con i link, che resta nella pagina che ospita il diagramma
   const embed = h('textarea', {
@@ -714,7 +736,12 @@ async function share() {
     type: 'button', class: 'btn btn-ghost btn-small',
     onclick: async () => { if (await copyText(embed.value)) { toast(t('common.copied')); trackEvent(cfg, 'embed_copy'); } },
   }, t('share.embed_copy'));
-  const syncEmbed = () => { embed.disabled = p.isGuest ? false : !state.project.shareEnabled; embedBtn.disabled = embed.disabled; };
+  // con il link disattivato non si può né copiare né inviare
+  const syncEmbed = () => {
+    const off = p.isGuest ? false : !state.project.shareEnabled;
+    embed.disabled = off; embedBtn.disabled = off; link.disabled = off; copyBtn.disabled = off;
+    if (nativeBtn) nativeBtn.disabled = off;
+  };
   const embedSection = h('div', { class: 'embed-share' },
     h('h3', {}, t('share.embed_title')),
     h('p', { class: 'field-hint' }, t('share.embed_hint')),
@@ -731,7 +758,6 @@ async function share() {
         try {
           const res = await api(base + 'api/projects/' + p.id + '/share', { method: 'POST', body: { enabled: ev.target.checked }, csrf: cfg.csrf });
           state.project = res.project;
-          link.disabled = !res.project.shareEnabled;
           syncEmbed();
         } catch (e) { toast(e.message, 'error'); }
       },

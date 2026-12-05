@@ -20,6 +20,7 @@ $icon = function (string $name): string {
         'fullscreen' => '<path d="M3 8V3h5M14 3h5v5M19 14v5h-5M8 19H3v-5"/>',
         'collapse' => '<path d="M6 6l5 5-5 5M12 6l5 5-5 5"/>',
         'expand' => '<path d="M16 6l-5 5 5 5M10 6l-5 5 5 5"/>',
+        'share' => '<circle cx="16" cy="5" r="2.5"/><circle cx="6" cy="11" r="2.5"/><circle cx="16" cy="17" r="2.5"/><path d="M8.2 9.8l5.6-3.3M8.2 12.2l5.6 3.3"/>',
     ];
     return '<svg viewBox="0 0 22 22" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($paths[$name] ?? '') . '</svg>';
 };
@@ -73,7 +74,7 @@ include __DIR__ . '/partials/head.php';
     <div class="ed-menu">
         <button type="button" id="btn-file" class="btn btn-ghost btn-small" aria-haspopup="true" aria-expanded="false" aria-controls="file-menu"><?= e(t('editor.file')) ?> <?= $icon('chevron') ?></button>
         <div id="file-menu" class="menu" role="menu" hidden>
-            <?php /* Su telefono la barra ha poco spazio: notazione e Condividi stanno qui */ ?>
+            <?php /* Su telefono la barra ha poco spazio: la notazione sta qui (Condividi è anche nella barra, come icona) */ ?>
             <div class="menu-narrow">
                 <span class="menu-label"><?= e(t('editor.notation')) ?></span>
                 <?php foreach (['box', 'chen', 'crow'] as $n): ?>
@@ -104,7 +105,7 @@ include __DIR__ . '/partials/head.php';
         <input type="file" id="import-file" accept=".json,application/json" hidden>
     </div>
     <span id="save-status" class="save-status" aria-live="polite"></span>
-    <button type="button" id="btn-share" class="btn btn-ghost btn-small"><?= e(t('editor.share')) ?></button>
+    <button type="button" id="btn-share" class="btn btn-ghost btn-small" aria-label="<?= e(t('editor.share')) ?>" title="<?= e(t('editor.share')) ?>"><?= $icon('share') ?><span class="btn-text"><?= e(t('editor.share')) ?></span></button>
     <button type="button" id="btn-save" class="btn btn-primary btn-small"><?= e(t('common.save')) ?></button>
     <?php if ($user): ?>
         <a class="ed-user" href="<?= e(url('/projects')) ?>" title="<?= e($user['email']) ?>"><?= e(mb_strtoupper(mb_substr($user['name'], 0, 1))) ?></a>

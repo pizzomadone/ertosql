@@ -38,6 +38,8 @@
         <li><code>ertosql_snap</code>: snap to grid;</li>
         <li><code>ertosql_export_format</code>: whether you last chose Mermaid or DBML in the results panel;</li>
         <li><code>ertosql_import</code> (session storage, <code>sessionStorage</code>): the SQL you paste on the “SQL to ER diagram” page, handed to the editor and deleted as soon as the editor reads it;</li>
+        <li><code>ertosql_panel_hidden</code>: whether you closed the properties panel on a computer;</li>
+        <li><code>ertosql_sheet_h</code>: height of the panel that slides up from the bottom on a phone;</li>
         <li><code>ertosql_output_h</code> and <code>ertosql_output_collapsed</code>: height and state of the results panel.</li>
     </ul>
     <p>They stay until you clear them from your browser; the draft is also removed when you save the project or clear the sheet.</p>

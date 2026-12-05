@@ -192,6 +192,8 @@ return [
         'try_cta' => 'Eigenes Diagramm zeichnen',
         'regenerate_confirm' => 'Der aktuelle Link funktioniert dann nicht mehr. Fortfahren?',
         'copy_link' => 'Link kopieren',
+        'native' => 'Teilen über…',
+        'native_text' => '„{title}“, ER-Diagramm erstellt mit ERtoSQL',
         'save_first' => 'Speichere das Projekt, um einen Link zum Teilen zu bekommen.',
         'not_found_title' => 'Projekt nicht verfügbar',
         'disabled' => 'Der Eigentümer hat das Teilen dieses Projekts ausgeschaltet.',

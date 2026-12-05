@@ -38,6 +38,8 @@
         <li><code>ertosql_snap</code>: o encaixe na grade;</li>
         <li><code>ertosql_export_format</code>: se no painel de resultados você escolheu Mermaid ou DBML;</li>
         <li><code>ertosql_import</code> (armazenamento de sessão, <code>sessionStorage</code>): o SQL que você cola na página “De SQL para diagrama ER”, passado ao editor e apagado assim que o editor o lê;</li>
+        <li><code>ertosql_panel_hidden</code>: se você fechou o painel de propriedades no computador;</li>
+        <li><code>ertosql_sheet_h</code>: altura do painel que sobe da parte de baixo no celular;</li>
         <li><code>ertosql_output_h</code> e <code>ertosql_output_collapsed</code>: altura e estado do painel de resultados.</li>
     </ul>
     <p>Eles ficam até você apagá-los no navegador; o rascunho também é apagado quando você salva o projeto ou limpa a folha.</p>

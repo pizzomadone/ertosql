@@ -38,6 +38,8 @@
         <li><code>ertosql_snap</code>: das Einrasten am Raster;</li>
         <li><code>ertosql_export_format</code>: ob du im Ergebnisbereich zuletzt Mermaid oder DBML gewählt hast;</li>
         <li><code>ertosql_import</code> (Sitzungsspeicher, <code>sessionStorage</code>): das SQL, das du auf der Seite „Von SQL zum ER-Diagramm“ einfügst; es wird an den Editor übergeben und gelöscht, sobald der Editor es gelesen hat;</li>
+        <li><code>ertosql_panel_hidden</code>: ob du am Computer den Eigenschaftenbereich geschlossen hast;</li>
+        <li><code>ertosql_sheet_h</code>: Höhe des Bereichs, der auf dem Smartphone von unten hochfährt;</li>
         <li><code>ertosql_output_h</code> und <code>ertosql_output_collapsed</code>: Höhe und Zustand des Ergebnisbereichs.</li>
     </ul>
     <p>Sie bleiben, bis du sie im Browser löschst; der Entwurf wird außerdem gelöscht, wenn du das Projekt speicherst oder das Blatt leerst.</p>

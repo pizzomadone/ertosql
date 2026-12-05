@@ -37,6 +37,8 @@
         <li><code>ertosql_snap</code>: l'aggancio alla griglia;</li>
         <li><code>ertosql_export_format</code>: se nel pannello dei risultati hai scelto Mermaid o DBML;</li>
         <li><code>ertosql_import</code> (memoria di sessione, <code>sessionStorage</code>): l'SQL che incolli nella pagina «Da SQL a diagramma E/R», passato all'editor e cancellato appena l'editor lo legge;</li>
+        <li><code>ertosql_panel_hidden</code>: se al computer hai chiuso il pannello delle proprietà;</li>
+        <li><code>ertosql_sheet_h</code>: altezza del pannello che sale dal basso sul telefono;</li>
         <li><code>ertosql_output_h</code> e <code>ertosql_output_collapsed</code>: altezza e apertura del pannello dei risultati.</li>
     </ul>
     <p>Restano finché non li cancelli dal browser; la bozza viene cancellata anche quando salvi il progetto o svuoti il foglio.</p>

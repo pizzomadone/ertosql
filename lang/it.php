@@ -191,6 +191,8 @@ return [
         'try_cta' => 'Disegna il tuo diagramma',
         'regenerate_confirm' => 'Il link attuale smetterà di funzionare. Continuare?',
         'copy_link' => 'Copia link',
+        'native' => 'Condividi tramite…',
+        'native_text' => '«{title}», diagramma E/R fatto con ERtoSQL',
         'save_first' => 'Salva il progetto per ottenere il link di condivisione.',
         'not_found_title' => 'Progetto non disponibile',
         'disabled' => 'Il proprietario ha disattivato la condivisione di questo progetto.',

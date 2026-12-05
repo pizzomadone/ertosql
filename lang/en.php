@@ -195,6 +195,8 @@ return [
         'try_cta' => 'Draw your own diagram',
         'regenerate_confirm' => 'The current link will stop working. Continue?',
         'copy_link' => 'Copy link',
+        'native' => 'Share via…',
+        'native_text' => '“{title}”, an E/R diagram made with ERtoSQL',
         'save_first' => 'Save the project to get a share link.',
         'not_found_title' => 'Project not available',
         'disabled' => 'The owner has turned off sharing for this project.',
