@@ -127,7 +127,7 @@ $days = (string) config('guest_retention_days', 15);
                 <tr><td>Hiérarchie (généralisation)</td><td>Dépend de la méthode choisie dans le panneau de la hiérarchie : une table par entité (la clé du sous-type est aussi une clé étrangère vers l’entité générique), une seule table avec une colonne de type, ou seulement les tables des sous-types.</td></tr>
             </tbody>
         </table>
-        <p>Une clé étrangère prend le nom de la clé qu’elle référence (<code>IdVille</code>). Si ce nom est générique, comme <code>Id</code> ou <code>Numero</code>, on y ajoute le nom de l’entité : <code>IdChirurgien</code>, <code>NumeroChambre</code>.</p>
+        <p>Une clé étrangère prend le nom de la clé qu’elle référence (<code>IdVille</code>). Si ce nom est générique, comme <code>Id</code> ou <code>Numero</code>, on y ajoute le nom de l’entité : <code>IdVétérinaire</code>, <code>NumeroBox</code>.</p>
         <p>Certaines contraintes du modèle E/A ne s’expriment pas avec les seules clés étrangères, par exemple « chaque ville doit accueillir au moins un musée ». Le modèle relationnel les liste à part : dans une vraie base de données, on les vérifie dans l’application ou avec un trigger.</p>
         <p>Le code SQL est disponible pour MySQL/MariaDB, PostgreSQL, SQLite et SQL Server. Les options permettent d’ajouter <code>DROP TABLE</code> et la création de la base, de choisir les actions <code>ON DELETE</code>/<code>ON UPDATE</code> et de retirer les accents des noms.</p>
 

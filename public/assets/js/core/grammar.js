@@ -81,7 +81,7 @@ const french = {
   gender(word) {
     const w = String(word || '').trim().toLowerCase();
     if (!w || !single(w)) return 'm';
-    if (['musée', 'lycée', 'modèle', 'groupe', 'service', 'stade', 'compte', 'membre', 'article', 'exemple', 'véhicule', 'élève', 'cours', 'livre', 'rôle', 'fichier'].includes(w)) return 'm';
+    if (['musée', 'lycée', 'modèle', 'groupe', 'service', 'stade', 'compte', 'membre', 'article', 'exemple', 'véhicule', 'élève', 'cours', 'livre', 'rôle', 'fichier', 'vétérinaire', 'veterinaire', 'dentiste', 'pédiatre', 'libraire'].includes(w)) return 'm';
     if (/(tion|sion|té|ure|ette|ance|ence|ie|ée|ise|elle|ine|ité)$/.test(w)) return 'f';
     if (/e$/.test(w) && !/(age|isme|ème|ste|é)$/.test(w)) return 'f';
     return 'm';

@@ -126,7 +126,7 @@ $hnames = ['person' => 'Persona', 'person_key' => 'CodicePersona', 'name' => 'No
                 <tr><td>Gerarchia (generalizzazione)</td><td>Dipende dal metodo scelto nel pannello della gerarchia: una tabella per ogni entità (la chiave della figlia è anche chiave esterna verso il padre), una sola tabella con la colonna del tipo, oppure solo le tabelle delle figlie.</td></tr>
             </tbody>
         </table>
-        <p>La chiave esterna prende il nome della chiave a cui si riferisce (<code>CodiceCittà</code>). Se quel nome è generico, come <code>Codice</code> o <code>Numero</code>, viene aggiunto il nome dell'entità: <code>CodiceChirurgo</code>, <code>NumeroStanza</code>.</p>
+        <p>La chiave esterna prende il nome della chiave a cui si riferisce (<code>CodiceCittà</code>). Se quel nome è generico, come <code>Codice</code> o <code>Numero</code>, viene aggiunto il nome dell'entità: <code>CodiceVeterinario</code>, <code>NumeroBox</code>.</p>
         <p>Alcuni vincoli del modello E/R non si possono esprimere con le sole chiavi esterne, per esempio «ogni città deve ospitare almeno un museo». Il modello logico li elenca a parte: nella realtà si controllano nell'applicazione o con un trigger.</p>
         <p>Il codice SQL è disponibile per MySQL/MariaDB, PostgreSQL, SQLite e SQL Server. Nelle opzioni puoi aggiungere <code>DROP TABLE</code>, la creazione del database, le azioni <code>ON DELETE</code>/<code>ON UPDATE</code> e scegliere se togliere gli accenti dai nomi.</p>
 

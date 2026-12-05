@@ -127,7 +127,7 @@ $days = (string) config('guest_retention_days', 15);
                 <tr><td>Hierarchy (generalization)</td><td>Depends on the method chosen in the hierarchy panel: one table per entity (the child’s key is also a foreign key to the parent), a single table with a type column, or only the children’s tables.</td></tr>
             </tbody>
         </table>
-        <p>A foreign key takes the name of the key it points to (<code>CityID</code>). If that name is generic, like <code>ID</code> or <code>Number</code>, the entity name is added: <code>SurgeonID</code>, <code>RoomNumber</code>.</p>
+        <p>A foreign key takes the name of the key it points to (<code>CityID</code>). If that name is generic, like <code>ID</code> or <code>Number</code>, the entity name is added: <code>VeterinarianID</code>, <code>KennelNumber</code>.</p>
         <p>Some E/R constraints cannot be expressed with foreign keys alone, for example “each city must host at least one museum”. The relational model lists them separately: in a real database you enforce them in the application or with a trigger.</p>
         <p>SQL code is available for MySQL/MariaDB, PostgreSQL, SQLite and SQL Server. The options let you add <code>DROP TABLE</code>, create the database, pick <code>ON DELETE</code>/<code>ON UPDATE</code> actions and strip accents from names.</p>
 

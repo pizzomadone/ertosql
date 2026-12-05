@@ -127,7 +127,7 @@ $days = (string) config('guest_retention_days', 15);
                 <tr><td>Hierarquia (generalização)</td><td>Depende do método escolhido no painel da hierarquia: uma tabela por entidade (a chave da filha também é chave estrangeira para a entidade pai), uma só tabela com uma coluna de tipo, ou só as tabelas das filhas.</td></tr>
             </tbody>
         </table>
-        <p>A chave estrangeira recebe o nome da chave a que se refere (<code>IdCidade</code>). Se esse nome for genérico, como <code>Id</code> ou <code>Numero</code>, o nome da entidade é acrescentado: <code>IdCirurgiao</code>, <code>NumeroQuarto</code>.</p>
+        <p>A chave estrangeira recebe o nome da chave a que se refere (<code>IdCidade</code>). Se esse nome for genérico, como <code>Id</code> ou <code>Numero</code>, o nome da entidade é acrescentado: <code>IdVeterinário</code>, <code>NumeroBaia</code>.</p>
         <p>Algumas restrições do modelo ER não podem ser expressas só com chaves estrangeiras, por exemplo “cada cidade deve abrigar pelo menos um museu”. O modelo relacional lista essas restrições à parte: num banco de dados real, elas são verificadas na aplicação ou com um trigger.</p>
         <p>O código SQL está disponível para MySQL/MariaDB, PostgreSQL, SQLite e SQL Server. Nas opções você pode incluir <code>DROP TABLE</code> e a criação do banco, escolher as ações <code>ON DELETE</code>/<code>ON UPDATE</code> e tirar os acentos dos nomes.</p>
 

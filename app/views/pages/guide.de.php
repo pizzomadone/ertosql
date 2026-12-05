@@ -127,7 +127,7 @@ $days = (string) config('guest_retention_days', 15);
                 <tr><td>Hierarchie (Generalisierung)</td><td>Hängt von der Methode ab, die im Bereich der Hierarchie gewählt wurde: eine Tabelle pro Entität (der Schlüssel des Untertyps ist zugleich Fremdschlüssel auf den Obertyp), eine einzige Tabelle mit einer Typ-Spalte oder nur die Tabellen der Untertypen.</td></tr>
             </tbody>
         </table>
-        <p>Ein Fremdschlüssel übernimmt den Namen des Schlüssels, auf den er verweist (<code>StadtID</code>). Ist der Name allgemein wie <code>ID</code> oder <code>Nummer</code>, wird der Name der Entität davorgesetzt: <code>ChirurgID</code>, <code>ZimmerNummer</code>.</p>
+        <p>Ein Fremdschlüssel übernimmt den Namen des Schlüssels, auf den er verweist (<code>StadtID</code>). Ist der Name allgemein wie <code>ID</code> oder <code>Nummer</code>, wird der Name der Entität davorgesetzt: <code>TierarztID</code>, <code>ZwingerNummer</code>.</p>
         <p>Manche Bedingungen des ER-Modells lassen sich mit Fremdschlüsseln allein nicht ausdrücken, zum Beispiel „jede Stadt muss mindestens ein Museum beherbergen“. Das relationale Modell listet sie gesondert auf: In einer echten Datenbank prüft man sie in der Anwendung oder mit einem Trigger.</p>
         <p>SQL-Code gibt es für MySQL/MariaDB, PostgreSQL, SQLite und SQL Server. In den Optionen kannst du <code>DROP TABLE</code> und das Anlegen der Datenbank ergänzen, die Aktionen <code>ON DELETE</code>/<code>ON UPDATE</code> wählen und Umlaute aus den Namen entfernen.</p>
 

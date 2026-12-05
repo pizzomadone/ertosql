@@ -1,8 +1,8 @@
 <?php
 push_script('js/pages/diagrams.js');
 $examples = [
-    ['key' => 'museums', 'notation' => 'box'],
-    ['key' => 'hospital', 'notation' => 'box'],
+    ['key' => 'music', 'notation' => 'box'],
+    ['key' => 'kennel', 'notation' => 'box'],
     ['key' => 'school', 'notation' => 'chen'],
     ['key' => 'movies', 'notation' => 'crow'],
     ['key' => 'university', 'notation' => 'box'],

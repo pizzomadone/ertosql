@@ -21,29 +21,29 @@ function test(name, fn) {
 const table = (res, name) => res.tables.find((t) => t.name === name);
 const cols = (t) => t.columns.map((c) => c.name);
 
-test('musei: tre tabelle con chiavi esterne dal lato N', () => {
-  const { model } = loadExample('musei');
+test('etichette e album: tre tabelle con chiavi esterne dal lato N', () => {
+  const { model } = loadExample('music');
   const res = convert(model);
-  assert.deepEqual(res.tables.map((t) => t.name), ['Museo', 'Opera', 'Città', 'Artista']);
-  assert.deepEqual(cols(table(res, 'Museo')), ['CodiceMuseo', 'Denominazione', 'CodiceCittà']);
-  assert.deepEqual(cols(table(res, 'Opera')), ['NumeroCatalogo', 'Titolo', 'Tipo', 'Anno', 'CodiceMuseo', 'CodiceArtista']);
-  const museo = table(res, 'Museo');
-  assert.equal(museo.columns[2].nullable, false, 'ogni museo DEVE stare in una città');
+  assert.deepEqual(res.tables.map((t) => t.name), ['Etichetta', 'Album', 'Paese', 'Artista']);
+  assert.deepEqual(cols(table(res, 'Etichetta')), ['CodiceEtichetta', 'Denominazione', 'CodicePaese']);
+  assert.deepEqual(cols(table(res, 'Album')), ['CodiceAlbum', 'Titolo', 'Genere', 'AnnoUscita', 'CodiceEtichetta', 'CodiceArtista']);
+  const etichetta = table(res, 'Etichetta');
+  assert.equal(etichetta.columns[2].nullable, false, 'ogni etichetta DEVE avere sede in un paese');
   assert.equal(res.warnings.filter((w) => w.level === 'error').length, 0);
 });
 
-test('ospedale: attributi delle associazioni e nomi di chiave generici', () => {
-  const { model } = loadExample('ospedale');
+test('pensione per cani: attributi delle associazioni e nomi di chiave generici', () => {
+  const { model } = loadExample('kennel');
   const res = convert(model);
-  const paz = table(res, 'Paziente');
-  assert.deepEqual(cols(paz), ['Codice', 'Cognome', 'Nome', 'Indirizzo', 'NumTelef',
-    'NumeroStanza', 'InizioRicovero', 'FineRicovero', 'CodiceChirurgo', 'DataIntervento', 'OraIntervento', 'SalaOperatoria']);
-  const byName = Object.fromEntries(paz.columns.map((c) => [c.name, c]));
-  assert.equal(byName.NumeroStanza.nullable, false);
-  assert.equal(byName.InizioRicovero.nullable, false);
-  assert.equal(byName.CodiceChirurgo.nullable, true);
-  assert.equal(byName.DataIntervento.type, 'DATE');
-  assert.equal(byName.OraIntervento.type, 'TIME');
+  const cane = table(res, 'Cane');
+  assert.deepEqual(cols(cane), ['Microchip', 'Nome', 'Razza', 'Nascita', 'TelefonoProprietario',
+    'NumeroBox', 'DataArrivo', 'DataPartenza', 'CodiceVeterinario', 'DataVisita', 'OraVisita', 'Ambulatorio']);
+  const byName = Object.fromEntries(cane.columns.map((c) => [c.name, c]));
+  assert.equal(byName.NumeroBox.nullable, false);
+  assert.equal(byName.DataArrivo.nullable, false);
+  assert.equal(byName.CodiceVeterinario.nullable, true);
+  assert.equal(byName.DataVisita.type, 'DATE');
+  assert.equal(byName.OraVisita.type, 'TIME');
 });
 
 test('scuola: N:N con attributi, ricorsiva con ruoli, multivalore', () => {
@@ -97,24 +97,24 @@ test('entità senza chiave: aggiunta chiave surrogata e avviso', () => {
 });
 
 test('attributo che duplica la chiave esterna genera un avviso', () => {
-  const { model } = loadExample('musei');
-  model.entities.find((e) => e.name === 'Museo').attributes.push({ id: 'zz', name: 'CodiceCittà', type: 'INT', pk: false });
+  const { model } = loadExample('music');
+  model.entities.find((e) => e.name === 'Etichetta').attributes.push({ id: 'zz', name: 'CodicePaese', type: 'CHAR(2)', pk: false });
   const res = convert(model);
   assert.ok(res.warnings.some((w) => w.code === 'attr_looks_fk'));
 });
 
 test('SQL MySQL: ordine delle tabelle e chiavi esterne', () => {
-  const { model, title } = loadExample('musei');
+  const { model, title } = loadExample('music');
   const sql = generateSQL(convert(model), title, { dialect: 'mysql' });
-  const iCitta = sql.indexOf('CREATE TABLE Citta');
-  const iMuseo = sql.indexOf('CREATE TABLE Museo');
-  assert.ok(iCitta >= 0 && iMuseo > iCitta, 'Città prima di Museo');
-  assert.match(sql, /FOREIGN KEY \(CodiceCitta\) REFERENCES Citta \(CodiceCitta\)/);
+  const iPaese = sql.indexOf('CREATE TABLE Paese');
+  const iEtichetta = sql.indexOf('CREATE TABLE Etichetta');
+  assert.ok(iPaese >= 0 && iEtichetta > iPaese, 'Paese prima di Etichetta');
+  assert.match(sql, /FOREIGN KEY \(CodicePaese\) REFERENCES Paese \(CodicePaese\)/);
   assert.match(sql, /ENGINE=InnoDB/);
 });
 
 test('SQL per tutti i dialetti senza errori evidenti', () => {
-  for (const key of ['musei', 'ospedale', 'scuola']) {
+  for (const key of ['music', 'kennel', 'scuola']) {
     const { model, title } = loadExample(key);
     const res = convert(model);
     for (const dialect of ['mysql', 'postgresql', 'sqlite', 'sqlserver']) {
@@ -123,18 +123,20 @@ test('SQL per tutti i dialetti senza errori evidenti', () => {
       assert.ok(!/sql\.|model\./.test(sql), 'chiavi di traduzione mancanti in ' + dialect);
     }
   }
-  const s = generateSQL(convert(loadExample('ospedale').model), 'x', { dialect: 'sqlserver' });
-  assert.match(s, /Televisore BIT/);
+  const s = generateSQL(convert(loadExample('kennel').model), 'x', { dialect: 'sqlserver' });
+  assert.match(s, /Riscaldato BIT/);
 });
 
 test('lettura del modello in italiano', () => {
-  const { model } = loadExample('musei');
+  const { model } = loadExample('music');
   const r = readModel(model);
   const osp = r.find((x) => x.rel.name === 'Ospitare');
-  assert.equal(osp.sentences[0], 'Ogni città può ospitare uno o più musei.');
-  assert.equal(osp.sentences[1], 'Ogni museo deve essere ospitato in una sola città.');
-  const esp = r.find((x) => x.rel.name === 'Esporre');
-  assert.equal(esp.sentences[0], 'Ogni museo può esporre una o più opere.');
+  assert.equal(osp.sentences[0], 'Ogni paese può ospitare una o più etichette.');
+  assert.equal(osp.sentences[1], 'Ogni etichetta deve avere sede in un solo paese.');
+  const pub = r.find((x) => x.rel.name === 'Pubblicare');
+  assert.equal(pub.sentences[0], 'Ogni etichetta può pubblicare uno o più album.');
+  const vis = readModel(loadExample('kennel').model).find((x) => x.rel.name === 'Visitare');
+  assert.equal(vis.sentences[1], 'Ogni cane può essere visitato da un solo veterinario.');
 });
 
 test('plurali italiani', () => {
@@ -155,26 +157,32 @@ test('relazione di default 1:N e normalize robusto', () => {
 // ---------------------------------------------------------------------------
 setI18n('en', loadLang('en'));
 
-test('en: museums, foreign keys named entity first (CityID)', () => {
-  const { model } = loadExample('museums', 'en');
+test('en: record labels, foreign keys keep the key name (CountryCode)', () => {
+  const { model } = loadExample('music', 'en');
   const res = convert(model);
-  assert.deepEqual(res.tables.map((t) => t.name), ['Museum', 'Artwork', 'City', 'Artist']);
-  assert.deepEqual(cols(table(res, 'Museum')), ['MuseumID', 'Name', 'CityID']);
+  assert.deepEqual(res.tables.map((t) => t.name), ['Label', 'Album', 'Country', 'Artist']);
+  assert.deepEqual(cols(table(res, 'Label')), ['LabelID', 'Name', 'CountryCode']);
+  assert.deepEqual(cols(table(res, 'Album')).slice().sort(), ['AlbumID', 'ArtistID', 'Genre', 'LabelID', 'ReleaseYear', 'Title']);
   assert.equal(res.warnings.filter((w) => w.level === 'error').length, 0);
 });
 
-test('en: generic keys get the entity name in front (SurgeonID, RoomNumber)', () => {
-  const { model } = loadExample('hospital', 'en');
-  const names = cols(table(convert(model), 'Patient'));
-  assert.ok(names.includes('SurgeonID'), names.join(','));
-  assert.ok(names.includes('RoomNumber'), names.join(','));
+test('old example names open the examples that replaced them', () => {
+  assert.equal(loadExample('museums', 'en').title, loadExample('music', 'en').title);
+  assert.equal(loadExample('ospedale', 'it').title, loadExample('kennel', 'it').title);
+});
+
+test('en: generic keys get the entity name in front (VeterinarianID, KennelNumber)', () => {
+  const { model } = loadExample('kennel', 'en');
+  const names = cols(table(convert(model), 'Dog'));
+  assert.ok(names.includes('VeterinarianID'), names.join(','));
+  assert.ok(names.includes('KennelNumber'), names.join(','));
 });
 
 test('en: model in words', () => {
-  const r = readModel(loadExample('museums', 'en').model);
+  const r = readModel(loadExample('music', 'en').model);
   const host = r.find((x) => x.rel.name === 'Host');
-  assert.equal(host.sentences[0], 'Each city may host one or more museums.');
-  assert.equal(host.sentences[1], 'Each museum must be hosted in one and only one city.');
+  assert.equal(host.sentences[0], 'Each country may host one or more labels.');
+  assert.equal(host.sentences[1], 'Each label must be based in one and only one country.');
 });
 
 test('en: movies example in crow notation with a junction table', () => {
@@ -195,7 +203,7 @@ test('en: surrogate key when an entity has no identifier', () => {
 for (const lang of ['en', 'it', 'es', 'fr', 'de', 'pt']) {
   test(`${lang}: all examples convert and produce clean SQL and sentences`, () => {
     setI18n(lang, loadLang(lang));
-    for (const key of ['museums', 'hospital', 'school', 'movies', 'university']) {
+    for (const key of ['music', 'kennel', 'school', 'movies', 'university']) {
       const ex = loadExample(key, lang);
       assert.ok(ex && ex.title, `${lang}/${key} exists`);
       const res = convert(ex.model);
@@ -373,7 +381,7 @@ test('hierarchy sentences in several languages', () => {
 
 test('de: sentences use "Instanz von" and keep the verb at the end', () => {
   setI18n('de', loadLang('de'));
-  const r = readModel(loadExample('museums', 'de').model);
+  const r = readModel(loadExample('music', 'de').model);
   assert.ok(r.length > 0);
   for (const x of r) for (const s of x.sentences) assert.match(s, /^Jede Instanz von /);
 });

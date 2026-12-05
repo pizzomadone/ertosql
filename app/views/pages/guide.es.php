@@ -127,7 +127,7 @@ $days = (string) config('guest_retention_days', 15);
                 <tr><td>Jerarquía (generalización)</td><td>Depende del método elegido en el panel de la jerarquía: una tabla por entidad (la clave de la hija también es clave foránea hacia el padre), una sola tabla con una columna de tipo, o solo las tablas de las hijas.</td></tr>
             </tbody>
         </table>
-        <p>La clave foránea toma el nombre de la clave a la que apunta (<code>IdCiudad</code>). Si ese nombre es genérico, como <code>Id</code> o <code>Numero</code>, se le añade el nombre de la entidad: <code>IdCirujano</code>, <code>NumeroHabitacion</code>.</p>
+        <p>La clave foránea toma el nombre de la clave a la que apunta (<code>IdCiudad</code>). Si ese nombre es genérico, como <code>Id</code> o <code>Numero</code>, se le añade el nombre de la entidad: <code>IdVeterinario</code>, <code>NumeroRecinto</code>.</p>
         <p>Algunas restricciones del modelo E/R no se pueden expresar solo con claves foráneas, por ejemplo «cada ciudad debe albergar al menos un museo». El modelo relacional las enumera aparte: en una base de datos real se controlan en la aplicación o con un trigger.</p>
         <p>El código SQL está disponible para MySQL/MariaDB, PostgreSQL, SQLite y SQL Server. En las opciones puedes añadir <code>DROP TABLE</code> y la creación de la base de datos, elegir las acciones <code>ON DELETE</code>/<code>ON UPDATE</code> y quitar los acentos de los nombres.</p>
 

@@ -65,7 +65,7 @@ final class PagesController
     public function examples(): void
     {
         $items = [];
-        foreach (['museums', 'hospital', 'school', 'movies', 'university'] as $i => $key) {
+        foreach (['music', 'kennel', 'school', 'movies', 'university'] as $i => $key) {
             $items[] = [
                 '@type' => 'ListItem',
                 'position' => $i + 1,

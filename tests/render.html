@@ -14,7 +14,7 @@ clearMeasureCache();
 const p = new URLSearchParams(location.search);
 const lang = p.get('lang') || 'en';
 setI18n(lang, { model: { fk_order: ['en', 'de'].includes(lang) ? 'entity_first' : 'key_first' } });
-const ex = loadExample(p.get('ex') || 'museums', lang);
+const ex = loadExample(p.get('ex') || 'music', lang);
 if (p.get('notation')) ex.model.notation = p.get('notation');
 document.getElementById('out').innerHTML = standaloneSVG(ex.model, computeLayout(ex.model));
 document.body.dataset.ready = '1';
