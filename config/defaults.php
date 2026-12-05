@@ -40,6 +40,11 @@ return [
     // Invio delle email con una casella vera del dominio (consigliato). Si imposta anche
     // dal pannello, Amministrazione → Email, che prevale su questi valori.
     // host vuoto = funzione mail() di PHP
+    // Articoli: dimensione massima di un'immagine caricata dal pannello (MB);
+    // vale anche il limite del server (upload_max_filesize / post_max_size)
+    'articles' => [
+        'max_upload_mb' => 10,
+    ],
     'smtp' => [
         'host' => '',                 // es. mail.tuodominio.com
         'port' => 465,

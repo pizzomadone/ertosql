@@ -421,4 +421,130 @@ return [
             "UPDATE users SET email_verified_at = created_at WHERE email_verified_at IS NULL",
         ],
     ],
+    // Articoli: categorie, articoli con una versione per lingua, immagini caricate
+    8 => [
+        'mysql' => [
+            "CREATE TABLE IF NOT EXISTS article_categories (
+                id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                position INT NOT NULL DEFAULT 0,
+                created_at DATETIME NOT NULL,
+                updated_at DATETIME NOT NULL
+            )" . $mysqlTable,
+            "CREATE TABLE IF NOT EXISTS article_category_texts (
+                category_id INT UNSIGNED NOT NULL,
+                lang VARCHAR(5) NOT NULL,
+                name VARCHAR(120) NOT NULL,
+                slug VARCHAR(140) NOT NULL,
+                description VARCHAR(300) NOT NULL DEFAULT '',
+                PRIMARY KEY (category_id, lang),
+                UNIQUE KEY uq_article_cat_slug (lang, slug),
+                CONSTRAINT fk_article_cat_texts FOREIGN KEY (category_id) REFERENCES article_categories(id) ON DELETE CASCADE
+            )" . $mysqlTable,
+            "CREATE TABLE IF NOT EXISTS articles (
+                id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                category_id INT UNSIGNED NULL,
+                position INT NOT NULL DEFAULT 0,
+                created_by INT UNSIGNED NULL,
+                created_at DATETIME NOT NULL,
+                updated_at DATETIME NOT NULL,
+                KEY ix_articles_category (category_id),
+                CONSTRAINT fk_articles_category FOREIGN KEY (category_id) REFERENCES article_categories(id) ON DELETE SET NULL
+            )" . $mysqlTable,
+            "CREATE TABLE IF NOT EXISTS article_texts (
+                id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                article_id INT UNSIGNED NOT NULL,
+                lang VARCHAR(5) NOT NULL,
+                slug VARCHAR(160) NOT NULL,
+                title VARCHAR(200) NOT NULL,
+                description VARCHAR(300) NOT NULL DEFAULT '',
+                blocks MEDIUMTEXT NOT NULL,
+                html MEDIUMTEXT NOT NULL,
+                toc TEXT NOT NULL,
+                media_ids VARCHAR(2000) NOT NULL DEFAULT '',
+                cover_media INT UNSIGNED NULL,
+                render_version INT NOT NULL DEFAULT 0,
+                status VARCHAR(10) NOT NULL DEFAULT 'draft',
+                published_at DATETIME NULL,
+                created_at DATETIME NOT NULL,
+                updated_at DATETIME NOT NULL,
+                UNIQUE KEY uq_article_texts_lang (article_id, lang),
+                UNIQUE KEY uq_article_texts_slug (lang, slug),
+                KEY ix_article_texts_status (lang, status),
+                CONSTRAINT fk_article_texts_article FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE
+            )" . $mysqlTable,
+            "CREATE TABLE IF NOT EXISTS media (
+                id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                file VARCHAR(100) NOT NULL,
+                small VARCHAR(100) NULL,
+                mime VARCHAR(30) NOT NULL,
+                width INT UNSIGNED NOT NULL,
+                height INT UNSIGNED NOT NULL,
+                bytes INT UNSIGNED NOT NULL,
+                name VARCHAR(190) NOT NULL,
+                created_by INT UNSIGNED NULL,
+                created_at DATETIME NOT NULL,
+                KEY ix_media_created (created_at)
+            )" . $mysqlTable,
+        ],
+        'sqlite' => [
+            "CREATE TABLE IF NOT EXISTS article_categories (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                position INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )",
+            "CREATE TABLE IF NOT EXISTS article_category_texts (
+                category_id INTEGER NOT NULL REFERENCES article_categories(id) ON DELETE CASCADE,
+                lang TEXT NOT NULL,
+                name TEXT NOT NULL,
+                slug TEXT NOT NULL,
+                description TEXT NOT NULL DEFAULT '',
+                PRIMARY KEY (category_id, lang),
+                UNIQUE (lang, slug)
+            )",
+            "CREATE TABLE IF NOT EXISTS articles (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                category_id INTEGER NULL REFERENCES article_categories(id) ON DELETE SET NULL,
+                position INTEGER NOT NULL DEFAULT 0,
+                created_by INTEGER NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )",
+            "CREATE INDEX IF NOT EXISTS ix_articles_category ON articles(category_id)",
+            "CREATE TABLE IF NOT EXISTS article_texts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                article_id INTEGER NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
+                lang TEXT NOT NULL,
+                slug TEXT NOT NULL,
+                title TEXT NOT NULL,
+                description TEXT NOT NULL DEFAULT '',
+                blocks TEXT NOT NULL,
+                html TEXT NOT NULL,
+                toc TEXT NOT NULL,
+                media_ids TEXT NOT NULL DEFAULT '',
+                cover_media INTEGER NULL,
+                render_version INTEGER NOT NULL DEFAULT 0,
+                status TEXT NOT NULL DEFAULT 'draft',
+                published_at TEXT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE (article_id, lang),
+                UNIQUE (lang, slug)
+            )",
+            "CREATE INDEX IF NOT EXISTS ix_article_texts_status ON article_texts(lang, status)",
+            "CREATE TABLE IF NOT EXISTS media (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                file TEXT NOT NULL,
+                small TEXT NULL,
+                mime TEXT NOT NULL,
+                width INTEGER NOT NULL,
+                height INTEGER NOT NULL,
+                bytes INTEGER NOT NULL,
+                name TEXT NOT NULL,
+                created_by INTEGER NULL,
+                created_at TEXT NOT NULL
+            )",
+            "CREATE INDEX IF NOT EXISTS ix_media_created ON media(created_at)",
+        ],
+    ],
 ];

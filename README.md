@@ -411,6 +411,53 @@ To regenerate the preview images and icons (for example after changing the
 home page title), start `php -S 127.0.0.1:8090 -t .` in the repository folder
 and run `python3 tools/make-images.py` (requires Python with Playwright).
 
+## Articles
+
+*Admin → Articles* holds three things: the articles, their categories and the
+uploaded images. Articles look like the guide (contents box on the left, same
+type and figures) and are written with a block editor: paragraph, heading,
+list, image, table, code, note, HTML and diagram. Inside paragraphs, list
+items, notes, captions and table cells, selecting words shows a small bar for
+bold, italic, link and code (Ctrl+B, Ctrl+I, Ctrl+K, Ctrl+E).
+
+- **One category per article.** A category has a name, an address and an
+  optional description per language; empty languages fall back to the default
+  language's name. A category with articles can't be deleted.
+- **One version per language.** Each version has its own title, address,
+  description, text, images and status (draft or published). Opening a
+  missing language in the editor starts from a copy of an existing version,
+  so you only translate the words and swap the images that contain text.
+- **Addresses** use the English word in every language, like the other pages:
+  `/articles`, `/articles/category/{slug}`, `/articles/{slug}` (with `/it/`,
+  `/es/`… in front). The language menu of an article goes to its translation,
+  or to the article list when there isn't one; Google only gets `hreflang`
+  links to versions that exist. These pages don't send visitors to their
+  browser language automatically, because the address differs per language.
+- **Menu and sitemap.** *Articles* appears in the menu and footer only in the
+  languages with at least one published article; published articles,
+  their categories and the list pages are added to `sitemap.xml`.
+- **Images** are checked, turned upright, scaled down to 1,600 px wide and
+  saved again, which removes hidden data such as the GPS position; wider ones
+  also get an 800 px copy for phones. GIFs are kept as they are (they may be
+  animated). Files go to `public/media/`, which Git ignores: updates never
+  touch them, but back the folder up together with the database. An image in
+  use can't be deleted. Size limit: `articles.max_upload_mb` (10) and the
+  server's `upload_max_filesize` / `post_max_size`, whichever is lower.
+  Publishing requires alt text on every image.
+- **Diagram block.** Pick one of your projects: it is drawn on the page like
+  the guide's figures and can show a link to open it in ERtoSQL (when the
+  project is shared). The article keeps the diagram as it was when inserted;
+  *Update from project* brings in later changes.
+- **HTML block.** Pasted code goes in as written (unclosed tags are closed).
+  ERtoSQL embeds work; the site's security rules block scripts and frames
+  from other sites. Allowing YouTube or similar would mean changing those
+  rules and adding a cookie banner, since such services set their own cookies.
+- **Preview** shows unsaved changes in a new tab. Drafts are visible only to
+  admins.
+- **No work for visitors.** The page HTML is prepared when you save; a visit
+  is a single database read. When a new version of ERtoSQL changes how blocks
+  are drawn, each article is redrawn once on its next visit.
+
 ## Structure
 
 ```
@@ -429,9 +476,11 @@ public/           document root: index.php, .htaccess, assets/
                       SQL import (sqlimport.js), Mermaid/DBML export (exports.js)
   assets/js/render/   SVG drawing of the three notations, automatic layout (autolayout.js)
   assets/js/editor/   graphic editor
+  assets/js/pages/    page scripts (article-editor.js: block editor of the articles)
+  media/              images uploaded for the articles (ignored by Git)
   assets/js/beacon.js statistics sent by the browser
 storage/          SQLite database and logs (not public)
-tests/            conversion and SQL import tests, translation check
+tests/            conversion, SQL import and article tests, translation and folder checks
 ```
 
 ## Local development

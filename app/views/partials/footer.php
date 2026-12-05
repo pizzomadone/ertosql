@@ -10,13 +10,16 @@
             <a href="<?= e(url('/sql-to-er-diagram')) ?>"><?= e(t('footer.sql_import')) ?></a>
             <a href="<?= e(url('/examples')) ?>"><?= e(t('nav.examples')) ?></a>
             <a href="<?= e(url('/guide')) ?>"><?= e(t('nav.guide')) ?></a>
+            <?php if (in_array(\App\I18n::lang(), \App\Articles::publishedLangs(), true)): ?>
+                <a href="<?= e(url('/articles')) ?>"><?= e(t('nav.articles')) ?></a>
+            <?php endif; ?>
             <a href="<?= e(url('/privacy')) ?>"><?= e(t('footer.privacy')) ?></a>
             <a href="<?= e(url('/cookies')) ?>"><?= e(t('footer.cookies')) ?></a>
             <a href="<?= e(url('/terms')) ?>"><?= e(t('footer.terms')) ?></a>
         </nav>
         <div class="footer-langs">
             <?php foreach (language_alternates() as $code => $alt): ?>
-                <a href="<?= e(url(app()->path, ['lang' => $code], $code)) ?>" hreflang="<?= e($code) ?>" lang="<?= e($code) ?>" rel="nofollow"<?= $code === \App\I18n::lang() ? ' aria-current="true"' : '' ?>><?= e($alt['label']) ?></a>
+                <a href="<?= e(url($alt['path'], ['lang' => $code], $code)) ?>" hreflang="<?= e($code) ?>" lang="<?= e($code) ?>" rel="nofollow"<?= $code === \App\I18n::lang() ? ' aria-current="true"' : '' ?>><?= e($alt['label']) ?></a>
             <?php endforeach; ?>
             <p class="footer-small">© <?= date('Y') ?> ERtoSQL.com</p>
         </div>

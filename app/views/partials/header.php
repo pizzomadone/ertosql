@@ -6,6 +6,10 @@ $nav = [
     '/examples' => t('nav.examples'),
     '/guide' => t('nav.guide'),
 ];
+// la voce Articoli compare solo nelle lingue in cui c'è almeno un articolo pubblicato
+if (in_array(\App\I18n::lang(), \App\Articles::publishedLangs(), true)) {
+    $nav['/articles'] = t('nav.articles');
+}
 $alternates = language_alternates();
 $currentLang = \App\I18n::lang();
 ?>
@@ -27,7 +31,7 @@ $currentLang = \App\I18n::lang();
                     <summary aria-label="<?= e(t('nav.language')) ?>"><?= e(strtoupper($currentLang)) ?></summary>
                     <ul class="lang-menu-panel">
                         <?php foreach ($alternates as $code => $alt): ?>
-                            <li><a href="<?= e(url(app()->path, ['lang' => $code], $code)) ?>" hreflang="<?= e($code) ?>" lang="<?= e($code) ?>" rel="nofollow"<?= $code === $currentLang ? ' aria-current="true"' : '' ?>><?= e($alt['label']) ?></a></li>
+                            <li><a href="<?= e(url($alt['path'], ['lang' => $code], $code)) ?>" hreflang="<?= e($code) ?>" lang="<?= e($code) ?>" rel="nofollow"<?= $code === $currentLang ? ' aria-current="true"' : '' ?>><?= e($alt['label']) ?></a></li>
                         <?php endforeach; ?>
                     </ul>
                 </details>

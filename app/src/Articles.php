@@ -1,0 +1,202 @@
+<?php
+declare(strict_types=1);
+
+namespace App;
+
+/**
+ * Articoli e categorie.
+ *
+ * Un articolo ha una sola categoria e una versione per lingua (article_texts),
+ * ciascuna con titolo, indirizzo, testo e stato (bozza/pubblicata) propri.
+ * Anche le categorie hanno nome e indirizzo per lingua; se in una lingua
+ * mancano si usa quello della lingua predefinita.
+ */
+final class Articles
+{
+    public const RESERVED_SLUGS = ['category'];
+
+    // ------------------------------------------------------------------
+    // Categorie
+    // ------------------------------------------------------------------
+
+    /** @return array<int,array{id:int,position:int,texts:array<string,array<string,string>>}> in ordine */
+    public static function categories(): array
+    {
+        $out = [];
+        foreach (db()->all('SELECT * FROM article_categories ORDER BY position, id') as $c) {
+            $out[(int) $c['id']] = ['id' => (int) $c['id'], 'position' => (int) $c['position'], 'texts' => []];
+        }
+        foreach (db()->all('SELECT * FROM article_category_texts') as $t) {
+            if (isset($out[(int) $t['category_id']])) {
+                $out[(int) $t['category_id']]['texts'][(string) $t['lang']] = $t;
+            }
+        }
+        return $out;
+    }
+
+    /** Nome, indirizzo e descrizione della categoria nella lingua chiesta (o in quella predefinita) */
+    public static function categoryText(array $cat, string $lang): array
+    {
+        $texts = $cat['texts'] ?? [];
+        $t = $texts[$lang] ?? $texts[(string) config('default_lang', 'en')] ?? (reset($texts) ?: null);
+        return [
+            'name' => (string) ($t['name'] ?? ('#' . ($cat['id'] ?? ''))),
+            'slug' => (string) ($t['slug'] ?? ('c' . ($cat['id'] ?? ''))),
+            'description' => isset($texts[$lang]) ? (string) $texts[$lang]['description'] : '',
+            'translated' => isset($texts[$lang]),
+        ];
+    }
+
+    public static function categoryPath(array $cat, string $lang): string
+    {
+        return '/articles/category/' . self::categoryText($cat, $lang)['slug'];
+    }
+
+    /** Categoria dal suo indirizzo, in qualsiasi lingua */
+    public static function categoryBySlug(string $slug, string $lang): ?array
+    {
+        $all = self::categories();
+        $id = db()->value('SELECT category_id FROM article_category_texts WHERE lang = ? AND slug = ?', [$lang, $slug]);
+        if (!$id) {
+            $id = db()->value('SELECT category_id FROM article_category_texts WHERE slug = ? ORDER BY lang LIMIT 1', [$slug]);
+        }
+        if (!$id && preg_match('/^c(\d+)$/', $slug, $m)) {
+            $id = $m[1];
+        }
+        return $id && isset($all[(int) $id]) ? $all[(int) $id] : null;
+    }
+
+    /** Lingue in cui la categoria ha almeno un articolo pubblicato */
+    public static function categoryLangs(int $categoryId): array
+    {
+        return array_column(db()->all(
+            "SELECT DISTINCT t.lang FROM article_texts t JOIN articles a ON a.id = t.article_id WHERE a.category_id = ? AND t.status = 'published'",
+            [$categoryId]
+        ), 'lang');
+    }
+
+    // ------------------------------------------------------------------
+    // Articoli
+    // ------------------------------------------------------------------
+
+    public static function path(string $slug): string
+    {
+        return '/articles/' . $slug;
+    }
+
+    /** Versione di un articolo dal suo indirizzo e lingua */
+    public static function findText(string $lang, string $slug): ?array
+    {
+        return db()->one(
+            'SELECT t.*, a.category_id, a.position FROM article_texts t JOIN articles a ON a.id = t.article_id WHERE t.lang = ? AND t.slug = ?',
+            [$lang, $slug]
+        );
+    }
+
+    /** @return array<string,array<string,mixed>> lingua → versione (senza il testo) */
+    public static function translations(int $articleId): array
+    {
+        $out = [];
+        foreach (db()->all('SELECT id, lang, slug, title, status, published_at, updated_at FROM article_texts WHERE article_id = ?', [$articleId]) as $r) {
+            $out[(string) $r['lang']] = $r;
+        }
+        return $out;
+    }
+
+    /**
+     * Articoli pubblicati in una lingua, in ordine (eventualmente di una sola categoria).
+     * @return array<int,array<string,mixed>>
+     */
+    public static function published(string $lang, ?int $categoryId = null, int $limit = 0, int $exceptArticle = 0): array
+    {
+        $sql = "SELECT t.article_id, t.slug, t.title, t.description, t.cover_media, t.published_at, t.updated_at, a.category_id
+                FROM article_texts t JOIN articles a ON a.id = t.article_id
+                WHERE t.lang = ? AND t.status = 'published' AND a.category_id IS NOT NULL";
+        $params = [$lang];
+        if ($categoryId !== null) {
+            $sql .= ' AND a.category_id = ?';
+            $params[] = $categoryId;
+        }
+        if ($exceptArticle > 0) {
+            $sql .= ' AND a.id <> ?';
+            $params[] = $exceptArticle;
+        }
+        $sql .= ' ORDER BY a.position, t.published_at DESC, t.id DESC';
+        if ($limit > 0) {
+            $sql .= ' LIMIT ' . $limit;
+        }
+        return db()->all($sql, $params);
+    }
+
+    /** Lingue con almeno un articolo pubblicato (salvate in settings, per non contare a ogni pagina) */
+    public static function publishedLangs(): array
+    {
+        static $cache = null;
+        if ($cache === null) {
+            $v = App::get()->hasDb() ? Settings::get(db(), 'articles_langs', '') : '';
+            $cache = array_values(array_filter(explode(',', (string) $v)));
+        }
+        return $cache;
+    }
+
+    public static function refreshPublishedLangs(): void
+    {
+        $langs = array_column(db()->all(
+            "SELECT DISTINCT t.lang FROM article_texts t JOIN articles a ON a.id = t.article_id WHERE t.status = 'published' AND a.category_id IS NOT NULL ORDER BY t.lang"
+        ), 'lang');
+        Settings::set(db(), 'articles_langs', implode(',', $langs));
+    }
+
+    public static function slugTaken(string $lang, string $slug, int $exceptText = 0): bool
+    {
+        return in_array($slug, self::RESERVED_SLUGS, true)
+            || (bool) db()->value('SELECT id FROM article_texts WHERE lang = ? AND slug = ? AND id <> ?', [$lang, $slug, $exceptText]);
+    }
+
+    /** Indirizzo libero partendo da $slug (aggiunge -2, -3, ...) */
+    public static function freeSlug(string $lang, string $slug, int $exceptText = 0): string
+    {
+        $base = $slug !== '' ? $slug : 'article';
+        $try = $base;
+        for ($n = 2; self::slugTaken($lang, $try, $exceptText); $n++) {
+            $try = $base . '-' . $n;
+        }
+        return $try;
+    }
+
+    /**
+     * Prepara l'HTML di una versione e restituisce le colonne da salvare.
+     * @param array<int,array<string,mixed>> $blocks blocchi già ripuliti
+     */
+    public static function renderColumns(array $blocks): array
+    {
+        $r = ArticleRenderer::render($blocks);
+        return [
+            'blocks' => (string) json_encode($blocks, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'html' => $r['html'],
+            'toc' => (string) json_encode($r['toc'], JSON_UNESCAPED_UNICODE),
+            'media_ids' => $r['media'] ? ',' . implode(',', $r['media']) . ',' : '',
+            'cover_media' => $r['cover'],
+            'render_version' => ArticleRenderer::VERSION,
+        ];
+    }
+
+    /** Rigenera l'HTML se è stato preparato da una versione precedente del programma */
+    public static function ensureRendered(array $text): array
+    {
+        if ((int) $text['render_version'] >= ArticleRenderer::VERSION) {
+            return $text;
+        }
+        $cols = self::renderColumns(ArticleRenderer::normalize((string) $text['blocks']));
+        unset($cols['blocks']);
+        db()->update('article_texts', $cols, 'id = :id', ['id' => (int) $text['id']]);
+        return array_merge($text, $cols);
+    }
+
+    public static function deleteArticle(int $id): void
+    {
+        db()->run('DELETE FROM article_texts WHERE article_id = ?', [$id]);
+        db()->run('DELETE FROM articles WHERE id = ?', [$id]);
+        self::refreshPublishedLangs();
+    }
+}

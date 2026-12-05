@@ -318,8 +318,18 @@ function language_alternates(): array
     $query = $_GET;
     unset($query['lang']);
     foreach (I18n::available() as $code => $label) {
-        $rel = url($app->path, $query, $code);
-        $out[$code] = ['label' => $label, 'url' => $rel, 'absolute' => absolute_url($app->path, $code) . ($query ? '?' . http_build_query($query) : '')];
+        // pagine con indirizzi diversi per lingua (articoli): solo le traduzioni esistenti
+        // vanno a Google (hreflang); il menu delle lingue porta altrove per le altre
+        $exists = $app->alternates === null || isset($app->alternates[$code]);
+        $path = $app->alternates === null ? $app->path : ($app->alternates[$code] ?? $app->alternatesFallback);
+        $q = $exists ? $query : [];
+        $out[$code] = [
+            'label' => $label,
+            'path' => $path,
+            'hreflang' => $exists,
+            'url' => url($path, $q, $code),
+            'absolute' => absolute_url($path, $code) . ($q ? '?' . http_build_query($q) : ''),
+        ];
     }
     return $out;
 }

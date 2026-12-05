@@ -34,6 +34,14 @@ final class App
     public $rawPath = '/';
     /** @var bool l'URL inizia con il codice della lingua predefinita (/en/...) */
     public $defaultLangPrefix = false;
+    /**
+     * Indirizzi della pagina nelle altre lingue, quando cambiano da una lingua all'altra
+     * (articoli: lingua → percorso, solo le traduzioni che esistono). null = stesso percorso.
+     * @var array<string,string>|null
+     */
+    public $alternates;
+    /** @var string dove porta il menu delle lingue se la pagina non esiste in quella lingua */
+    public $alternatesFallback = '/';
 
     public static function get(): App
     {
@@ -210,7 +218,9 @@ final class App
             $this->canonicalRedirect($match !== null);
         }
         if ($match !== null && in_array($this->method, ['GET', 'HEAD'], true) && !empty($match['route']['track'])) {
-            $this->languageRedirect();
+            // auto_lang = false: l'indirizzo dipende dalla lingua (articoli), quindi niente
+            // passaggio automatico alla lingua preferita; resta la scelta esplicita dal menu
+            $this->languageRedirect(($match['route']['auto_lang'] ?? true) !== false);
         }
         if ($match === null) {
             if ($router->pathExists($this->path)) {
@@ -284,7 +294,7 @@ final class App
      *  - pagina senza prefisso: se il visitatore preferisce un'altra lingua (cookie, account o
      *    browser) viene portato alla versione tradotta. I motori di ricerca restano sull'inglese.
      */
-    private function languageRedirect(): void
+    private function languageRedirect(bool $auto = true): void
     {
         $default = (string) $this->config('default_lang', 'en');
         $available = I18n::available();
@@ -300,7 +310,7 @@ final class App
             }
         } elseif ($this->defaultLangPrefix) {
             $target = $default;
-        } elseif ($this->urlLang === null) {
+        } elseif ($this->urlLang === null && $auto) {
             $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
             if (!Stats::isBot($ua)) {
                 $pref = I18n::preferredLanguage();

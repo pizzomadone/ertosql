@@ -19,3 +19,7 @@ Thumbs.db
 *.swp
 .idea/
 .vscode/
+
+# Immagini caricate dal pannello (restano sul server, Git non le tocca)
+/public/media/*
+!/public/media/.htaccess

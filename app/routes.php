@@ -2,7 +2,9 @@
 /** @var App\Router $router */
 
 use App\Controllers\AccountController;
+use App\Controllers\AdminArticlesController;
 use App\Controllers\AdminController;
+use App\Controllers\ArticlesController;
 use App\Controllers\AuthController;
 use App\Controllers\DashboardController;
 use App\Controllers\EditorController;
@@ -27,6 +29,11 @@ $router->post('/privacy/contact', [LegalController::class, 'contact']);
 $router->get('/cookies', [LegalController::class, 'cookies'], ['name' => 'cookies', 'track' => true]);
 $router->post('/cookies/statistics', [LegalController::class, 'statsPreference']);
 $router->get('/terms', [LegalController::class, 'terms'], ['name' => 'terms', 'track' => true]);
+// Articoli: l'indirizzo cambia da una lingua all'altra, quindi niente passaggio
+// automatico alla lingua preferita (auto_lang), solo la scelta dal menu
+$router->get('/articles', [ArticlesController::class, 'index'], ['name' => 'articles', 'track' => true]);
+$router->get('/articles/category/{slug}', [ArticlesController::class, 'category'], ['name' => 'article_category', 'track' => true, 'auto_lang' => false]);
+$router->get('/articles/{slug}', [ArticlesController::class, 'show'], ['name' => 'article', 'track' => true, 'auto_lang' => false]);
 $router->get('/sitemap.xml', [PagesController::class, 'sitemap']);
 $router->get('/robots.txt', [PagesController::class, 'robots']);
 
@@ -89,3 +96,21 @@ $router->post('/admin/legal', [AdminController::class, 'saveLegal']);
 $router->get('/admin/email', [AdminController::class, 'email']);
 $router->post('/admin/email', [AdminController::class, 'saveEmail']);
 $router->post('/admin/email/test', [AdminController::class, 'testEmail']);
+
+// Articoli, categorie e immagini (pannello)
+$router->get('/admin/articles', [AdminArticlesController::class, 'index']);
+$router->get('/admin/articles/new', [AdminArticlesController::class, 'create']);
+$router->get('/admin/articles/{id}/edit/{lang}', [AdminArticlesController::class, 'edit']);
+$router->post('/admin/articles/save', [AdminArticlesController::class, 'save']);
+$router->post('/admin/articles/preview', [AdminArticlesController::class, 'preview']);
+$router->post('/admin/articles/{id}/delete', [AdminArticlesController::class, 'delete']);
+$router->post('/admin/articles/{id}/delete/{lang}', [AdminArticlesController::class, 'deleteTranslation']);
+$router->get('/admin/articles/categories', [AdminArticlesController::class, 'categories']);
+$router->post('/admin/articles/categories', [AdminArticlesController::class, 'saveCategory']);
+$router->post('/admin/articles/categories/{id}/delete', [AdminArticlesController::class, 'deleteCategory']);
+$router->get('/admin/articles/projects.json', [AdminArticlesController::class, 'projectsJson']);
+$router->get('/admin/articles/project/{id}.json', [AdminArticlesController::class, 'projectJson']);
+$router->get('/admin/media', [AdminArticlesController::class, 'media']);
+$router->post('/admin/media', [AdminArticlesController::class, 'upload']);
+$router->get('/admin/media.json', [AdminArticlesController::class, 'mediaJson']);
+$router->post('/admin/media/{id}/delete', [AdminArticlesController::class, 'deleteMedia']);

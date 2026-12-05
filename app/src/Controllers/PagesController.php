@@ -182,7 +182,69 @@ final class PagesController
                 $out .= '<priority>' . $priority . '</priority></url>' . "\n";
             }
         }
+        $out .= self::articlesSitemap($langs);
         $out .= '</urlset>' . "\n";
         echo $out;
+    }
+
+    /** Articoli pubblicati, categorie ed elenco, con i collegamenti tra le lingue che esistono */
+    private static function articlesSitemap(array $langs): string
+    {
+        $langsWith = array_values(array_intersect($langs, \App\Articles::publishedLangs()));
+        if (!$langsWith) {
+            return '';
+        }
+        $entry = function (string $lang, string $path, array $alts, string $lastmod, string $priority): string {
+            $x = '  <url><loc>' . e(absolute_url($path, $lang)) . '</loc><lastmod>' . e($lastmod) . '</lastmod>';
+            if (count($alts) > 1) {
+                foreach ($alts as $alt => $altPath) {
+                    $x .= '<xhtml:link rel="alternate" hreflang="' . e($alt) . '" href="' . e(absolute_url($altPath, $alt)) . '"/>';
+                }
+            }
+            return $x . '<priority>' . $priority . '</priority></url>' . "\n";
+        };
+        $rows = db()->all(
+            "SELECT t.article_id, t.lang, t.slug, t.updated_at, a.category_id FROM article_texts t JOIN articles a ON a.id = t.article_id
+             WHERE t.status = 'published' AND a.category_id IS NOT NULL ORDER BY t.article_id, t.lang"
+        );
+        $byArticle = [];
+        $catLangs = [];
+        $latest = [];
+        foreach ($rows as $r) {
+            if (!in_array($r['lang'], $langsWith, true)) {
+                continue;
+            }
+            $byArticle[(int) $r['article_id']][(string) $r['lang']] = $r;
+            $catLangs[(int) $r['category_id']][(string) $r['lang']] = max($catLangs[(int) $r['category_id']][(string) $r['lang']] ?? '', (string) $r['updated_at']);
+            $latest[(string) $r['lang']] = max($latest[(string) $r['lang']] ?? '', (string) $r['updated_at']);
+        }
+        $out = '';
+        $indexAlts = array_fill_keys(array_keys($latest), '/articles');
+        foreach ($latest as $lang => $date) {
+            $out .= $entry($lang, '/articles', $indexAlts, date('Y-m-d', strtotime($date) ?: time()), '0.7');
+        }
+        $cats = \App\Articles::categories();
+        foreach ($catLangs as $catId => $byLang) {
+            if (!isset($cats[$catId])) {
+                continue;
+            }
+            $alts = [];
+            foreach (array_keys($byLang) as $lang) {
+                $alts[$lang] = \App\Articles::categoryPath($cats[$catId], $lang);
+            }
+            foreach ($byLang as $lang => $date) {
+                $out .= $entry($lang, $alts[$lang], $alts, date('Y-m-d', strtotime($date) ?: time()), '0.6');
+            }
+        }
+        foreach ($byArticle as $texts) {
+            $alts = [];
+            foreach ($texts as $lang => $r) {
+                $alts[$lang] = \App\Articles::path((string) $r['slug']);
+            }
+            foreach ($texts as $lang => $r) {
+                $out .= $entry($lang, $alts[$lang], $alts, date('Y-m-d', strtotime((string) $r['updated_at']) ?: time()), '0.7');
+            }
+        }
+        return $out;
     }
 }
