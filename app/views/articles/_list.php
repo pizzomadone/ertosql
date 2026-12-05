@@ -13,7 +13,7 @@ $tag = $headingTag ?? 'h3';
                 <img class="article-item-cover" src="<?= e(\App\Media::url((string) ($cover['small'] ?: $cover['file']))) ?>" alt="" width="<?= (int) $cover['width'] ?>" height="<?= (int) $cover['height'] ?>" loading="lazy" decoding="async">
             <?php endif; ?>
             <div class="article-item-text">
-                <<?= $tag ?> class="article-item-title"><a href="<?= e(url(\App\Articles::path((string) $a['slug']))) ?>"><?= e($a['title']) ?></a></<?= $tag ?>>
+                <<?= $tag ?> class="article-item-title"><a href="<?= e(url(\App\Articles::path((string) $a['slug'], $a['category_id'], \App\I18n::lang()))) ?>"><?= e($a['title']) ?></a></<?= $tag ?>>
                 <?php if ((string) $a['description'] !== ''): ?>
                     <p><?= e($a['description']) ?></p>
                 <?php endif; ?>

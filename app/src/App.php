@@ -232,7 +232,8 @@ final class App
         }
 
         $this->route = $match['route'];
-        if ($this->installed && !empty($this->route['track']) && $this->method === 'GET') {
+        // track_manual: la pagina registra la visita da sé, solo se esiste (articoli e categorie)
+        if ($this->installed && !empty($this->route['track']) && empty($this->route['track_manual']) && $this->method === 'GET') {
             Stats::recordVisit($this->route['name'] ?? '', $this->path);
         }
 

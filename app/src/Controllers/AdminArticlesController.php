@@ -240,6 +240,8 @@ final class AdminArticlesController
             $slug = $slug === '' ? Slug::make($name) : $slug;
             if (!Slug::valid($slug)) {
                 $errors['slug_' . $lang] = t('article_admin.err_slug');
+            } elseif (Articles::reservedCategorySlug($slug)) {
+                $errors['slug_' . $lang] = t('article_admin.err_slug_reserved', ['slug' => $slug]);
             } elseif (db()->value('SELECT category_id FROM article_category_texts WHERE lang = ? AND slug = ? AND category_id <> ?', [$lang, $slug, $id])) {
                 $errors['slug_' . $lang] = t('article_admin.err_slug_taken');
             }
@@ -265,6 +267,7 @@ final class AdminArticlesController
                 $db->insert('article_category_texts', array_merge($t, ['category_id' => $id, 'lang' => $lang]));
             }
         });
+        Articles::forgetCategories();
         flash('success', t('article_admin.category_saved'));
         redirect('/admin/articles/categories');
     }
@@ -492,8 +495,12 @@ final class AdminArticlesController
         }
         $uiLang = I18n::lang();
         $cats = [];
+        $catSlugs = [];
         foreach (Articles::categories() as $c) {
             $cats[] = ['id' => $c['id'], 'name' => Articles::categoryText($c, $uiLang)['name']];
+            foreach (array_keys(I18n::available()) as $code) {
+                $catSlugs[$c['id']][$code] = Articles::categoryText($c, $code)['slug'];
+            }
         }
         push_script('js/pages/article-editor.js');
         page('admin/article_edit', [
@@ -504,6 +511,7 @@ final class AdminArticlesController
             'text' => $text,
             'translations' => $translations,
             'categories' => $cats,
+            'catSlugs' => $catSlugs,
             'copiedFrom' => $state['copiedFrom'],
             'errors' => $errors,
             'config' => js_config([
@@ -512,6 +520,7 @@ final class AdminArticlesController
                     'media' => array_map([Media::class, 'toApi'], array_values(Media::findMany($mediaIds))),
                     'lang' => $text['lang'],
                     'defaultLang' => (string) config('default_lang', 'en'),
+                    'catSlugs' => (object) $catSlugs,
                     'isNew' => (int) $text['id'] === 0,
                     'maxMb' => Media::maxMb(),
                     'urls' => [

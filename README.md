@@ -427,12 +427,17 @@ bold, italic, link and code (Ctrl+B, Ctrl+I, Ctrl+K, Ctrl+E).
   description, text, images and status (draft or published). Opening a
   missing language in the editor starts from a copy of an existing version,
   so you only translate the words and swap the images that contain text.
-- **Addresses** use the English word in every language, like the other pages:
-  `/articles`, `/articles/category/{slug}`, `/articles/{slug}` (with `/it/`,
-  `/es/`… in front). The language menu of an article goes to its translation,
-  or to the article list when there isn't one; Google only gets `hreflang`
-  links to versions that exist. These pages don't send visitors to their
-  browser language automatically, because the address differs per language.
+- **Addresses** carry the category, in the article's language:
+  `/it/esercizi-svolti` for a category and
+  `/it/esercizi-svolti/esercizio-svolto-la-biblioteca` for an article (English
+  has no language prefix: `/worked-examples/...`). `/articles` lists them all.
+  Category addresses can't take the name of a fixed page (`editor`, `guide`,
+  `login`…) or a two-letter word (language codes). If an article moves to
+  another category, or a category is renamed, the old address redirects to
+  the new one. The language menu of an article goes to its translation, or
+  to the article list when there isn't one; Google only gets `hreflang` links
+  to versions that exist. These pages don't send visitors to their browser
+  language automatically, because the address differs per language.
 - **Menu and sitemap.** *Articles* appears in the menu and footer only in the
   languages with at least one published article; published articles,
   their categories and the list pages are added to `sitemap.xml`.

@@ -1326,6 +1326,7 @@ return [
         'err_title' => 'Scrivi il titolo.',
         'err_slug' => 'Usa solo lettere minuscole senza accenti, numeri e trattini.',
         'err_slug_taken' => 'Questo indirizzo è già usato in questa lingua.',
+        'err_slug_reserved' => '«{slug}» è già l\'indirizzo di una pagina del sito: scegline un altro.',
         'err_category' => 'Scegli una categoria.',
         'err_alt' => 'Per pubblicare, ogni immagine deve avere il testo alternativo.',
         'categories_title' => 'Categorie degli articoli',

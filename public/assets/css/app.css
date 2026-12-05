@@ -949,3 +949,5 @@ a.lang-chip:hover { border-color: var(--pen); }
 @media (max-width: 900px) {
   .guide-layout { row-gap: 0.5rem; }
 }
+/* il riquadro del blocco mostra già dove si sta scrivendo */
+.blk .rt:focus-visible, .blk .rt:focus { outline: none; box-shadow: none; }

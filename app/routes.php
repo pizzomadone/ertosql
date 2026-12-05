@@ -29,11 +29,8 @@ $router->post('/privacy/contact', [LegalController::class, 'contact']);
 $router->get('/cookies', [LegalController::class, 'cookies'], ['name' => 'cookies', 'track' => true]);
 $router->post('/cookies/statistics', [LegalController::class, 'statsPreference']);
 $router->get('/terms', [LegalController::class, 'terms'], ['name' => 'terms', 'track' => true]);
-// Articoli: l'indirizzo cambia da una lingua all'altra, quindi niente passaggio
-// automatico alla lingua preferita (auto_lang), solo la scelta dal menu
+// Elenco di tutti gli articoli (categorie e articoli sono in fondo al file)
 $router->get('/articles', [ArticlesController::class, 'index'], ['name' => 'articles', 'track' => true]);
-$router->get('/articles/category/{slug}', [ArticlesController::class, 'category'], ['name' => 'article_category', 'track' => true, 'auto_lang' => false]);
-$router->get('/articles/{slug}', [ArticlesController::class, 'show'], ['name' => 'article', 'track' => true, 'auto_lang' => false]);
 $router->get('/sitemap.xml', [PagesController::class, 'sitemap']);
 $router->get('/robots.txt', [PagesController::class, 'robots']);
 
@@ -114,3 +111,10 @@ $router->get('/admin/media', [AdminArticlesController::class, 'media']);
 $router->post('/admin/media', [AdminArticlesController::class, 'upload']);
 $router->get('/admin/media.json', [AdminArticlesController::class, 'mediaJson']);
 $router->post('/admin/media/{id}/delete', [AdminArticlesController::class, 'deleteMedia']);
+
+// Categorie e articoli: /esercizi-svolti e /esercizi-svolti/la-biblioteca.
+// Devono restare in fondo: le pagine fisse (/editor, /guide, /p/..., ...) hanno la precedenza.
+// L'indirizzo cambia da una lingua all'altra, quindi niente passaggio automatico alla lingua
+// preferita (auto_lang); la visita si registra solo se la pagina esiste (track_manual).
+$router->get('/{category}', [ArticlesController::class, 'category'], ['name' => 'article_category', 'track' => true, 'track_manual' => true, 'auto_lang' => false]);
+$router->get('/{category}/{slug}', [ArticlesController::class, 'show'], ['name' => 'article', 'track' => true, 'track_manual' => true, 'auto_lang' => false]);

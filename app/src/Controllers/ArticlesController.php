@@ -8,6 +8,8 @@ use App\ArticleRenderer;
 use App\Articles;
 use App\I18n;
 use App\Media;
+use App\Slug;
+use App\Stats;
 
 /** Pagine pubbliche degli articoli: elenco, categoria, articolo */
 final class ArticlesController
@@ -47,7 +49,8 @@ final class ArticlesController
     public function category(string $slug): void
     {
         $lang = I18n::lang();
-        $cat = Articles::categoryBySlug($slug, $lang);
+        // l'indirizzo /qualcosa arriva qui per ultimo: se non è una categoria, la pagina non esiste
+        $cat = Slug::valid($slug) && !Articles::reservedCategorySlug($slug) ? Articles::categoryBySlug($slug, $lang) : null;
         if ($cat === null) {
             abort(404);
         }
@@ -56,6 +59,7 @@ final class ArticlesController
             // indirizzo di un'altra lingua: si va a quello di questa lingua
             redirect(Articles::categoryPath($cat, $lang), 301);
         }
+        Stats::recordVisit('article_category', App::get()->path);
         $articles = Articles::published($lang, $cat['id']);
         // lingue in cui la categoria ha articoli: lì porta il menu delle lingue (e Google);
         // nelle altre si va all'elenco degli articoli
@@ -86,18 +90,21 @@ final class ArticlesController
         ]);
     }
 
-    public function show(string $slug): void
+    public function show(string $category, string $slug): void
     {
+        if (!Slug::valid($category) || !Slug::valid($slug)) {
+            abort(404);
+        }
         $lang = I18n::lang();
         $admin = is_admin();
         $row = Articles::findText($lang, $slug);
         if ($row === null) {
             // indirizzo di un'altra lingua: se l'articolo esiste anche in questa, ci si va
-            $other = db()->one('SELECT article_id FROM article_texts WHERE slug = ? LIMIT 1', [$slug]);
+            $other = db()->one('SELECT t.article_id, a.category_id FROM article_texts t JOIN articles a ON a.id = t.article_id WHERE t.slug = ? LIMIT 1', [$slug]);
             if ($other) {
                 $mine = Articles::translations((int) $other['article_id'])[$lang] ?? null;
                 if ($mine && ($mine['status'] === 'published' || $admin)) {
-                    redirect(Articles::path((string) $mine['slug']), 301);
+                    redirect(Articles::path((string) $mine['slug'], $other['category_id'], $lang), 301);
                 }
             }
             abort(404);
@@ -105,6 +112,12 @@ final class ArticlesController
         if (($row['status'] !== 'published' || empty($row['category_id'])) && !$admin) {
             abort(404);
         }
+        // categoria cambiata o rinominata (o vecchio indirizzo /articles/...): si va a quello giusto
+        $path = Articles::path((string) $row['slug'], $row['category_id'], $lang);
+        if ($path !== '/' . $category . '/' . $slug) {
+            redirect($path, 301);
+        }
+        Stats::recordVisit('article', App::get()->path);
         $row = Articles::ensureRendered($row);
         $this->render($row, $row['status'] !== 'published');
     }
@@ -119,14 +132,14 @@ final class ArticlesController
         $categories = Articles::categories();
         $cat = $categories[(int) ($row['category_id'] ?? 0)] ?? null;
         $catText = $cat ? Articles::categoryText($cat, $lang) : null;
-        $path = Articles::path((string) $row['slug']);
+        $path = Articles::path((string) $row['slug'], $row['category_id'] ?? 0, $lang);
 
         // lingue in cui l'articolo esiste (pubblicato)
         $alts = [];
         if (!$preview && !empty($row['article_id'])) {
             foreach (Articles::translations((int) $row['article_id']) as $code => $tr) {
                 if ($tr['status'] === 'published' || $code === $lang) {
-                    $alts[$code] = Articles::path((string) $tr['slug']);
+                    $alts[$code] = Articles::path((string) $tr['slug'], $row['category_id'] ?? 0, $code);
                 }
             }
         }

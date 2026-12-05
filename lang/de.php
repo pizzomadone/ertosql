@@ -1326,6 +1326,7 @@ return [
         'err_title' => 'Gib einen Titel ein.',
         'err_slug' => 'Nur Kleinbuchstaben ohne Umlaute und Akzente, Ziffern und Bindestriche.',
         'err_slug_taken' => 'Diese Adresse wird in dieser Sprache schon verwendet.',
+        'err_slug_reserved' => '„{slug}“ ist schon die Adresse einer Seite der Website: wähle eine andere.',
         'err_category' => 'Wähle eine Kategorie.',
         'err_alt' => 'Zum Veröffentlichen braucht jedes Bild einen Alternativtext.',
         'categories_title' => 'Kategorien der Artikel',

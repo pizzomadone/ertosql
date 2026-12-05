@@ -239,7 +239,7 @@ final class PagesController
         foreach ($byArticle as $texts) {
             $alts = [];
             foreach ($texts as $lang => $r) {
-                $alts[$lang] = \App\Articles::path((string) $r['slug']);
+                $alts[$lang] = \App\Articles::path((string) $r['slug'], $r['category_id'], $lang);
             }
             foreach ($texts as $lang => $r) {
                 $out .= $entry($lang, $alts[$lang], $alts, date('Y-m-d', strtotime((string) $r['updated_at']) ?: time()), '0.7');

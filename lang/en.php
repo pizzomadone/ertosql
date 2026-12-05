@@ -1330,6 +1330,7 @@ return [
         'err_title' => 'Enter a title.',
         'err_slug' => 'Use only lowercase letters without accents, numbers and hyphens.',
         'err_slug_taken' => 'This address is already used in this language.',
+        'err_slug_reserved' => '“{slug}” is already the address of a page on the site: pick another one.',
         'err_category' => 'Choose a category.',
         'err_alt' => 'To publish, every image needs alt text.',
         'categories_title' => 'Article categories',

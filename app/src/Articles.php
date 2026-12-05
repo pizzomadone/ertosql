@@ -13,7 +13,20 @@ namespace App;
  */
 final class Articles
 {
-    public const RESERVED_SLUGS = ['category'];
+    /**
+     * Indirizzi che una categoria non può avere: sono le pagine fisse del sito
+     * (gli indirizzi delle categorie stanno subito dopo la lingua: /it/esercizi-svolti).
+     * Anche tutte le parole di due lettere sono escluse: sono i codici delle lingue.
+     */
+    public const RESERVED_CATEGORY_SLUGS = [
+        'articles', 'editor', 'examples', 'guide', 'sql-to-er-diagram', 'privacy', 'cookies', 'terms',
+        'p', 'embed', 'thumb', 'login', 'register', 'verify-email', 'logout', 'forgot-password',
+        'reset-password', 'projects', 'account', 'api', 'admin', 'install', 'media', 'assets',
+        'sitemap', 'robots', 'index', 'manifest', 'public', 'storage', 'app', 'config', 'lang',
+    ];
+
+    /** @var array<int,array>|null */
+    private static $categories = null;
 
     // ------------------------------------------------------------------
     // Categorie
@@ -22,6 +35,9 @@ final class Articles
     /** @return array<int,array{id:int,position:int,texts:array<string,array<string,string>>}> in ordine */
     public static function categories(): array
     {
+        if (self::$categories !== null) {
+            return self::$categories;
+        }
         $out = [];
         foreach (db()->all('SELECT * FROM article_categories ORDER BY position, id') as $c) {
             $out[(int) $c['id']] = ['id' => (int) $c['id'], 'position' => (int) $c['position'], 'texts' => []];
@@ -31,7 +47,18 @@ final class Articles
                 $out[(int) $t['category_id']]['texts'][(string) $t['lang']] = $t;
             }
         }
-        return $out;
+        return self::$categories = $out;
+    }
+
+    /** Dopo una modifica delle categorie */
+    public static function forgetCategories(): void
+    {
+        self::$categories = null;
+    }
+
+    public static function reservedCategorySlug(string $slug): bool
+    {
+        return in_array($slug, self::RESERVED_CATEGORY_SLUGS, true) || preg_match('/^[a-z]{2}$/', $slug) === 1;
     }
 
     /** Nome, indirizzo e descrizione della categoria nella lingua chiesta (o in quella predefinita) */
@@ -47,9 +74,10 @@ final class Articles
         ];
     }
 
+    /** Pagina della categoria: /esercizi-svolti */
     public static function categoryPath(array $cat, string $lang): string
     {
-        return '/articles/category/' . self::categoryText($cat, $lang)['slug'];
+        return '/' . self::categoryText($cat, $lang)['slug'];
     }
 
     /** Categoria dal suo indirizzo, in qualsiasi lingua */
@@ -79,9 +107,11 @@ final class Articles
     // Articoli
     // ------------------------------------------------------------------
 
-    public static function path(string $slug): string
+    /** Pagina dell'articolo: /esercizi-svolti/la-biblioteca (categoria nella lingua dell'articolo) */
+    public static function path(string $slug, $categoryId, string $lang): string
     {
-        return '/articles/' . $slug;
+        $cat = self::categories()[(int) $categoryId] ?? null;
+        return $cat ? self::categoryPath($cat, $lang) . '/' . $slug : '/articles/' . $slug;
     }
 
     /** Versione di un articolo dal suo indirizzo e lingua */
@@ -149,8 +179,7 @@ final class Articles
 
     public static function slugTaken(string $lang, string $slug, int $exceptText = 0): bool
     {
-        return in_array($slug, self::RESERVED_SLUGS, true)
-            || (bool) db()->value('SELECT id FROM article_texts WHERE lang = ? AND slug = ? AND id <> ?', [$lang, $slug, $exceptText]);
+        return (bool) db()->value('SELECT id FROM article_texts WHERE lang = ? AND slug = ? AND id <> ?', [$lang, $slug, $exceptText]);
     }
 
     /** Indirizzo libero partendo da $slug (aggiunge -2, -3, ...) */

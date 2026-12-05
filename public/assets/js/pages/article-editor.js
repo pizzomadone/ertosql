@@ -766,15 +766,21 @@ title.addEventListener('input', syncSlug);
 syncSlug();
 slug.addEventListener('blur', () => { if (slug.value.trim()) slug.value = slugify(slug.value); });
 
-// la lingua di un articolo nuovo cambia il prefisso dell'indirizzo
+// l'indirizzo inizia con la lingua e la categoria: /it/esercizi-svolti/...
 const langSel = document.getElementById('art-lang');
+const catSel = document.getElementById('art-category');
 const prefix = document.getElementById('slug-prefix');
-if (langSel && prefix) {
+function syncPrefix() {
+  if (!prefix) return;
   const base = cfg.base.replace(/\/$/, '');
-  langSel.addEventListener('change', () => {
-    prefix.textContent = base + (langSel.value === A.defaultLang ? '' : '/' + langSel.value) + '/articles/';
-  });
+  const lang = langSel ? langSel.value : A.lang;
+  const slugs = (A.catSlugs || {})[catSel ? catSel.value : ''] || null;
+  const cat = slugs && slugs[lang] ? slugs[lang] : '…';
+  prefix.textContent = base + (lang === A.defaultLang ? '' : '/' + lang) + '/' + cat + '/';
+  prefix.title = prefix.textContent;
 }
+if (langSel) langSel.addEventListener('change', syncPrefix);
+if (catSel) catSel.addEventListener('change', syncPrefix);
 
 // descrizione: caratteri usati
 const desc = document.getElementById('art-desc');

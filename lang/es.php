@@ -1323,6 +1323,7 @@ return [
         'err_title' => 'Escribe el título.',
         'err_slug' => 'Usa solo minúsculas sin tildes, números y guiones.',
         'err_slug_taken' => 'Esta dirección ya se usa en este idioma.',
+        'err_slug_reserved' => '«{slug}» ya es la dirección de una página del sitio: elige otra.',
         'err_category' => 'Elige una categoría.',
         'err_alt' => 'Para publicar, cada imagen necesita su texto alternativo.',
         'categories_title' => 'Categorías de los artículos',

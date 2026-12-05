@@ -1323,6 +1323,7 @@ return [
         'err_title' => 'Saisissez le titre.',
         'err_slug' => 'Utilisez uniquement des minuscules sans accents, des chiffres et des tirets.',
         'err_slug_taken' => 'Cette adresse est déjà utilisée dans cette langue.',
+        'err_slug_reserved' => '« {slug} » est déjà l’adresse d’une page du site : choisissez-en une autre.',
         'err_category' => 'Choisissez une catégorie.',
         'err_alt' => 'Pour publier, chaque image doit avoir un texte alternatif.',
         'categories_title' => 'Catégories des articles',

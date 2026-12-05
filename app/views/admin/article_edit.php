@@ -4,6 +4,7 @@
  * @var array{id:int,lang:string,slug:string,title:string,description:string,status:string,blocks:array} $text
  * @var array<string,array<string,mixed>> $translations @var array<int,array{id:int,name:string}> $categories
  * @var string|null $copiedFrom @var array<string,string> $errors
+ * @var array<int,array<string,string>> $catSlugs categoria → lingua → indirizzo
  */
 $adminTab = 'articles';
 $articlesTab = 'articles';
@@ -11,6 +12,8 @@ $langs = \App\I18n::available();
 $isNew = (int) $article['id'] === 0;
 $lang = $text['lang'];
 $saved = $translations[$lang] ?? null;
+$catSlug = $catSlugs[(int) $article['category_id']][$lang] ?? null;
+$prefix = url($catSlug !== null ? '/' . $catSlug . '/' : '/…/', [], $lang);
 $err = function (string $key) use ($errors): string {
     return isset($errors[$key]) ? '<span class="field-error" id="err-' . e($key) . '">' . e($errors[$key]) . '</span>' : '';
 };
@@ -94,7 +97,7 @@ $invalid = function (string $key) use ($errors): string {
             </div>
             <div class="field">
                 <label class="field-label" for="art-slug"><?= e(t('article_admin.f_slug')) ?></label>
-                <div class="slug-row"><span class="slug-prefix" id="slug-prefix"><?= e(url('/articles/', [], $lang)) ?></span>
+                <div class="slug-row"><span class="slug-prefix" id="slug-prefix" title="<?= e($prefix) ?>"><?= e($prefix) ?></span>
                     <input class="input" id="art-slug" name="slug" maxlength="160" value="<?= e($text['slug']) ?>" spellcheck="false" autocapitalize="off"<?= $invalid('slug') ?>></div>
                 <?= $err('slug') ?>
                 <span class="field-hint"><?= e(t('article_admin.f_slug_hint')) ?></span>
@@ -113,7 +116,7 @@ $invalid = function (string $key) use ($errors): string {
                 <button type="submit" class="btn btn-primary"><?= e(t('common.save')) ?></button>
                 <button type="submit" class="btn btn-ghost" formaction="<?= e(url('/admin/articles/preview')) ?>" formtarget="_blank" data-preview><?= e(t('article_admin.preview')) ?></button>
                 <?php if ($saved && $saved['status'] === 'published'): ?>
-                    <a class="btn btn-ghost" href="<?= e(url(\App\Articles::path((string) $saved['slug']), [], $lang)) ?>" target="_blank" rel="noopener"><?= e(t('article_admin.view')) ?></a>
+                    <a class="btn btn-ghost" href="<?= e(url(\App\Articles::path((string) $saved['slug'], $article['category_id'], $lang), [], $lang)) ?>" target="_blank" rel="noopener"><?= e(t('article_admin.view')) ?></a>
                 <?php endif; ?>
             </div>
         </aside>
