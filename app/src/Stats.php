@@ -183,10 +183,7 @@ final class Stats
     public static function recordEmbed(): ?string
     {
         $ref = (string) ($_SERVER['HTTP_REFERER'] ?? '');
-        $host = strtolower((string) parse_url($ref, PHP_URL_HOST));
-        if (strpos($host, 'www.') === 0) {
-            $host = substr($host, 4);
-        }
+        $host = self::bareHost((string) parse_url($ref, PHP_URL_HOST));
         $host = $host !== '' ? substr($host, 0, 191) : null;
         try {
             if (!config('stats.enabled', true) || !App::get()->hasDb() || self::optedOut()) {
@@ -196,11 +193,7 @@ final class Stats
             if ($ua === '' || self::isBot($ua)) {
                 return $host;
             }
-            $own = strtolower(explode(':', (string) ($_SERVER['HTTP_HOST'] ?? ''))[0]);
-            if (strpos($own, 'www.') === 0) {
-                $own = substr($own, 4);
-            }
-            if ($host !== null && $host === $own) {
+            if ($host !== null && self::isOwnHost($host)) {
                 return $host; // anteprima aperta dal nostro sito
             }
             StatsRollup::increment('embed', $host ?? '-');
@@ -352,17 +345,75 @@ final class Stats
         if ($ref === '') {
             return ['host' => null, 'page' => null];
         }
-        $host = strtolower((string) parse_url($ref, PHP_URL_HOST));
-        $own = strtolower(explode(':', (string) ($_SERVER['HTTP_HOST'] ?? ''))[0]);
-        if ($host === '' || $host === $own) {
+        $host = self::bareHost((string) parse_url($ref, PHP_URL_HOST));
+        // navigazione interna (anche tra www.dominio e dominio): non è una provenienza
+        if ($host === '' || self::isOwnHost($host)) {
             return ['host' => null, 'page' => null];
-        }
-        if (strpos($host, 'www.') === 0) {
-            $host = substr($host, 4);
         }
         $path = (string) parse_url($ref, PHP_URL_PATH);
         $page = $path !== '' && $path !== '/' ? $host . $path : null;
         return ['host' => substr($host, 0, 191), 'page' => $page !== null ? substr($page, 0, 191) : null];
+    }
+
+    /** Nome del sito in minuscolo, senza "www." iniziale né punto finale */
+    public static function bareHost(string $host): string
+    {
+        $host = rtrim(strtolower(trim($host)), '.');
+        return strpos($host, 'www.') === 0 ? substr($host, 4) : $host;
+    }
+
+    /** I nomi con cui risponde questo sito (dall'indirizzo richiesto e da app_url), senza "www." */
+    public static function ownHosts(): array
+    {
+        $hosts = [
+            self::bareHost(explode(':', (string) ($_SERVER['HTTP_HOST'] ?? ''))[0]),
+            self::bareHost((string) parse_url((string) config('app_url', ''), PHP_URL_HOST)),
+        ];
+        return array_values(array_unique(array_filter($hosts, function (string $h): bool {
+            return $h !== '' && $h !== 'localhost';
+        })));
+    }
+
+    public static function isOwnHost(string $host): bool
+    {
+        $host = self::bareHost($host);
+        if ($host === '') {
+            return false;
+        }
+        $own = self::bareHost(explode(':', (string) ($_SERVER['HTTP_HOST'] ?? ''))[0]);
+        return $host === $own || in_array($host, self::ownHosts(), true);
+    }
+
+    /**
+     * Toglie dalle statistiche già salvate le "provenienze" dal sito stesso,
+     * registrate prima della correzione (navigazione tra www.dominio e dominio).
+     * Si esegue una volta sola. @return int visite corrette
+     */
+    public static function forgetSelfReferrals(): int
+    {
+        $db = db();
+        if (Settings::get($db, 'stats_selfref_fixed') !== null) {
+            return 0;
+        }
+        $own = self::ownHosts();
+        if (!$own) {
+            return 0; // senza app_url, da riga di comando non si sa il nome del sito: si riprova dal web
+        }
+        $in = implode(',', array_fill(0, count($own), '?'));
+        $days = array_column($db->all("SELECT DISTINCT visit_date AS d FROM visits WHERE referrer IN ($in)", $own), 'd');
+        $fixed = $db->run("UPDATE visits SET referrer = NULL, ref_page = NULL WHERE referrer IN ($in)", $own)->rowCount();
+        // giorni già riassunti: si ricalcolano dalle visite corrette
+        foreach ($days as $day) {
+            StatsRollup::refreshDay((string) $day);
+        }
+        // giorni più vecchi, di cui restano solo i totali: via le voci del sito stesso
+        $like = implode(' OR ', array_fill(0, count($own), 'value LIKE ?'));
+        $db->run("DELETE FROM stats_daily WHERE dim = 'referrer' AND value IN ($in)", $own);
+        $db->run("DELETE FROM stats_daily WHERE dim = 'ref_page' AND ($like)", array_map(function (string $h): string {
+            return $h . '/%';
+        }, $own));
+        Settings::set($db, 'stats_selfref_fixed', now());
+        return $fixed;
     }
 
     private static function utm(string $key, int $max): ?string

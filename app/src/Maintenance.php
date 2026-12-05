@@ -57,6 +57,7 @@ final class Maintenance
 
         // Statistiche: riassume i giorni conclusi e cancella il dettaglio vecchio
         $out['stats_days_rolled'] = StatsRollup::catchUp(20.0);
+        $out['stats_self_referrals'] = Stats::forgetSelfReferrals();
         foreach (StatsRollup::purge() as $what => $n) {
             $out['stats_deleted_' . $what] = $n;
         }
