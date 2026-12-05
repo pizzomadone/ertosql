@@ -147,7 +147,10 @@ final class AuthController
         clear_old();
         if ($verify) {
             // l'account si attiva con il link mandato per email
-            \App\EmailVerification::send((int) $id);
+            if (!\App\EmailVerification::send((int) $id)) {
+                // l'indirizzo l'ha appena scritto chi si registra: dirlo non rivela nulla
+                flash('error', t('auth.verify_send_failed'));
+            }
             $_SESSION['_verify_email'] = $email;
             redirect('/verify-email');
         }

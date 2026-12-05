@@ -36,7 +36,18 @@ return [
         'pt' => 'Português',
     ],
 
-    'mail_from' => '',               // es. noreply@ertosql.com (vuoto = noreply@dominio)
+    'mail_from' => '',               // es. noreply@ertosql.com (vuoto = utente SMTP, oppure noreply@dominio)
+    // Invio delle email con una casella vera del dominio (consigliato). Si imposta anche
+    // dal pannello, Amministrazione → Email, che prevale su questi valori.
+    // host vuoto = funzione mail() di PHP
+    'smtp' => [
+        'host' => '',                 // es. mail.tuodominio.com
+        'port' => 465,
+        'secure' => 'ssl',            // ssl (porta 465) | tls (STARTTLS, porta 587) | none
+        'user' => '',                 // di solito l'indirizzo completo della casella
+        'pass' => '',
+        'timeout' => 20,              // secondi
+    ],
     'registration_open' => true,
     // Conferma dell'email: l'account si attiva solo aprendo il link mandato per posta
     // (serve che il server sappia spedire email, come per il recupero password)

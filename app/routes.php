@@ -86,3 +86,6 @@ $router->post('/admin/projects/{id}/delete', [AdminController::class, 'deletePro
 $router->post('/admin/maintenance', [AdminController::class, 'maintenance']);
 $router->get('/admin/legal', [AdminController::class, 'legal']);
 $router->post('/admin/legal', [AdminController::class, 'saveLegal']);
+$router->get('/admin/email', [AdminController::class, 'email']);
+$router->post('/admin/email', [AdminController::class, 'saveEmail']);
+$router->post('/admin/email/test', [AdminController::class, 'testEmail']);

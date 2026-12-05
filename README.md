@@ -148,9 +148,32 @@ they don't own; resetting the password also confirms the address.
 Unconfirmed accounts are deleted after 7 days. In Admin → Users they are
 marked “to be confirmed” and can be activated by hand.
 
-This needs the server to send email (PHP `mail()`, the same as password
-reset): after installing, try “Forgot password” with your address. If mail
-doesn't work, set `signup.verify_email` to `false` until it does.
+This needs the site to send email, the same as password reset. See
+“Sending email” below; if mail doesn't work yet, set `signup.verify_email`
+to `false` until it does.
+
+### Sending email
+
+*Admin → Email* sets how the site sends its emails and has a button that
+sends a test message and shows the mail server's answer, plus the last
+failed sends.
+
+- **Mail server (recommended).** Create a mailbox on your domain, for example
+  `noreply@yourdomain.com`, with your host's email service, then enter its
+  outgoing server, port, username and password. The password is stored
+  encrypted with `app_key`. Mail sent this way is signed by the email service,
+  so Gmail and Outlook accept it.
+- **PHP `mail()`**, used when the server field is empty. It needs nothing, but
+  the messages go out unsigned: many providers, and almost every throwaway
+  inbox service, drop them or file them as spam without telling anyone.
+
+The domain's DNS needs the MX, SPF and DKIM records of the email service you
+use; most services add them when you set up the mailbox. With Spaceship
+hosting the mailboxes are on Spacemail (server `mail.spacemail.com`, port 465,
+SSL/TLS, username = full address).
+
+The same settings can go in `config/config.php` (`mail_from` and the `smtp`
+group); what is saved in the admin page takes precedence.
 
 ## Updates
 
@@ -194,7 +217,7 @@ All options and their defaults are in `config/defaults.php`; override them in
 | `app_url` | public URL of the site, used in share links, emails, canonical and hreflang tags |
 | `guest_retention_days` | how long projects created without an account live (15) |
 | `registration_open` | `false` closes new sign-ups |
-| `mail_from` | sender of password reset emails |
+| `mail_from`, `smtp.host`, `smtp.port`, `smtp.secure`, `smtp.user`, `smtp.pass` | sender and mail server for the site's emails (empty host = PHP `mail()`); also editable in *Admin → Email*, which wins |
 | `signup.verify_email`, `signup.link_hours`, `signup.delete_unverified_days` | new accounts are activated from a link sent by email (on, link valid 48 hours, unconfirmed accounts deleted after 7 days) |
 | `antibot.enabled`, `antibot.max_number` | bot check on sign-up and password reset: the browser solves a small SHA-256 puzzle while the form is filled in, no external service and no cookies (on, 500000) |
 | `branding.signature` | “Made with ERtoSQL.com” in the corner of exported PNG and SVG images (on) |

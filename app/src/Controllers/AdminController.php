@@ -6,6 +6,7 @@ namespace App\Controllers;
 use App\Auth;
 use App\Csrf;
 use App\Legal;
+use App\Mailer;
 use App\Maintenance;
 use App\Stats;
 use App\StatsReport;
@@ -388,5 +389,127 @@ final class AdminController
         Legal::save($values);
         flash('success', t('admin.legal_saved'));
         redirect('/admin/legal');
+    }
+
+    // ------------------------------------------------------------------
+    // Invio delle email (SMTP o mail() di PHP) e prova
+    // ------------------------------------------------------------------
+    public function email(): void
+    {
+        Auth::requireAdmin();
+        $this->emailPage(Mailer::settings(), []);
+    }
+
+    public function saveEmail(): void
+    {
+        Auth::requireAdmin();
+        Csrf::check();
+        $one = function (string $key, int $max): string {
+            return mb_substr(trim(preg_replace('/\s+/u', ' ', (string) ($_POST[$key] ?? '')) ?? ''), 0, $max);
+        };
+        $values = [
+            'from' => mb_strtolower($one('from', 191)),
+            'host' => mb_strtolower($one('host', 191)),
+            'port' => $one('port', 5),
+            'secure' => $one('secure', 4),
+            'user' => $one('user', 191),
+        ];
+        $pass = (string) ($_POST['pass'] ?? '');
+        $errors = [];
+        if ($values['from'] !== '' && !filter_var($values['from'], FILTER_VALIDATE_EMAIL)) {
+            $errors['from'] = t('admin.legal_invalid_email');
+        }
+        if ($values['host'] !== '' && !preg_match('/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/', $values['host'])) {
+            $errors['host'] = t('admin.email_err_host');
+        }
+        if (!in_array($values['secure'], ['ssl', 'tls', 'none'], true)) {
+            $values['secure'] = 'ssl';
+        }
+        $port = (int) $values['port'];
+        if ($values['port'] === '') {
+            $port = $values['secure'] === 'ssl' ? 465 : 587;
+        }
+        if ($port < 1 || $port > 65535) {
+            $errors['port'] = t('admin.email_err_port');
+        }
+        $values['port'] = (string) $port;
+        if ($values['host'] === '') {
+            // con mail() di PHP utente e password non servono
+            $values['user'] = '';
+            $pass = '';
+            $keepPass = false;
+        } else {
+            $keepPass = $pass === '' && empty($_POST['clear_pass']);
+        }
+        if ($errors) {
+            $this->emailPage(array_merge(Mailer::settings(), $values), $errors);
+            return;
+        }
+        Mailer::save($values, $keepPass ? null : $pass);
+        flash('success', t('admin.email_saved'));
+        redirect('/admin/email');
+    }
+
+    public function testEmail(): void
+    {
+        Auth::requireAdmin();
+        Csrf::check();
+        $user = (array) Auth::user();
+        $to = mb_strtolower(trim((string) ($_POST['to'] ?? '')));
+        if ($to === '') {
+            $to = (string) ($user['email'] ?? '');
+        }
+        $_SESSION['_mail_test_to'] = $to;
+        if (!\App\RateLimiter::hit('mailtest:' . (int) Auth::id(), 20, 3600)) {
+            flash('error', t('auth.too_many_attempts'));
+            redirect('/admin/email');
+        }
+        $s = Mailer::settings();
+        $how = $s['host'] !== '' ? $s['host'] . ':' . $s['port'] : 'mail()';
+        $ok = Mailer::send($to, t('admin.email_test_subject'), t('admin.email_test_body', [
+            'site' => absolute_url('/'),
+            'how' => $how,
+            'from' => Mailer::fromAddress(),
+            'time' => date('Y-m-d H:i:s'),
+        ]));
+        if ($ok) {
+            flash('success', t($s['host'] !== '' ? 'admin.email_test_ok_smtp' : 'admin.email_test_ok_php', ['email' => $to]));
+        } else {
+            flash('error', t('admin.email_test_fail', ['error' => Mailer::lastError()]));
+        }
+        redirect('/admin/email');
+    }
+
+    /** @param array<string,string> $values */
+    private function emailPage(array $values, array $errors): void
+    {
+        $user = (array) Auth::user();
+        page('admin/email', [
+            'title' => t('admin.email_title'),
+            'noindex' => true,
+            'values' => $values,
+            'errors' => $errors,
+            'hasPass' => Mailer::settings()['pass'] !== '',
+            'from' => Mailer::fromAddress(),
+            'testTo' => (string) ($_SESSION['_mail_test_to'] ?? ($user['email'] ?? '')),
+            'failures' => $this->mailFailures(8),
+        ]);
+    }
+
+    /** @return string[] ultimi invii non riusciti, dal registro degli errori (i più recenti per primi) */
+    private function mailFailures(int $max): array
+    {
+        $files = glob(ERTOSQL_ROOT . '/storage/logs/app-*.log') ?: [];
+        rsort($files);
+        $out = [];
+        foreach (array_slice($files, 0, 2) as $file) {
+            $lines = @file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+            for ($i = count($lines) - 1; $i >= 0 && count($out) < $max; $i--) {
+                if (strpos($lines[$i], '] ERROR [mail] ') !== false) {
+                    $out[] = str_replace('] ERROR [mail] ', '] ', $lines[$i]);
+                }
+            }
+        }
+        return $out;
     }
 }
