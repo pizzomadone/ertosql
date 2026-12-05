@@ -20,7 +20,6 @@ $router->post('/install', [InstallController::class, 'run']);
 
 // Pagine pubbliche
 $router->get('/', [PagesController::class, 'home'], ['name' => 'home', 'track' => true]);
-$router->get('/guide', [PagesController::class, 'guide'], ['name' => 'guide', 'track' => true]);
 $router->get('/examples', [PagesController::class, 'examples'], ['name' => 'examples', 'track' => true]);
 $router->get('/sql-to-er-diagram', [PagesController::class, 'sqlImport'], ['name' => 'sql_import', 'track' => true]);
 // Pagine legali (non indicizzate); i dati del titolare arrivano solo con il pulsante
@@ -113,9 +112,10 @@ $router->get('/admin/media.json', [AdminArticlesController::class, 'mediaJson'])
 $router->post('/admin/media/{id}/delete', [AdminArticlesController::class, 'deleteMedia']);
 $router->post('/admin/media/{id}/rename', [AdminArticlesController::class, 'renameMedia']);
 
-// Categorie e articoli: /esercizi-svolti e /esercizi-svolti/la-biblioteca.
-// Devono restare in fondo: le pagine fisse (/editor, /guide, /p/..., ...) hanno la precedenza.
+// Categorie, pagine a sé e articoli: /esercizi-svolti, /guide e /esercizi-svolti/la-biblioteca.
+// Devono restare in fondo: le pagine fisse (/editor, /examples, /p/..., ...) hanno la precedenza.
 // L'indirizzo cambia da una lingua all'altra, quindi niente passaggio automatico alla lingua
-// preferita (auto_lang); la visita si registra solo se la pagina esiste (track_manual).
+// preferita (auto_lang): le pagine a sé lo fanno da sole verso la loro traduzione.
+// La visita si registra solo se la pagina esiste (track_manual).
 $router->get('/{category}', [ArticlesController::class, 'category'], ['name' => 'article_category', 'track' => true, 'track_manual' => true, 'auto_lang' => false]);
 $router->get('/{category}/{slug}', [ArticlesController::class, 'show'], ['name' => 'article', 'track' => true, 'track_manual' => true, 'auto_lang' => false]);

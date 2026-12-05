@@ -77,7 +77,39 @@ check('riassunto senza entità', R::excerpt('a &lt; b &amp; c'), 'a < b & c');
 $r2 = R::render(R::normalize([['type' => 'h', 'text' => 'Titolo'], ['type' => 'p', 'html' => ''], ['type' => 'p', 'html' => 'Primo paragrafo vero.'], ['type' => 'p', 'html' => 'Secondo.']]));
 check('riassunto dal primo paragrafo non vuoto', $r2['excerpt'], 'Primo paragrafo vero.');
 
+// Tasti, frase evidenziata, ancore e nomi nell'indice
+check('tasto', R::inline('<kbd>Ctrl</kbd>+<kbd>Z</kbd> annulla'), '<kbd>Ctrl</kbd>+<kbd>Z</kbd> annulla');
+check('tasto vuoto tolto', R::inline('a<kbd> </kbd>b'), 'ab');
+$r3 = R::render(R::normalize([
+    ['type' => 'h', 'level' => 2, 'text' => 'Cardinalità e lettura del modello', 'anchor' => 'cardinalita', 'toc' => 'Cardinalità e lettura'],
+    ['type' => 'h', 'level' => 2, 'text' => 'Attributi', 'anchor' => 'Ancora Strana!'],
+    ['type' => 'h', 'level' => 3, 'text' => 'Dettaglio', 'toc' => 'non usato'],
+    ['type' => 'note', 'tone' => 'mark', 'html' => 'Ogni <strong>Città</strong> <em>può</em>…<br>Ogni Museo <em>deve</em>…'],
+    ['type' => 'note', 'tone' => 'boh', 'html' => 'x'],
+]));
+check('ancora scelta', strpos($r3['html'], '<h2 id="cardinalita">Cardinalità e lettura del modello</h2>') !== false, true);
+check('ancora ripulita', $r3['toc'][1]['id'], 'ancora-strana');
+check('nome corto nell\'indice', array_column($r3['toc'], 'text'), ['Cardinalità e lettura', 'Attributi']);
+check('frase evidenziata come nella guida', strpos($r3['html'], '<p class="notice">Ogni <strong>Città</strong> <em>può</em>…<br>Ogni Museo <em>deve</em>…</p>') !== false, true);
+check('tono sconosciuto: nota', strpos($r3['html'], 'article-note-info') !== false, true);
+
+// La guida importata dalla migrazione 10 (app/data/guide.json)
+$guide = json_decode((string) file_get_contents(__DIR__ . '/../app/data/guide.json'), true);
+check('guida: sei lingue', array_keys($guide['texts']), ['en', 'it', 'es', 'fr', 'de', 'pt']);
+foreach ($guide['texts'] as $lang => $t) {
+    $norm = R::normalize($t['blocks']);
+    $out = R::render($norm);
+    check("guida $lang: nessun blocco perso", count($norm), count($t['blocks']));
+    check("guida $lang: indirizzo", $t['slug'], 'guide');
+    check("guida $lang: dieci sezioni con ancora", count(array_filter($norm, function ($b) {
+        return $b['type'] === 'h' && $b['level'] === 2 && $b['anchor'] !== '';
+    })), 10);
+    check("guida $lang: cinque disegni e i tasti", [substr_count($out['html'], 'data-diagram='), substr_count($out['html'], '<kbd>') > 5], [5, true]);
+    check("guida $lang: titolo e descrizione per Google", $t['seo_title'] !== '' && $t['seo_description'] !== '' && $t['seo_title'] !== $t['title'], true);
+}
+
 // Indirizzi
+check('indirizzo di una pagina a sé', App\Articles::path('guide', null, 'it'), '/guide');
 check('slug', App\Slug::make('Chiave primaria e chiave esterna: perché?'), 'chiave-primaria-e-chiave-esterna-perche');
 check('slug tedesco', App\Slug::make('Schlüssel und Größe'), 'schluessel-und-groesse');
 check('slug valido', App\Slug::valid('a-b-1'), true);

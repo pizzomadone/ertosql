@@ -11,13 +11,14 @@ namespace App;
  * quando l'articolo viene salvato: chi legge la pagina non fa alcun calcolo.
  *
  * Tipi di blocco:
- *   p        testo con grassetto, corsivo, link e codice
- *   h        titolo di sezione (livello 2 o 3); i titoli di livello 2 formano l'indice
+ *   p        testo con grassetto, corsivo, link, codice e tasti
+ *   h        titolo di sezione (livello 2 o 3); i titoli di livello 2 formano l'indice.
+ *            Facoltativi: l'ancora (#notazioni) e un nome più corto per l'indice
  *   list     elenco puntato o numerato
  *   image    immagine dell'archivio con testo alternativo e didascalia
  *   table    tabella (la prima riga può essere l'intestazione)
  *   code     codice (SQL o testo)
- *   note     riquadro di nota o di attenzione
+ *   note     riquadro di nota o di attenzione, oppure frase evidenziata (come la lettura del modello)
  *   html     codice HTML incollato così com'è
  *   diagram  diagramma E/R preso da un progetto
  */
@@ -64,9 +65,16 @@ final class ArticleRenderer
             case 'p':
                 return ['type' => 'p', 'html' => self::inline($str($b['html'] ?? ''))];
             case 'note':
-                return ['type' => 'note', 'tone' => ($b['tone'] ?? '') === 'warn' ? 'warn' : 'info', 'html' => self::inline($str($b['html'] ?? ''))];
+                return ['type' => 'note', 'tone' => in_array($b['tone'] ?? '', ['warn', 'mark'], true) ? $b['tone'] : 'info', 'html' => self::inline($str($b['html'] ?? ''))];
             case 'h':
-                return ['type' => 'h', 'level' => (int) ($b['level'] ?? 2) === 3 ? 3 : 2, 'text' => trim(preg_replace('/\s+/u', ' ', $str($b['text'] ?? '', 200)) ?? '')];
+                $anchor = strtolower(trim($str($b['anchor'] ?? '', 60)));
+                return [
+                    'type' => 'h',
+                    'level' => (int) ($b['level'] ?? 2) === 3 ? 3 : 2,
+                    'text' => trim(preg_replace('/\s+/u', ' ', $str($b['text'] ?? '', 200)) ?? ''),
+                    'anchor' => Slug::valid($anchor) ? $anchor : Slug::make($anchor, 60),
+                    'toc' => trim(preg_replace('/\s+/u', ' ', $str($b['toc'] ?? '', 120)) ?? ''),
+                ];
             case 'list':
                 $items = [];
                 foreach (array_slice((array) ($b['items'] ?? []), 0, 300) as $item) {
@@ -164,7 +172,7 @@ final class ArticleRenderer
                     if ($b['text'] === '') {
                         break;
                     }
-                    $id = Slug::make($b['text'], 60) ?: 'section';
+                    $id = ($b['anchor'] ?? '') !== '' ? $b['anchor'] : (Slug::make($b['text'], 60) ?: 'section');
                     $base = $id;
                     for ($n = 2; isset($ids[$id]); $n++) {
                         $id = $base . '-' . $n;
@@ -173,7 +181,7 @@ final class ArticleRenderer
                     $tag = 'h' . $b['level'];
                     $html[] = '<' . $tag . ' id="' . e($id) . '">' . e($b['text']) . '</' . $tag . '>';
                     if ($b['level'] === 2) {
-                        $toc[] = ['id' => $id, 'text' => $b['text']];
+                        $toc[] = ['id' => $id, 'text' => ($b['toc'] ?? '') !== '' ? $b['toc'] : $b['text']];
                     }
                     break;
                 case 'list':
@@ -233,9 +241,13 @@ final class ArticleRenderer
                     }
                     break;
                 case 'note':
-                    if ($b['html'] !== '') {
-                        $html[] = '<aside class="article-note article-note-' . e($b['tone']) . '"><p>' . $b['html'] . '</p></aside>';
+                    if ($b['html'] === '') {
+                        break;
                     }
+                    // frase evidenziata: lo stesso riquadro della lettura del modello nella guida
+                    $html[] = $b['tone'] === 'mark'
+                        ? '<p class="notice">' . $b['html'] . '</p>'
+                        : '<aside class="article-note article-note-' . e($b['tone']) . '"><p>' . $b['html'] . '</p></aside>';
                     break;
                 case 'html':
                     if ($b['html'] !== '') {
@@ -298,7 +310,7 @@ final class ArticleRenderer
     }
 
     // ------------------------------------------------------------------
-    // Testo con formattazione: solo grassetto, corsivo, link, codice, a capo
+    // Testo con formattazione: solo grassetto, corsivo, link, codice, tasti, a capo
     // ------------------------------------------------------------------
 
     public static function inline(string $html): string
@@ -360,9 +372,13 @@ final class ArticleRenderer
                     $in = self::walk($c);
                     $out .= trim(strip_tags($in)) !== '' ? '<em>' . $in . '</em>' : $in;
                     break;
-                case 'code': case 'kbd': case 'tt':
+                case 'code': case 'tt':
                     $text = (string) $c->textContent;
                     $out .= $text !== '' ? '<code>' . e($text) . '</code>' : '';
+                    break;
+                case 'kbd':
+                    $text = (string) $c->textContent;
+                    $out .= trim($text) !== '' ? '<kbd>' . e($text) . '</kbd>' : '';
                     break;
                 case 'a':
                     $in = self::walk($c);

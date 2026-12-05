@@ -418,7 +418,10 @@ uploaded images. Articles look like the guide (contents box on the left, same
 type and figures) and are written with a block editor: paragraph, heading,
 list, image, table, code, note, HTML and diagram. Inside paragraphs, list
 items, notes, captions and table cells, selecting words shows a small bar for
-bold, italic, link and code (Ctrl+B, Ctrl+I, Ctrl+K, Ctrl+E).
+bold, italic, link, code (Ctrl+B, Ctrl+I, Ctrl+K, Ctrl+E) and keyboard keys.
+A heading can have its own anchor (`#notations`) and a shorter name for the
+contents box; a note can also be a highlighted sentence, like the model
+reading in the guide.
 
 - **One category per article.** A category has a name, an address and an
   optional description per language; empty languages fall back to the default
@@ -431,20 +434,32 @@ bold, italic, link and code (Ctrl+B, Ctrl+I, Ctrl+K, Ctrl+E).
   `/it/esercizi-svolti` for a category and
   `/it/esercizi-svolti/esercizio-svolto-la-biblioteca` for an article (English
   has no language prefix: `/worked-examples/...`). `/articles` lists them all.
-  Category addresses can't take the name of a fixed page (`editor`, `guide`,
-  `login`…) or a two-letter word (language codes). If an article moves to
+  Category addresses can't take the name of a fixed page (`editor`,
+  `examples`, `login`…) or a two-letter word (language codes). If an article moves to
   another category, or a category is renamed, the old address redirects to
   the new one. The language menu of an article goes to its translation, or
   to the article list when there isn't one; Google only gets `hreflang` links
   to versions that exist. These pages don't send visitors to their browser
   language automatically, because the address differs per language.
+- **Standalone pages.** An article with no category is a standalone page:
+  its address comes right after the language (`/guide`, `/it/guide`), it has
+  no breadcrumb or dates, and it isn't listed among the articles or on the
+  home page (the editor warns about this while you write). The guide is one
+  of them: it was a fixed page until version 10 of the database, which
+  imports it from `app/data/guide.json` with the same addresses, anchors and
+  text in every language. Like the other pages without a language prefix, a
+  standalone page sends visitors who prefer another language to its
+  translation. Its address can't be a fixed page's, a category's or a
+  two-letter word.
 - **Menu, home page and sitemap.** *Articles* appears in the menu and footer,
   and the home page shows the three latest articles, only in the languages
   with at least one published article; published articles, their categories
   and the list pages are added to `sitemap.xml`.
-- **Search and social previews.** The description field is the page's meta
-  description; left empty, the article's opening lines (up to 160
-  characters) are used instead, also in the lists. Article pages carry the
+- **Search and social previews.** The description appears under the title
+  and is the page's meta description; left empty, the article's opening
+  lines (up to 160 characters) are used instead, also in the lists. The
+  optional *title for Google* and *description for Google* replace them in
+  the browser tab, in search results and in social previews only. Article pages carry the
   publication and update dates and the category for social previews, and the
   first image (with its alt text) as the preview image.
 - **Images** are checked, turned upright, scaled down to 1,600 px wide and

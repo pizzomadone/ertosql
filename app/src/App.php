@@ -295,6 +295,23 @@ final class App
      *  - pagina senza prefisso: se il visitatore preferisce un'altra lingua (cookie, account o
      *    browser) viene portato alla versione tradotta. I motori di ricerca restano sull'inglese.
      */
+    /**
+     * Lingua in cui portare chi apre una pagina senza prefisso (inglese) ma ne preferisce
+     * un'altra (cookie, account o browser); null se resta dov'è. I motori di ricerca restano.
+     * Le pagine a sé la usano da sole, perché l'indirizzo tradotto dipende dalla pagina.
+     */
+    public function autoLanguage(): ?string
+    {
+        if ($this->urlLang !== null || isset($_GET['lang'])) {
+            return null;
+        }
+        if (Stats::isBot((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''))) {
+            return null;
+        }
+        $pref = I18n::preferredLanguage();
+        return $pref !== null && $pref !== (string) $this->config('default_lang', 'en') ? $pref : null;
+    }
+
     private function languageRedirect(bool $auto = true): void
     {
         $default = (string) $this->config('default_lang', 'en');
@@ -311,14 +328,8 @@ final class App
             }
         } elseif ($this->defaultLangPrefix) {
             $target = $default;
-        } elseif ($this->urlLang === null && $auto) {
-            $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
-            if (!Stats::isBot($ua)) {
-                $pref = I18n::preferredLanguage();
-                if ($pref !== null && $pref !== $default) {
-                    $target = $pref;
-                }
-            }
+        } elseif ($auto) {
+            $target = $this->autoLanguage();
         }
         if ($target === null) {
             return;

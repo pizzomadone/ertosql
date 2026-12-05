@@ -7,6 +7,8 @@ namespace App;
  * Crea e aggiorna le tabelle. Ogni versione dello schema è in
  * app/migrations.php; quella installata è salvata in settings.schema_version.
  * Dopo un "git pull" le nuove migrazioni partono da sole alla prima richiesta.
+ * Ogni versione è un elenco di istruzioni SQL; una voce può anche essere una
+ * funzione che riceve il database (per inserire dati, come la guida nella v10).
  */
 final class Migrator
 {
@@ -45,7 +47,12 @@ final class Migrator
             }
             $statements = $byDriver[$driver] ?? [];
             foreach ($statements as $sql) {
-                $db->exec($sql);
+                // una voce può essere anche una funzione: per i dati da inserire (es. la guida)
+                if ($sql instanceof \Closure) {
+                    $sql($db);
+                } else {
+                    $db->exec($sql);
+                }
             }
             Settings::set($db, 'schema_version', (string) $version);
         }

@@ -63,7 +63,7 @@ final class AdminArticlesController
         $lang = $this->lang((string) ($_GET['lang'] ?? I18n::lang()));
         $this->editor([
             'article' => ['id' => 0, 'category_id' => (int) ($_GET['category'] ?? 0), 'position' => 0],
-            'text' => ['id' => 0, 'lang' => $lang, 'slug' => '', 'title' => '', 'description' => '', 'status' => 'draft', 'blocks' => []],
+            'text' => ['id' => 0, 'lang' => $lang, 'slug' => '', 'title' => '', 'description' => '', 'seo_title' => '', 'seo_description' => '', 'status' => 'draft', 'blocks' => []],
             'copiedFrom' => null,
         ]);
     }
@@ -82,6 +82,7 @@ final class AdminArticlesController
             $text = [
                 'id' => (int) $row['id'], 'lang' => $lang, 'slug' => (string) $row['slug'], 'title' => (string) $row['title'],
                 'description' => (string) $row['description'], 'status' => (string) $row['status'],
+                'seo_title' => (string) ($row['seo_title'] ?? ''), 'seo_description' => (string) ($row['seo_description'] ?? ''),
                 'blocks' => ArticleRenderer::normalize((string) $row['blocks']),
             ];
         } else {
@@ -93,14 +94,21 @@ final class AdminArticlesController
             $blocks = [];
             $title = '';
             $description = '';
+            $seoTitle = '';
+            $seoDescription = '';
             if ($from !== '' && isset($translations[$from])) {
                 $src = db()->one('SELECT * FROM article_texts WHERE id = ?', [(int) $translations[$from]['id']]);
                 $blocks = ArticleRenderer::normalize((string) $src['blocks']);
                 $title = (string) $src['title'];
                 $description = (string) $src['description'];
+                $seoTitle = (string) ($src['seo_title'] ?? '');
+                $seoDescription = (string) ($src['seo_description'] ?? '');
                 $copiedFrom = $from;
             }
-            $text = ['id' => 0, 'lang' => $lang, 'slug' => '', 'title' => $title, 'description' => $description, 'status' => 'draft', 'blocks' => $blocks];
+            $text = [
+                'id' => 0, 'lang' => $lang, 'slug' => '', 'title' => $title, 'description' => $description,
+                'seo_title' => $seoTitle, 'seo_description' => $seoDescription, 'status' => 'draft', 'blocks' => $blocks,
+            ];
         }
         $this->editor([
             'article' => ['id' => (int) $article['id'], 'category_id' => (int) $article['category_id'], 'position' => (int) $article['position']],
@@ -126,19 +134,23 @@ final class AdminArticlesController
         $articleId = $db->transaction(function () use ($in, $now, $cols): int {
             $db = db();
             $articleId = $in['article_id'];
+            // categoria 0: pagina a sé (nessuna categoria)
+            $categoryId = $in['category_id'] > 0 ? $in['category_id'] : null;
             if ($articleId === 0) {
                 $articleId = $db->insert('articles', [
-                    'category_id' => $in['category_id'], 'position' => $in['position'],
+                    'category_id' => $categoryId, 'position' => $in['position'],
                     'created_by' => Auth::id(), 'created_at' => $now, 'updated_at' => $now,
                 ]);
             } else {
-                $db->update('articles', ['category_id' => $in['category_id'], 'position' => $in['position'], 'updated_at' => $now], 'id = :id', ['id' => $articleId]);
+                $db->update('articles', ['category_id' => $categoryId, 'position' => $in['position'], 'updated_at' => $now], 'id = :id', ['id' => $articleId]);
             }
             $existing = $db->one('SELECT id, published_at FROM article_texts WHERE article_id = ? AND lang = ?', [$articleId, $in['lang']]);
             $row = array_merge($cols, [
                 'slug' => $in['slug'],
                 'title' => $in['title'],
                 'description' => $in['description'],
+                'seo_title' => $in['seo_title'],
+                'seo_description' => $in['seo_description'],
                 'status' => $in['status'],
                 'updated_at' => $now,
             ]);
@@ -171,6 +183,8 @@ final class AdminArticlesController
             'slug' => $in['slug'] !== '' ? $in['slug'] : 'preview',
             'title' => $in['title'] !== '' ? $in['title'] : t('article_admin.untitled'),
             'description' => $in['description'],
+            'seo_title' => $in['seo_title'],
+            'seo_description' => $in['seo_description'],
             'category_id' => $in['category_id'],
             'status' => $in['status'],
             'published_at' => null,
@@ -244,6 +258,8 @@ final class AdminArticlesController
                 $errors['slug_' . $lang] = t('article_admin.err_slug_reserved', ['slug' => $slug]);
             } elseif (db()->value('SELECT category_id FROM article_category_texts WHERE lang = ? AND slug = ? AND category_id <> ?', [$lang, $slug, $id])) {
                 $errors['slug_' . $lang] = t('article_admin.err_slug_taken');
+            } elseif (Articles::pageSlugTaken($lang, $slug)) {
+                $errors['slug_' . $lang] = t('article_admin.err_slug_page', ['slug' => $slug]);
             }
             $texts[$lang] = ['name' => $name, 'slug' => $slug, 'description' => $desc];
         }
@@ -439,6 +455,8 @@ final class AdminArticlesController
             'slug' => $slug,
             'slug_auto' => $slugAuto,
             'description' => $one('description', 300),
+            'seo_title' => $one('seo_title', 200),
+            'seo_description' => $one('seo_description', 300),
             'category_id' => max(0, (int) ($_POST['category_id'] ?? 0)),
             'position' => (int) ($_POST['position'] ?? 0),
             'status' => ($_POST['status'] ?? '') === 'published' ? 'published' : 'draft',
@@ -464,8 +482,25 @@ final class AdminArticlesController
         } elseif ($in['slug'] !== '' && Articles::slugTaken($in['lang'], $in['slug'], $textId)) {
             $errors['slug'] = t('article_admin.err_slug_taken');
         }
-        if ($in['category_id'] === 0 || !db()->value('SELECT id FROM article_categories WHERE id = ?', [$in['category_id']])) {
+        if ($in['category_id'] > 0 && !db()->value('SELECT id FROM article_categories WHERE id = ?', [$in['category_id']])) {
             $errors['category_id'] = t('article_admin.err_category');
+        }
+        if ($in['category_id'] === 0 && !isset($errors['slug']) && $in['slug'] !== '') {
+            // pagina a sé: l'indirizzo sta subito dopo la lingua, come le pagine fisse e le categorie
+            $problem = Articles::pageSlugProblem($in['lang'], $in['slug']);
+            if ($problem !== null) {
+                $errors['slug'] = t($problem[0], $problem[1]);
+            } elseif ($in['article_id'] > 0) {
+                // la categoria vale per tutte le lingue: anche le altre traduzioni devono andare bene
+                foreach (Articles::translations($in['article_id']) as $code => $tr) {
+                    if ($code !== $in['lang'] && Articles::pageSlugProblem((string) $code, (string) $tr['slug']) !== null) {
+                        $errors['category_id'] = t('article_admin.err_page_other_lang', [
+                            'lang' => I18n::available()[$code] ?? $code, 'slug' => (string) $tr['slug'],
+                        ]);
+                        break;
+                    }
+                }
+            }
         }
         if ($in['status'] === 'published') {
             foreach ($in['blocks'] as $b) {
@@ -484,7 +519,8 @@ final class AdminArticlesController
             'article' => ['id' => $in['article_id'], 'category_id' => $in['category_id'], 'position' => $in['position']],
             'text' => [
                 'id' => 0, 'lang' => $in['lang'], 'slug' => $in['slug_auto'] ? '' : $in['slug'], 'title' => $in['title'],
-                'description' => $in['description'], 'status' => $in['status'], 'blocks' => $in['blocks'],
+                'description' => $in['description'], 'seo_title' => $in['seo_title'], 'seo_description' => $in['seo_description'],
+                'status' => $in['status'], 'blocks' => $in['blocks'],
             ],
             'copiedFrom' => null,
         ];

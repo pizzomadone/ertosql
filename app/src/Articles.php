@@ -10,16 +10,19 @@ namespace App;
  * ciascuna con titolo, indirizzo, testo e stato (bozza/pubblicata) propri.
  * Anche le categorie hanno nome e indirizzo per lingua; se in una lingua
  * mancano si usa quello della lingua predefinita.
+ *
+ * Un articolo senza categoria è una "pagina a sé" (come la guida): il suo
+ * indirizzo sta subito dopo la lingua (/it/guide) e non compare negli elenchi.
  */
 final class Articles
 {
     /**
-     * Indirizzi che una categoria non può avere: sono le pagine fisse del sito
-     * (gli indirizzi delle categorie stanno subito dopo la lingua: /it/esercizi-svolti).
+     * Indirizzi che una categoria o una pagina a sé non possono avere: sono le pagine
+     * fisse del sito (categorie e pagine a sé stanno subito dopo la lingua: /it/esercizi-svolti).
      * Anche tutte le parole di due lettere sono escluse: sono i codici delle lingue.
      */
     public const RESERVED_CATEGORY_SLUGS = [
-        'articles', 'editor', 'examples', 'guide', 'sql-to-er-diagram', 'privacy', 'cookies', 'terms',
+        'articles', 'editor', 'examples', 'sql-to-er-diagram', 'privacy', 'cookies', 'terms',
         'p', 'embed', 'thumb', 'login', 'register', 'verify-email', 'logout', 'forgot-password',
         'reset-password', 'projects', 'account', 'api', 'admin', 'install', 'media', 'assets',
         'sitemap', 'robots', 'index', 'manifest', 'public', 'storage', 'app', 'config', 'lang',
@@ -80,11 +83,14 @@ final class Articles
         return '/' . self::categoryText($cat, $lang)['slug'];
     }
 
-    /** Categoria dal suo indirizzo, in qualsiasi lingua */
-    public static function categoryBySlug(string $slug, string $lang): ?array
+    /** Categoria dal suo indirizzo, in qualsiasi lingua (con $onlyLang solo in quella lingua) */
+    public static function categoryBySlug(string $slug, string $lang, bool $onlyLang = false): ?array
     {
         $all = self::categories();
         $id = db()->value('SELECT category_id FROM article_category_texts WHERE lang = ? AND slug = ?', [$lang, $slug]);
+        if ($onlyLang) {
+            return $id && isset($all[(int) $id]) ? $all[(int) $id] : null;
+        }
         if (!$id) {
             $id = db()->value('SELECT category_id FROM article_category_texts WHERE slug = ? ORDER BY lang LIMIT 1', [$slug]);
         }
@@ -107,11 +113,48 @@ final class Articles
     // Articoli
     // ------------------------------------------------------------------
 
-    /** Pagina dell'articolo: /esercizi-svolti/la-biblioteca (categoria nella lingua dell'articolo) */
+    /**
+     * Pagina dell'articolo: /esercizi-svolti/la-biblioteca (categoria nella lingua dell'articolo).
+     * Senza categoria è una pagina a sé: /guide
+     */
     public static function path(string $slug, $categoryId, string $lang): string
     {
         $cat = self::categories()[(int) $categoryId] ?? null;
-        return $cat ? self::categoryPath($cat, $lang) . '/' . $slug : '/articles/' . $slug;
+        return $cat ? self::categoryPath($cat, $lang) . '/' . $slug : '/' . $slug;
+    }
+
+    /** Pagina a sé (articolo senza categoria) dal suo indirizzo nella lingua */
+    public static function findPage(string $lang, string $slug): ?array
+    {
+        return db()->one(
+            'SELECT t.*, a.category_id, a.position FROM article_texts t JOIN articles a ON a.id = t.article_id WHERE t.lang = ? AND t.slug = ? AND a.category_id IS NULL',
+            [$lang, $slug]
+        );
+    }
+
+    /**
+     * Problema dell'indirizzo di una pagina a sé in una lingua (null se va bene):
+     * non può essere quello di una pagina fissa del sito né di una categoria.
+     * @return array{0:string,1:array<string,string>}|null chiave della frase e valori
+     */
+    public static function pageSlugProblem(string $lang, string $slug): ?array
+    {
+        if (self::reservedCategorySlug($slug)) {
+            return ['article_admin.err_slug_reserved', ['slug' => $slug]];
+        }
+        if (self::categoryBySlug($slug, $lang, true) !== null) {
+            return ['article_admin.err_slug_category', ['slug' => $slug]];
+        }
+        return null;
+    }
+
+    /** L'indirizzo è quello di una pagina a sé in quella lingua (per non darlo a una categoria) */
+    public static function pageSlugTaken(string $lang, string $slug): bool
+    {
+        return (bool) db()->value(
+            'SELECT t.id FROM article_texts t JOIN articles a ON a.id = t.article_id WHERE t.lang = ? AND t.slug = ? AND a.category_id IS NULL',
+            [$lang, $slug]
+        );
     }
 
     /** Versione di un articolo dal suo indirizzo e lingua */

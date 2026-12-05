@@ -6,6 +6,58 @@
  */
 $mysqlTable = ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
 
+/**
+ * v10: la guida, che era una pagina fissa del programma (app/views/pages/guide.xx.php),
+ * diventa una pagina a sé modificabile dal pannello, con lo stesso indirizzo (/guide)
+ * e gli stessi testi in tutte le lingue (app/data/guide.json).
+ * L'HTML si prepara alla prima visita (render_version = 0).
+ * Se l'indirizzo "guide" è già usato da un articolo, non si inserisce nulla.
+ */
+$importGuide = function (\App\Database $db): void {
+    $file = __DIR__ . '/data/guide.json';
+    $data = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+    if (!is_array($data) || empty($data['texts']) || !is_array($data['texts'])) {
+        return;
+    }
+    foreach ($data['texts'] as $lang => $t) {
+        if ($db->value('SELECT id FROM article_texts WHERE lang = ? AND slug = ?', [(string) $lang, (string) $t['slug']])) {
+            return;
+        }
+    }
+    $now = date('Y-m-d H:i:s');
+    // tutto o niente; un errore qui non deve bloccare l'aggiornamento del sito
+    try {
+        $db->transaction(function () use ($db, $data, $now): void {
+            $articleId = $db->insert('articles', ['category_id' => null, 'position' => 0, 'created_by' => null, 'created_at' => $now, 'updated_at' => $now]);
+            foreach ($data['texts'] as $lang => $t) {
+                $db->insert('article_texts', [
+                    'article_id' => $articleId,
+                    'lang' => (string) $lang,
+                    'slug' => (string) $t['slug'],
+                    'title' => (string) $t['title'],
+                    'description' => (string) ($t['description'] ?? ''),
+                    'seo_title' => (string) ($t['seo_title'] ?? ''),
+                    'seo_description' => (string) ($t['seo_description'] ?? ''),
+                    'excerpt' => '',
+                    'blocks' => (string) json_encode($t['blocks'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                    'html' => '',
+                    'toc' => '[]',
+                    'media_ids' => '',
+                    'cover_media' => null,
+                    'cover_alt' => '',
+                    'render_version' => 0,
+                    'status' => 'published',
+                    'published_at' => $now,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
+        });
+    } catch (\Throwable $e) {
+        error_log('[migrations] guida non importata: ' . $e->getMessage());
+    }
+};
+
 return [
     1 => [
         'mysql' => [
@@ -557,6 +609,21 @@ return [
         'sqlite' => [
             "ALTER TABLE article_texts ADD COLUMN excerpt TEXT NOT NULL DEFAULT ''",
             "ALTER TABLE article_texts ADD COLUMN cover_alt TEXT NOT NULL DEFAULT ''",
+        ],
+    ],
+    // Pagine a sé (articoli senza categoria, indirizzo /pagina), titolo e descrizione
+    // per Google separati da quelli mostrati nella pagina, e la guida come pagina a sé
+    10 => [
+        'mysql' => [
+            "ALTER TABLE article_texts
+                ADD COLUMN seo_title VARCHAR(200) NOT NULL DEFAULT '' AFTER description,
+                ADD COLUMN seo_description VARCHAR(300) NOT NULL DEFAULT '' AFTER seo_title",
+            $importGuide,
+        ],
+        'sqlite' => [
+            "ALTER TABLE article_texts ADD COLUMN seo_title TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE article_texts ADD COLUMN seo_description TEXT NOT NULL DEFAULT ''",
+            $importGuide,
         ],
     ],
 ];

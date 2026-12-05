@@ -33,35 +33,6 @@ final class PagesController
         ]);
     }
 
-    public function guide(): void
-    {
-        page('pages/guide', [
-            'title' => t('guide.meta_title'),
-            'description' => t('guide.meta_description'),
-            'bodyClass' => 'page-guide',
-            'ogType' => 'article',
-            // i disegni della guida usano alcune stringhe dell'editor (lettere delle gerarchie)
-            'config' => js_config(),
-            'schema' => [
-                [
-                    '@type' => 'TechArticle',
-                    'headline' => t('guide.meta_title'),
-                    'description' => t('guide.meta_description'),
-                    'inLanguage' => \App\I18n::lang(),
-                    'url' => absolute_url('/guide'),
-                    'image' => og_image(),
-                    'dateModified' => date('c', self::modified('/guide')),
-                    'author' => ['@id' => absolute_url('/', '') . '#organization'],
-                    'publisher' => ['@id' => absolute_url('/', '') . '#organization'],
-                    'about' => ['Entity-relationship model', 'Relational model', 'SQL'],
-                    'isAccessibleForFree' => true,
-                ],
-                schema_publisher(),
-                schema_breadcrumb([[t('nav.home'), '/'], [t('nav.guide'), '/guide']]),
-            ],
-        ]);
-    }
-
     public function examples(): void
     {
         $items = [];
@@ -148,11 +119,10 @@ final class PagesController
     {
         $lang = $lang ?? \App\I18n::lang();
         $views = [
-            '/' => ['pages/home.php', 'pages/_guide_figures.php'],
+            '/' => ['pages/home.php'],
             '/editor' => ['editor.php'],
             '/examples' => ['pages/examples.php'],
             '/sql-to-er-diagram' => ['pages/sql-import.php'],
-            '/guide' => ['pages/guide.' . $lang . '.php', 'pages/_guide_figures.php'],
             '/privacy' => ['pages/privacy.' . $lang . '.php'],
         ];
         $files = [ERTOSQL_ROOT . '/lang/' . $lang . '.php'];
@@ -172,7 +142,7 @@ final class PagesController
     {
         header('Content-Type: application/xml; charset=utf-8');
         // Le pagine legali sono noindex: non vanno nella mappa del sito
-        $pages = ['/' => '1.0', '/editor' => '0.9', '/sql-to-er-diagram' => '0.9', '/guide' => '0.8', '/examples' => '0.8'];
+        $pages = ['/' => '1.0', '/editor' => '0.9', '/sql-to-er-diagram' => '0.9', '/examples' => '0.8'];
         $langs = array_keys(\App\I18n::available());
         $out = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
         $out .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' . "\n";
@@ -187,9 +157,47 @@ final class PagesController
                 $out .= '<priority>' . $priority . '</priority></url>' . "\n";
             }
         }
+        $out .= self::standalonePagesSitemap($langs);
         $out .= self::articlesSitemap($langs);
         $out .= '</urlset>' . "\n";
         echo $out;
+    }
+
+    /** Pagine a sé pubblicate (come la guida), con i collegamenti tra le lingue in cui esistono */
+    private static function standalonePagesSitemap(array $langs): string
+    {
+        $rows = db()->all(
+            "SELECT t.article_id, t.lang, t.slug, t.updated_at FROM article_texts t JOIN articles a ON a.id = t.article_id
+             WHERE t.status = 'published' AND a.category_id IS NULL ORDER BY t.article_id, t.lang"
+        );
+        $byPage = [];
+        foreach ($rows as $r) {
+            if (in_array($r['lang'], $langs, true)) {
+                $byPage[(int) $r['article_id']][(string) $r['lang']] = $r;
+            }
+        }
+        $default = (string) config('default_lang', 'en');
+        $out = '';
+        foreach ($byPage as $texts) {
+            $alts = [];
+            foreach ($texts as $lang => $r) {
+                $alts[$lang] = '/' . $r['slug'];
+            }
+            foreach ($texts as $lang => $r) {
+                $out .= '  <url><loc>' . e(absolute_url($alts[$lang], $lang)) . '</loc>';
+                $out .= '<lastmod>' . date('Y-m-d', strtotime((string) $r['updated_at']) ?: time()) . '</lastmod>';
+                if (count($alts) > 1) {
+                    foreach ($alts as $alt => $altPath) {
+                        $out .= '<xhtml:link rel="alternate" hreflang="' . e($alt) . '" href="' . e(absolute_url($altPath, $alt)) . '"/>';
+                    }
+                    if (isset($alts[$default])) {
+                        $out .= '<xhtml:link rel="alternate" hreflang="x-default" href="' . e(absolute_url($alts[$default], $default)) . '"/>';
+                    }
+                }
+                $out .= '<priority>0.8</priority></url>' . "\n";
+            }
+        }
+        return $out;
     }
 
     /** Articoli pubblicati, categorie ed elenco, con i collegamenti tra le lingue che esistono */

@@ -1,7 +1,7 @@
 <?php
 /**
  * @var array{id:int,category_id:int,position:int} $article
- * @var array{id:int,lang:string,slug:string,title:string,description:string,status:string,blocks:array} $text
+ * @var array{id:int,lang:string,slug:string,title:string,description:string,seo_title:string,seo_description:string,status:string,blocks:array} $text
  * @var array<string,array<string,mixed>> $translations @var array<int,array{id:int,name:string}> $categories
  * @var string|null $copiedFrom @var array<string,string> $errors
  * @var array<int,array<string,string>> $catSlugs categoria → lingua → indirizzo
@@ -12,8 +12,14 @@ $langs = \App\I18n::available();
 $isNew = (int) $article['id'] === 0;
 $lang = $text['lang'];
 $saved = $translations[$lang] ?? null;
+$isPage = (int) $article['category_id'] === 0;
 $catSlug = $catSlugs[(int) $article['category_id']][$lang] ?? null;
-$prefix = url($catSlug !== null ? '/' . $catSlug . '/' : '/…/', [], $lang);
+// pagina a sé: l'indirizzo sta subito dopo la lingua (/it/guide)
+$prefix = url($isPage ? '/' : ($catSlug !== null ? '/' . $catSlug . '/' : '/…/'), [], $lang);
+if ($isPage) {
+    $prefix = rtrim($prefix, '/') . '/';
+}
+$seoOpen = ($text['seo_title'] ?? '') !== '' || ($text['seo_description'] ?? '') !== '';
 $err = function (string $key) use ($errors): string {
     return isset($errors[$key]) ? '<span class="field-error" id="err-' . e($key) . '">' . e($errors[$key]) . '</span>' : '';
 };
@@ -86,13 +92,14 @@ $invalid = function (string $key) use ($errors): string {
             </div>
             <div class="field">
                 <label class="field-label" for="art-category"><?= e(t('article_admin.f_category')) ?></label>
-                <select class="select" id="art-category" name="category_id"<?= $invalid('category_id') ?>>
-                    <option value="0"><?= e(t('article_admin.choose')) ?></option>
+                <select class="select" id="art-category" name="category_id" aria-describedby="page-warning"<?= $invalid('category_id') ?>>
+                    <option value="0"><?= e(t('article_admin.no_category_option')) ?></option>
                     <?php foreach ($categories as $c): ?>
                         <option value="<?= (int) $c['id'] ?>"<?= (int) $c['id'] === (int) $article['category_id'] ? ' selected' : '' ?>><?= e($c['name']) ?></option>
                     <?php endforeach; ?>
                 </select>
                 <?= $err('category_id') ?>
+                <p class="page-warning" id="page-warning"<?= $isPage ? '' : ' hidden' ?>><?= e(t('article_admin.page_warning')) ?></p>
                 <span class="field-hint"><?= e(t('article_admin.f_category_hint')) ?> <a href="<?= e(url('/admin/articles/categories')) ?>"><?= e(t('article_admin.manage_categories')) ?></a></span>
             </div>
             <div class="field">
@@ -107,7 +114,20 @@ $invalid = function (string $key) use ($errors): string {
                 <textarea class="textarea" id="art-desc" name="description" rows="4" maxlength="300"><?= e($text['description']) ?></textarea>
                 <span class="field-hint" id="desc-count"><?= e(t('article_admin.f_description_hint')) ?></span>
             </div>
-            <div class="field">
+            <details class="seo-fields"<?= $seoOpen ? ' open' : '' ?>>
+                <summary><?= e(t('article_admin.f_seo')) ?></summary>
+                <div class="field">
+                    <label class="field-label" for="art-seo-title"><?= e(t('article_admin.f_seo_title')) ?></label>
+                    <input class="input" id="art-seo-title" name="seo_title" maxlength="200" value="<?= e($text['seo_title'] ?? '') ?>">
+                    <span class="field-hint" id="seo-title-count"><?= e(t('article_admin.f_seo_title_hint')) ?></span>
+                </div>
+                <div class="field">
+                    <label class="field-label" for="art-seo-desc"><?= e(t('article_admin.f_seo_description')) ?></label>
+                    <textarea class="textarea" id="art-seo-desc" name="seo_description" rows="3" maxlength="300"><?= e($text['seo_description'] ?? '') ?></textarea>
+                    <span class="field-hint" id="seo-desc-count"><?= e(t('article_admin.f_seo_description_hint')) ?></span>
+                </div>
+            </details>
+            <div class="field" id="position-field"<?= $isPage ? ' hidden' : '' ?>>
                 <label class="field-label" for="art-position"><?= e(t('article_admin.f_position')) ?></label>
                 <input class="input" type="number" id="art-position" name="position" value="<?= (int) $article['position'] ?>" step="1">
                 <span class="field-hint"><?= e(t('article_admin.f_position_hint')) ?></span>

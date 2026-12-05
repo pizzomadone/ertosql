@@ -12,9 +12,8 @@ $langs = \App\I18n::available();
     <?php include __DIR__ . '/nav.php'; ?>
     <?php include __DIR__ . '/_articles_nav.php'; ?>
     <div class="range-pick">
-        <?php if ($hasCategories): ?>
-            <a class="btn btn-primary btn-small" href="<?= e(url('/admin/articles/new')) ?>"><?= e(t('article_admin.new')) ?></a>
-        <?php else: ?>
+        <a class="btn btn-primary btn-small" href="<?= e(url('/admin/articles/new')) ?>"><?= e(t('article_admin.new')) ?></a>
+        <?php if (!$hasCategories): ?>
             <p class="muted"><?= e(t('article_admin.need_category')) ?> <a href="<?= e(url('/admin/articles/categories')) ?>"><?= e(t('article_admin.create_category')) ?></a></p>
         <?php endif; ?>
     </div>

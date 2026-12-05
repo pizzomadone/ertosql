@@ -18,9 +18,10 @@ German and Portuguese (Brazil).
      `{entity}` is replaced by the entity name;
    - `home.demo_line_*` and `editor.end_sentence_*`: word order of the
      sentences, so that languages like German can put the verb at the end.
-3. Translate the long pages by copying the files with the language suffix:
-   - `app/views/pages/guide.en.php` → `guide.nl.php`
-   - `app/views/pages/privacy.en.php` → `privacy.nl.php`
+3. Translate the long pages:
+   - `app/views/pages/privacy.en.php` → `privacy.nl.php` (copy the file);
+   - the guide is a standalone page: in *Admin → Articles* open it, choose
+     the new language and translate the copy the editor starts from.
 4. Add the language to `languages` in `config/defaults.php` (or in
    `config/config.php`):
 

@@ -31,10 +31,10 @@ const markDirty = () => { dirty = true; };
 try { document.execCommand('styleWithCSS', false, false); } catch (e) { /* non supportato */ }
 
 // ------------------------------------------------------------------
-// Testo con formattazione (grassetto, corsivo, link, codice)
+// Testo con formattazione (grassetto, corsivo, link, codice, tasti)
 // ------------------------------------------------------------------
 
-/** Stessa pulizia del server: solo strong, em, code, a[href], br */
+/** Stessa pulizia del server: solo strong, em, code, kbd, a[href], br */
 function cleanInline(html) {
   const doc = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html');
   const walk = (node) => {
@@ -49,7 +49,8 @@ function cleanInline(html) {
       const hasText = inner.replace(/<[^>]*>/g, '').trim() !== '';
       if (tag === 'b' || tag === 'strong') out += hasText ? '<strong>' + inner + '</strong>' : inner;
       else if (tag === 'i' || tag === 'em') out += hasText ? '<em>' + inner + '</em>' : inner;
-      else if (tag === 'code' || tag === 'kbd') out += c.textContent ? '<code>' + escText(c.textContent) + '</code>' : '';
+      else if (tag === 'code' || tag === 'tt') out += c.textContent ? '<code>' + escText(c.textContent) + '</code>' : '';
+      else if (tag === 'kbd') out += c.textContent.trim() ? '<kbd>' + escText(c.textContent) + '</kbd>' : '';
       else if (tag === 'a') {
         const href = safeHref(c.getAttribute('href') || '');
         out += href && hasText ? '<a href="' + escAttr(href) + '">' + inner + '</a>' : inner;
@@ -104,7 +105,7 @@ function rich(html, { placeholder = '', className = '', onEnter = null, onBacksp
     if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
       const k = ev.key.toLowerCase();
       if (k === 'k') { ev.preventDefault(); editLink(); return; }
-      if (k === 'e') { ev.preventDefault(); toggleCode(); return; }
+      if (k === 'e') { ev.preventDefault(); toggleTag('code'); return; }
     }
     if (ev.key === 'Enter' && !ev.shiftKey && onEnter) { onEnter(el, ev); return; }
     if (ev.key === 'Enter') {
@@ -127,8 +128,9 @@ const bar = h('div', { class: 'rt-bar', role: 'toolbar', 'aria-label': t('articl
   barBtn('bold', '<strong>B</strong>', t('article_admin.fmt_bold') + ' (Ctrl+B)', () => document.execCommand('bold')),
   barBtn('italic', '<em>I</em>', t('article_admin.fmt_italic') + ' (Ctrl+I)', () => document.execCommand('italic')),
   barBtn('link', t('article_admin.fmt_link'), t('article_admin.fmt_link') + ' (Ctrl+K)', editLink),
-  barBtn('code', '<code>&lt;/&gt;</code>', t('article_admin.fmt_code') + ' (Ctrl+E)', toggleCode),
-  barBtn('clear', '⌫', t('article_admin.fmt_clear'), () => { document.execCommand('removeFormat'); document.execCommand('unlink'); unwrapCode(); }),
+  barBtn('code', '<code>&lt;/&gt;</code>', t('article_admin.fmt_code') + ' (Ctrl+E)', () => toggleTag('code')),
+  barBtn('kbd', '<kbd>' + escText(t('article_admin.fmt_kbd_short')) + '</kbd>', t('article_admin.fmt_kbd'), () => toggleTag('kbd')),
+  barBtn('clear', '⌫', t('article_admin.fmt_clear'), () => { document.execCommand('removeFormat'); document.execCommand('unlink'); unwrapTag('code'); unwrapTag('kbd'); }),
 );
 document.body.append(bar);
 
@@ -162,6 +164,7 @@ function placeBar() {
   const inLink = closestInSelection('a');
   bar.querySelector('[data-cmd="link"]').setAttribute('aria-pressed', inLink ? 'true' : 'false');
   bar.querySelector('[data-cmd="code"]').setAttribute('aria-pressed', closestInSelection('code') ? 'true' : 'false');
+  bar.querySelector('[data-cmd="kbd"]').setAttribute('aria-pressed', closestInSelection('kbd') ? 'true' : 'false');
 }
 document.addEventListener('selectionchange', () => requestAnimationFrame(placeBar));
 window.addEventListener('scroll', () => { if (!bar.hidden) placeBar(); }, { passive: true });
@@ -212,18 +215,19 @@ function editLink() {
   });
 }
 
-function unwrapCode() {
-  const code = closestInSelection('code');
-  if (code) code.replaceWith(document.createTextNode(code.textContent));
+function unwrapTag(tag) {
+  const found = closestInSelection(tag);
+  if (found) found.replaceWith(document.createTextNode(found.textContent));
 }
 
-function toggleCode() {
-  const code = closestInSelection('code');
-  if (code) { code.replaceWith(document.createTextNode(code.textContent)); markDirty(); return; }
+/** Codice (<code>) o tasto (<kbd>): avvolge il testo selezionato, o lo libera se lo è già */
+function toggleTag(tag) {
+  const found = closestInSelection(tag);
+  if (found) { found.replaceWith(document.createTextNode(found.textContent)); markDirty(); return; }
   const sel = window.getSelection();
   if (!sel.rangeCount || sel.isCollapsed || !currentRich()) return;
   const range = sel.getRangeAt(0);
-  const el = document.createElement('code');
+  const el = document.createElement(tag);
   el.textContent = range.toString();
   range.deleteContents();
   range.insertNode(el);
@@ -317,8 +321,37 @@ const BUILDERS = {
     input.addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter') { ev.preventDefault(); insertAt(items.indexOf(item) + 1, blank('p')); }
     });
-    body.append(h('div', { class: 'heading-row' }, level, input));
-    item.read = () => ({ type: 'h', level: Number(level.value), text: input.value.trim() });
+    // facoltativi: ancora (link diretto alla sezione) e nome più corto nell'indice
+    const anchor = h('input', { class: 'input input-small', value: item.data.anchor || '', maxlength: 60, spellcheck: 'false', autocapitalize: 'off', oninput: markDirty });
+    anchor.addEventListener('blur', () => { if (anchor.value.trim()) anchor.value = slugify(anchor.value); });
+    const toc = h('input', { class: 'input input-small', value: item.data.toc || '', maxlength: 120, oninput: markDirty });
+    const tocField = h('label', { class: 'field' }, h('span', { class: 'field-label' }, t('article_admin.heading_toc')), toc,
+      h('span', { class: 'field-hint' }, t('article_admin.heading_toc_hint')));
+    const summary = h('summary', {}, t('article_admin.heading_more'));
+    const more = h('details', { class: 'heading-more' },
+      summary,
+      h('div', { class: 'heading-more-fields' },
+        h('label', { class: 'field' }, h('span', { class: 'field-label' }, t('article_admin.heading_anchor')), anchor,
+          h('span', { class: 'field-hint' }, t('article_admin.heading_anchor_hint'))),
+        tocField));
+    // chiuso: il riassunto mostra l'ancora scelta
+    const syncMore = () => {
+      anchor.placeholder = slugify(input.value);
+      toc.placeholder = input.value;
+      tocField.hidden = level.value === '3';
+      const a = anchor.value.trim() ? slugify(anchor.value) : '';
+      summary.textContent = t('article_admin.heading_more') + (a ? ' (#' + a + ')' : '');
+    };
+    input.addEventListener('input', syncMore);
+    level.addEventListener('change', syncMore);
+    anchor.addEventListener('input', syncMore);
+    syncMore();
+    body.append(h('div', { class: 'heading-row' }, level, input), more);
+    item.read = () => ({
+      type: 'h', level: Number(level.value), text: input.value.trim(),
+      anchor: anchor.value.trim() ? slugify(anchor.value) : '',
+      toc: level.value === '3' ? '' : toc.value.trim(),
+    });
     item.focus = () => input.focus();
   },
 
@@ -346,7 +379,7 @@ const BUILDERS = {
       l.addEventListener('paste', (ev) => { ev.preventDefault(); document.execCommand('insertText', false, (ev.clipboardData || window.clipboardData).getData('text/plain')); });
       l.addEventListener('keydown', (ev) => {
         if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); editLink(); return; }
-        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'e') { ev.preventDefault(); toggleCode(); return; }
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'e') { ev.preventDefault(); toggleTag('code'); return; }
         if (ev.key !== 'Enter' || ev.shiftKey) return;
         const sel = window.getSelection();
         const node = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
@@ -481,10 +514,11 @@ const BUILDERS = {
 
   note(item, body) {
     const tone = h('select', { class: 'select select-small', 'aria-label': t('article_admin.note_tone'), onchange: () => { sync(); markDirty(); } },
-      h('option', { value: 'info' }, t('article_admin.note_info')), h('option', { value: 'warn' }, t('article_admin.note_warn')));
-    tone.value = item.data.tone === 'warn' ? 'warn' : 'info';
+      h('option', { value: 'info' }, t('article_admin.note_info')), h('option', { value: 'warn' }, t('article_admin.note_warn')),
+      h('option', { value: 'mark' }, t('article_admin.note_mark')));
+    tone.value = ['warn', 'mark'].includes(item.data.tone) ? item.data.tone : 'info';
     const ed = rich(item.data.html, { placeholder: t('article_admin.ph_note'), className: 'rt-note' });
-    const sync = () => { ed.classList.toggle('is-warn', tone.value === 'warn'); };
+    const sync = () => { ed.classList.toggle('is-warn', tone.value === 'warn'); ed.classList.toggle('is-mark', tone.value === 'mark'); };
     sync();
     body.append(h('div', { class: 'blk-options' }, tone), ed);
     item.read = () => ({ type: 'note', tone: tone.value, html: readRich(ed) });
@@ -523,16 +557,19 @@ const BUILDERS = {
       const caption = rich(d.caption, { placeholder: t('article_admin.ph_caption'), className: 'rt-caption', label: t('article_admin.caption') });
       caption.addEventListener('input', () => { d.caption = readRich(caption); });
       const link = h('input', { type: 'checkbox', checked: !!d.link && !!d.token, disabled: !d.token, onchange: (ev) => { d.link = ev.target.checked; markDirty(); } });
+      // disegno salvato nella pagina senza un progetto di origine (come quelli della guida):
+      // niente link e niente aggiornamento, si può solo sostituire con un progetto
+      const fromProject = !!d.project;
       body.append(...[
-        h('p', { class: 'diagram-title' }, h('strong', {}, d.title || ('#' + d.project))),
+        h('p', { class: 'diagram-title' }, h('strong', {}, d.title || (fromProject ? '#' + d.project : t('article_admin.diagram_embedded')))),
         preview,
         h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('article_admin.caption')), caption),
-        h('label', { class: 'check' }, link, ' ', t('article_admin.diagram_link')),
-        d.token ? null : h('p', { class: 'field-hint' }, t('article_admin.diagram_not_shared')),
+        fromProject ? h('label', { class: 'check' }, link, ' ', t('article_admin.diagram_link')) : null,
+        fromProject && !d.token ? h('p', { class: 'field-hint' }, t('article_admin.diagram_not_shared')) : null,
         h('div', { class: 'blk-options' },
-          d.project ? h('button', { type: 'button', class: 'btn btn-ghost btn-small', onclick: () => load(d.project) }, t('article_admin.diagram_refresh')) : null,
+          fromProject ? h('button', { type: 'button', class: 'btn btn-ghost btn-small', onclick: () => load(d.project) }, t('article_admin.diagram_refresh')) : null,
           h('button', { type: 'button', class: 'btn btn-ghost btn-small', onclick: choose }, t('article_admin.diagram_change'))),
-        h('p', { class: 'field-hint' }, t('article_admin.diagram_hint')),
+        h('p', { class: 'field-hint' }, t(fromProject ? 'article_admin.diagram_hint' : 'article_admin.diagram_embedded_hint')),
       ].filter(Boolean));
       item.read = () => ({ type: 'diagram', project: d.project, title: d.title, token: d.token, link: !!d.link && !!d.token, caption: readRich(caption), model: d.model });
     };
@@ -748,7 +785,7 @@ window.addEventListener('beforeunload', (ev) => {
   if (dirty && !submitting) { ev.preventDefault(); ev.returnValue = ''; }
 });
 
-for (const id of ['art-title', 'art-slug', 'art-desc', 'art-position', 'art-category', 'art-status', 'art-lang']) {
+for (const id of ['art-title', 'art-slug', 'art-desc', 'art-seo-title', 'art-seo-desc', 'art-position', 'art-category', 'art-status', 'art-lang']) {
   const f = document.getElementById(id);
   if (f) f.addEventListener('input', markDirty);
 }
@@ -770,24 +807,31 @@ slug.addEventListener('blur', () => { if (slug.value.trim()) slug.value = slugif
 const langSel = document.getElementById('art-lang');
 const catSel = document.getElementById('art-category');
 const prefix = document.getElementById('slug-prefix');
+const pageWarning = document.getElementById('page-warning');
+const positionField = document.getElementById('position-field');
 function syncPrefix() {
+  // senza categoria è una pagina a sé: indirizzo subito dopo la lingua, fuori dagli elenchi
+  const isPage = !catSel || catSel.value === '0';
+  if (pageWarning) pageWarning.hidden = !isPage;
+  if (positionField) positionField.hidden = isPage;
   if (!prefix) return;
   const base = cfg.base.replace(/\/$/, '');
   const lang = langSel ? langSel.value : A.lang;
   const slugs = (A.catSlugs || {})[catSel ? catSel.value : ''] || null;
-  const cat = slugs && slugs[lang] ? slugs[lang] : '…';
-  prefix.textContent = base + (lang === A.defaultLang ? '' : '/' + lang) + '/' + cat + '/';
+  const cat = isPage ? '' : (slugs && slugs[lang] ? slugs[lang] : '…') + '/';
+  prefix.textContent = base + (lang === A.defaultLang ? '' : '/' + lang) + '/' + cat;
   prefix.title = prefix.textContent;
 }
 if (langSel) langSel.addEventListener('change', syncPrefix);
 if (catSel) catSel.addEventListener('change', syncPrefix);
 
-// descrizione: caratteri usati
-const desc = document.getElementById('art-desc');
-const count = document.getElementById('desc-count');
-if (desc && count) {
+// descrizioni e titolo per Google: caratteri usati
+for (const [fieldId, countId] of [['art-desc', 'desc-count'], ['art-seo-title', 'seo-title-count'], ['art-seo-desc', 'seo-desc-count']]) {
+  const field = document.getElementById(fieldId);
+  const count = document.getElementById(countId);
+  if (!field || !count) continue;
   const hint = count.textContent;
-  const upd = () => { count.textContent = hint + ' ' + t('article_admin.chars', { n: desc.value.length }); };
-  desc.addEventListener('input', upd);
+  const upd = () => { count.textContent = hint + ' ' + t('article_admin.chars', { n: field.value.length }); };
+  field.addEventListener('input', upd);
   upd();
 }
