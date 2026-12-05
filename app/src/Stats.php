@@ -384,38 +384,6 @@ final class Stats
         return $host === $own || in_array($host, self::ownHosts(), true);
     }
 
-    /**
-     * Toglie dalle statistiche già salvate le "provenienze" dal sito stesso,
-     * registrate prima della correzione (navigazione tra www.dominio e dominio).
-     * Si esegue una volta sola. @return int visite corrette
-     */
-    public static function forgetSelfReferrals(): int
-    {
-        $db = db();
-        if (Settings::get($db, 'stats_selfref_fixed') !== null) {
-            return 0;
-        }
-        $own = self::ownHosts();
-        if (!$own) {
-            return 0; // senza app_url, da riga di comando non si sa il nome del sito: si riprova dal web
-        }
-        $in = implode(',', array_fill(0, count($own), '?'));
-        $days = array_column($db->all("SELECT DISTINCT visit_date AS d FROM visits WHERE referrer IN ($in)", $own), 'd');
-        $fixed = $db->run("UPDATE visits SET referrer = NULL, ref_page = NULL WHERE referrer IN ($in)", $own)->rowCount();
-        // giorni già riassunti: si ricalcolano dalle visite corrette
-        foreach ($days as $day) {
-            StatsRollup::refreshDay((string) $day);
-        }
-        // giorni più vecchi, di cui restano solo i totali: via le voci del sito stesso
-        $like = implode(' OR ', array_fill(0, count($own), 'value LIKE ?'));
-        $db->run("DELETE FROM stats_daily WHERE dim = 'referrer' AND value IN ($in)", $own);
-        $db->run("DELETE FROM stats_daily WHERE dim = 'ref_page' AND ($like)", array_map(function (string $h): string {
-            return $h . '/%';
-        }, $own));
-        Settings::set($db, 'stats_selfref_fixed', now());
-        return $fixed;
-    }
-
     private static function utm(string $key, int $max): ?string
     {
         $v = isset($_GET[$key]) ? trim((string) $_GET[$key]) : '';
