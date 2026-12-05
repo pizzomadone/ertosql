@@ -111,6 +111,7 @@ $router->get('/admin/media', [AdminArticlesController::class, 'media']);
 $router->post('/admin/media', [AdminArticlesController::class, 'upload']);
 $router->get('/admin/media.json', [AdminArticlesController::class, 'mediaJson']);
 $router->post('/admin/media/{id}/delete', [AdminArticlesController::class, 'deleteMedia']);
+$router->post('/admin/media/{id}/rename', [AdminArticlesController::class, 'renameMedia']);
 
 // Categorie e articoli: /esercizi-svolti e /esercizi-svolti/la-biblioteca.
 // Devono restare in fondo: le pagine fisse (/editor, /guide, /p/..., ...) hanno la precedenza.

@@ -101,6 +101,31 @@
     </div>
 </section>
 
+<?php if (!empty($articles)): ?>
+<section class="section" aria-labelledby="home-articles-title">
+    <div class="wrap">
+        <div class="section-head home-articles-head">
+            <h2 id="home-articles-title"><?= e(t('home.articles_title')) ?></h2>
+            <a href="<?= e(url('/articles')) ?>"><?= e(t('home.articles_all')) ?></a>
+        </div>
+        <ul class="home-articles">
+            <?php foreach ($articles as $a): $cover = $articleCovers[(int) ($a['cover_media'] ?? 0)] ?? null;
+                $summary = (string) $a['description'] !== '' ? (string) $a['description'] : (string) $a['excerpt']; ?>
+                <li class="home-article">
+                    <?php if ($cover): ?>
+                        <img src="<?= e(\App\Media::url((string) ($cover['small'] ?: $cover['file']))) ?>" alt="" width="<?= (int) $cover['width'] ?>" height="<?= (int) $cover['height'] ?>" loading="lazy" decoding="async">
+                    <?php endif; ?>
+                    <h3><a href="<?= e(url(\App\Articles::path((string) $a['slug'], $a['category_id'], \App\I18n::lang()))) ?>"><?= e($a['title']) ?></a></h3>
+                    <?php if ($summary !== ''): ?>
+                        <p><?= e($summary) ?></p>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+</section>
+<?php endif; ?>
+
 <section class="section">
     <div class="wrap teacher">
         <div>

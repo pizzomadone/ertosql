@@ -69,6 +69,14 @@ check('link al diagramma', strpos($r['html'], '/p/abcDEF123456"><!--t:open_diagr
 check('immagine senza file ignorata', strpos($r['html'], '<img') === false, true);
 check('diagramma senza modello ignorato', R::render(R::normalize([['type' => 'diagram', 'model' => 'x']]))['html'], '');
 
+// Riassunto per la descrizione
+check('riassunto corto', R::excerpt('La <strong>biblioteca</strong> presta libri.'), 'La biblioteca presta libri.');
+$long = R::excerpt(str_repeat('parola ', 60));
+check('riassunto tagliato a parola intera', mb_strlen($long) <= 160 && substr($long, -3) === '…' && strpos($long, 'parola…') !== false, true);
+check('riassunto senza entità', R::excerpt('a &lt; b &amp; c'), 'a < b & c');
+$r2 = R::render(R::normalize([['type' => 'h', 'text' => 'Titolo'], ['type' => 'p', 'html' => ''], ['type' => 'p', 'html' => 'Primo paragrafo vero.'], ['type' => 'p', 'html' => 'Secondo.']]));
+check('riassunto dal primo paragrafo non vuoto', $r2['excerpt'], 'Primo paragrafo vero.');
+
 // Indirizzi
 check('slug', App\Slug::make('Chiave primaria e chiave esterna: perché?'), 'chiave-primaria-e-chiave-esterna-perche');
 check('slug tedesco', App\Slug::make('Schlüssel und Größe'), 'schluessel-und-groesse');

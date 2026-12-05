@@ -163,9 +163,16 @@ final class ArticlesController
         }
         $crumbs[] = [(string) $row['title'], $path];
 
+        // descrizione per Google: quella scritta, altrimenti le prime righe dell'articolo
+        $description = (string) $row['description'] !== '' ? (string) $row['description'] : (string) ($row['excerpt'] ?? '');
         page('articles/show', [
             'title' => (string) $row['title'],
-            'description' => (string) $row['description'] !== '' ? (string) $row['description'] : null,
+            'description' => $description !== '' ? $description : null,
+            'ogArticle' => [
+                'published' => date('c', strtotime($published) ?: time()),
+                'modified' => date('c', strtotime($modified) ?: time()),
+                'section' => $catText['name'] ?? '',
+            ],
             'bodyClass' => 'page-guide page-article',
             'ogType' => 'article',
             'noindex' => $draft || $preview,
@@ -173,6 +180,7 @@ final class ArticlesController
                 'url' => absolute_url('/media/' . $cover['file'], ''),
                 'width' => (int) $cover['width'],
                 'height' => (int) $cover['height'],
+                'alt' => (string) ($row['cover_alt'] ?? ''),
             ] : null,
             'config' => $hasDiagrams ? js_config() : null,
             'row' => $row,
@@ -189,7 +197,7 @@ final class ArticlesController
                 array_filter([
                     '@type' => 'Article',
                     'headline' => mb_substr((string) $row['title'], 0, 110),
-                    'description' => (string) $row['description'] ?: null,
+                    'description' => $description !== '' ? $description : null,
                     'inLanguage' => $lang,
                     'url' => absolute_url($path),
                     'mainEntityOfPage' => absolute_url($path),

@@ -112,8 +112,10 @@ final class Media
         if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
             return t('article_admin.media_err_write');
         }
-        $base = bin2hex(random_bytes(8));
-        $name = mb_substr(trim(preg_replace('/[^\p{L}\p{N} ._()-]+/u', '', (string) ($file['name'] ?? '')) ?? ''), 0, 190) ?: $base . '.' . $ext;
+        $name = mb_substr(trim(preg_replace('/[^\p{L}\p{N} ._()-]+/u', '', (string) ($file['name'] ?? '')) ?? ''), 0, 190);
+        // nome del file leggibile, preso da quello caricato: diagramma-biblioteca.jpg
+        $base = self::freeBase(Slug::make((string) pathinfo($name, PATHINFO_FILENAME), 80) ?: 'image', $ext);
+        $name = $name !== '' ? $name : $base . '.' . $ext;
 
         if ($type === IMAGETYPE_GIF) {
             // le GIF possono essere animate: si tengono così come sono
@@ -167,6 +169,67 @@ final class Media
         ];
         $row['id'] = db()->insert('media', $row);
         return $row;
+    }
+
+    /**
+     * Cambia il nome del file (senza estensione). Le pagine degli articoli che
+     * usano l'immagine vengono preparate di nuovo con il nuovo indirizzo.
+     * @return string|null null se riuscito, altrimenti il messaggio d'errore
+     */
+    public static function rename(int $id, string $base): ?string
+    {
+        $m = self::find($id);
+        if (!$m) {
+            return t('errors.http_404');
+        }
+        $base = strtolower(trim($base));
+        $ext = (string) pathinfo((string) $m['file'], PATHINFO_EXTENSION);
+        if (!Slug::valid($base) || strlen($base) > 80) {
+            return t('article_admin.media_err_name');
+        }
+        if ($base . '.' . $ext === $m['file']) {
+            return null;
+        }
+        if (self::taken($base, $ext)) {
+            return t('article_admin.media_err_name_taken');
+        }
+        $dir = self::dir();
+        $file = $base . '.' . $ext;
+        $small = $m['small'] ? $base . '-' . self::SMALL_WIDTH . '.' . $ext : null;
+        if (!@rename($dir . '/' . $m['file'], $dir . '/' . $file)) {
+            return t('article_admin.media_err_write');
+        }
+        if ($small !== null && !@rename($dir . '/' . $m['small'], $dir . '/' . $small)) {
+            $small = null;
+        }
+        db()->update('media', ['file' => $file, 'small' => $small], 'id = :id', ['id' => $id]);
+        foreach (db()->all('SELECT id, blocks FROM article_texts WHERE media_ids LIKE ?', ['%,' . $id . ',%']) as $t) {
+            $cols = Articles::renderColumns(ArticleRenderer::normalize((string) $t['blocks']));
+            unset($cols['blocks']);
+            db()->update('article_texts', $cols, 'id = :id', ['id' => (int) $t['id']]);
+        }
+        return null;
+    }
+
+    /** Nome libero: diagramma, diagramma-2, diagramma-3... */
+    private static function freeBase(string $base, string $ext): string
+    {
+        $try = $base;
+        for ($n = 2; self::taken($try, $ext); $n++) {
+            $try = $base . '-' . $n;
+        }
+        return $try;
+    }
+
+    private static function taken(string $base, string $ext): bool
+    {
+        // anche la copia piccola (nome-800) non deve finire sopra un altro file
+        foreach ([$base . '.' . $ext, $base . '-' . self::SMALL_WIDTH . '.' . $ext] as $f) {
+            if (is_file(self::dir() . '/' . $f)) {
+                return true;
+            }
+        }
+        return (bool) db()->value('SELECT id FROM media WHERE file = ? OR small = ?', [$base . '.' . $ext, $base . '.' . $ext]);
     }
 
     /** Quante versioni di articoli usano l'immagine */

@@ -7,7 +7,12 @@ final class PagesController
 {
     public function home(): void
     {
+        // ultimi articoli nella lingua della pagina (solo se ce ne sono)
+        $lang = \App\I18n::lang();
+        $articles = in_array($lang, \App\Articles::publishedLangs(), true) ? \App\Articles::published($lang, null, 3, 0, true) : [];
         page('pages/home', [
+            'articles' => $articles,
+            'articleCovers' => \App\Media::findMany(array_column($articles, 'cover_media')),
             'title' => t('home.meta_title'),
             'description' => t('home.meta_description'),
             'bodyClass' => 'page-home',

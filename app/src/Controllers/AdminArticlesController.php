@@ -364,6 +364,15 @@ final class AdminArticlesController
         redirect('/admin/media');
     }
 
+    public function renameMedia(string $id): void
+    {
+        Auth::requireAdmin();
+        Csrf::check();
+        $error = Media::rename((int) $id, (string) ($_POST['file'] ?? ''));
+        flash($error === null ? 'success' : 'error', $error ?? t('article_admin.media_renamed'));
+        redirect('/admin/media');
+    }
+
     public function mediaJson(): void
     {
         Auth::requireAdmin();

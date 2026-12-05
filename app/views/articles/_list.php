@@ -14,8 +14,9 @@ $tag = $headingTag ?? 'h3';
             <?php endif; ?>
             <div class="article-item-text">
                 <<?= $tag ?> class="article-item-title"><a href="<?= e(url(\App\Articles::path((string) $a['slug'], $a['category_id'], \App\I18n::lang()))) ?>"><?= e($a['title']) ?></a></<?= $tag ?>>
-                <?php if ((string) $a['description'] !== ''): ?>
-                    <p><?= e($a['description']) ?></p>
+                <?php $summary = (string) $a['description'] !== '' ? (string) $a['description'] : (string) ($a['excerpt'] ?? ''); ?>
+                <?php if ($summary !== ''): ?>
+                    <p><?= e($summary) ?></p>
                 <?php endif; ?>
             </div>
         </li>

@@ -134,12 +134,13 @@ final class Articles
     }
 
     /**
-     * Articoli pubblicati in una lingua, in ordine (eventualmente di una sola categoria).
+     * Articoli pubblicati in una lingua, nell'ordine scelto o dal più recente
+     * (eventualmente di una sola categoria).
      * @return array<int,array<string,mixed>>
      */
-    public static function published(string $lang, ?int $categoryId = null, int $limit = 0, int $exceptArticle = 0): array
+    public static function published(string $lang, ?int $categoryId = null, int $limit = 0, int $exceptArticle = 0, bool $newestFirst = false): array
     {
-        $sql = "SELECT t.article_id, t.slug, t.title, t.description, t.cover_media, t.published_at, t.updated_at, a.category_id
+        $sql = "SELECT t.article_id, t.slug, t.title, t.description, t.excerpt, t.cover_media, t.published_at, t.updated_at, a.category_id
                 FROM article_texts t JOIN articles a ON a.id = t.article_id
                 WHERE t.lang = ? AND t.status = 'published' AND a.category_id IS NOT NULL";
         $params = [$lang];
@@ -151,7 +152,7 @@ final class Articles
             $sql .= ' AND a.id <> ?';
             $params[] = $exceptArticle;
         }
-        $sql .= ' ORDER BY a.position, t.published_at DESC, t.id DESC';
+        $sql .= $newestFirst ? ' ORDER BY t.published_at DESC, t.id DESC' : ' ORDER BY a.position, t.published_at DESC, t.id DESC';
         if ($limit > 0) {
             $sql .= ' LIMIT ' . $limit;
         }
@@ -206,6 +207,8 @@ final class Articles
             'toc' => (string) json_encode($r['toc'], JSON_UNESCAPED_UNICODE),
             'media_ids' => $r['media'] ? ',' . implode(',', $r['media']) . ',' : '',
             'cover_media' => $r['cover'],
+            'cover_alt' => mb_substr($r['coverAlt'], 0, 300),
+            'excerpt' => mb_substr($r['excerpt'], 0, 300),
             'render_version' => ArticleRenderer::VERSION,
         ];
     }

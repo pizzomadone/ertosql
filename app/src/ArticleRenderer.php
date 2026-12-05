@@ -24,7 +24,7 @@ namespace App;
 final class ArticleRenderer
 {
     /** Da aumentare quando cambia l'HTML prodotto: gli articoli si rigenerano alla prima visita */
-    public const VERSION = 1;
+    public const VERSION = 2;
     public const TYPES = ['p', 'h', 'list', 'image', 'table', 'code', 'note', 'html', 'diagram'];
     private const MAX_BLOCKS = 600;
     private const MAX_TEXT = 20000;
@@ -131,7 +131,7 @@ final class ArticleRenderer
 
     /**
      * @param array<int,array<string,mixed>> $blocks blocchi già ripuliti
-     * @return array{html:string,toc:array<int,array{id:string,text:string}>,media:int[],cover:?int,diagrams:bool}
+     * @return array{html:string,toc:array<int,array{id:string,text:string}>,media:int[],cover:?int,coverAlt:string,excerpt:string,diagrams:bool}
      */
     public static function render(array $blocks): array
     {
@@ -146,6 +146,8 @@ final class ArticleRenderer
         $toc = [];
         $ids = [];
         $cover = null;
+        $coverAlt = '';
+        $excerpt = '';
         $diagrams = false;
         $firstImage = true;
         foreach ($blocks as $b) {
@@ -153,6 +155,9 @@ final class ArticleRenderer
                 case 'p':
                     if ($b['html'] !== '') {
                         $html[] = '<p>' . $b['html'] . '</p>';
+                        if ($excerpt === '') {
+                            $excerpt = self::excerpt($b['html']);
+                        }
                     }
                     break;
                 case 'h':
@@ -187,7 +192,10 @@ final class ArticleRenderer
                     if (!$m) {
                         break;
                     }
-                    $cover = $cover ?? (int) $m['id'];
+                    if ($cover === null) {
+                        $cover = (int) $m['id'];
+                        $coverAlt = $b['alt'];
+                    }
                     $src = Media::url((string) $m['file']);
                     $img = '<img src="' . e($src) . '" alt="' . e($b['alt']) . '" width="' . (int) $m['width'] . '" height="' . (int) $m['height'] . '"';
                     if (!empty($m['small'])) {
@@ -258,8 +266,29 @@ final class ArticleRenderer
             'toc' => $toc,
             'media' => array_values(array_unique($mediaIds)),
             'cover' => $cover,
+            'coverAlt' => $coverAlt,
+            'excerpt' => $excerpt,
             'diagrams' => $diagrams,
         ];
+    }
+
+    /**
+     * Riassunto per la descrizione della pagina (meta description) quando
+     * non è stata scritta: le prime righe del primo paragrafo, al massimo 160 caratteri.
+     */
+    public static function excerpt(string $html, int $max = 160): string
+    {
+        $text = html_entity_decode(strip_tags(str_replace('<br>', ' ', $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+        if (mb_strlen($text) <= $max) {
+            return $text;
+        }
+        $cut = mb_substr($text, 0, $max - 1);
+        $space = mb_strrpos($cut, ' ');
+        if ($space !== false && $space > $max * 0.6) {
+            $cut = mb_substr($cut, 0, $space);
+        }
+        return rtrim($cut, " ,.;:-–—") . '…';
     }
 
     /** Sostituisce i segnaposto delle frasi con il testo nella lingua della pagina */

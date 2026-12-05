@@ -438,12 +438,21 @@ bold, italic, link and code (Ctrl+B, Ctrl+I, Ctrl+K, Ctrl+E).
   to the article list when there isn't one; Google only gets `hreflang` links
   to versions that exist. These pages don't send visitors to their browser
   language automatically, because the address differs per language.
-- **Menu and sitemap.** *Articles* appears in the menu and footer only in the
-  languages with at least one published article; published articles,
-  their categories and the list pages are added to `sitemap.xml`.
+- **Menu, home page and sitemap.** *Articles* appears in the menu and footer,
+  and the home page shows the three latest articles, only in the languages
+  with at least one published article; published articles, their categories
+  and the list pages are added to `sitemap.xml`.
+- **Search and social previews.** The description field is the page's meta
+  description; left empty, the article's opening lines (up to 160
+  characters) are used instead, also in the lists. Article pages carry the
+  publication and update dates and the category for social previews, and the
+  first image (with its alt text) as the preview image.
 - **Images** are checked, turned upright, scaled down to 1,600 px wide and
   saved again, which removes hidden data such as the GPS position; wider ones
-  also get an 800 px copy for phones. GIFs are kept as they are (they may be
+  also get an 800 px copy for phones. The file keeps a readable name taken
+  from the uploaded one (`library-diagram.jpg`, then `-2`, `-3` if taken),
+  which can be changed on the Images page; the articles using it are
+  updated. GIFs are kept as they are (they may be
   animated). Files go to `public/media/`, which Git ignores: updates never
   touch them, but back the folder up together with the database. An image in
   use can't be deleted. Size limit: `articles.max_upload_mb` (10) and the

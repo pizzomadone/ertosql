@@ -19,6 +19,7 @@ $size = function (int $bytes): string {
             <label class="field-label" for="media-files"><?= e(t('article_admin.media_choose')) ?></label>
             <input class="input" type="file" id="media-files" name="files[]" accept="image/jpeg,image/png,image/webp,image/gif" multiple required>
             <span class="field-hint"><?= e(t('article_admin.media_hint', ['mb' => (string) $maxMb, 'px' => (string) \App\Media::MAX_WIDTH])) ?></span>
+            <span class="field-hint"><?= e(t('article_admin.media_name_hint')) ?></span>
         </div>
         <button class="btn btn-primary" type="submit"><?= e(t('article_admin.media_upload')) ?></button>
     </form>
@@ -32,7 +33,15 @@ $size = function (int $bytes): string {
                         <img src="<?= e(\App\Media::url((string) ($m['small'] ?: $m['file']))) ?>" alt="" loading="lazy" width="<?= (int) $m['width'] ?>" height="<?= (int) $m['height'] ?>">
                     </a>
                     <div class="media-info">
-                        <strong title="<?= e($m['name']) ?>"><?= e($m['name']) ?></strong>
+                        <form method="post" action="<?= e(url('/admin/media/' . (int) $m['id'] . '/rename')) ?>" class="media-rename">
+                            <?= csrf_field() ?>
+                            <label class="visually-hidden" for="mf-<?= (int) $m['id'] ?>"><?= e(t('article_admin.media_file_name')) ?></label>
+                            <span class="media-rename-row">
+                                <input class="input" id="mf-<?= (int) $m['id'] ?>" name="file" value="<?= e(pathinfo((string) $m['file'], PATHINFO_FILENAME)) ?>" maxlength="80" spellcheck="false" autocapitalize="off" required>
+                                <span class="media-ext">.<?= e(pathinfo((string) $m['file'], PATHINFO_EXTENSION)) ?></span>
+                            </span>
+                            <button class="linkish" type="submit"><?= e(t('article_admin.media_rename')) ?></button>
+                        </form>
                         <span><?= (int) $m['width'] ?>×<?= (int) $m['height'] ?> px, <?= e($size((int) $m['bytes'])) ?></span>
                         <span class="<?= $used ? 'chip chip-good' : 'chip' ?>"><?= e($used ? t('article_admin.media_used', ['count' => (string) $used]) : t('article_admin.media_unused')) ?></span>
                         <?php if (!$used): ?>

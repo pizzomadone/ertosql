@@ -547,4 +547,16 @@ return [
             "CREATE INDEX IF NOT EXISTS ix_media_created ON media(created_at)",
         ],
     ],
+    // Articoli: riassunto automatico (descrizione di riserva) e testo alternativo della copertina
+    9 => [
+        'mysql' => [
+            "ALTER TABLE article_texts
+                ADD COLUMN excerpt VARCHAR(300) NOT NULL DEFAULT '' AFTER description,
+                ADD COLUMN cover_alt VARCHAR(300) NOT NULL DEFAULT '' AFTER cover_media",
+        ],
+        'sqlite' => [
+            "ALTER TABLE article_texts ADD COLUMN excerpt TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE article_texts ADD COLUMN cover_alt TEXT NOT NULL DEFAULT ''",
+        ],
+    ],
 ];

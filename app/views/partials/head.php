@@ -4,6 +4,8 @@
  * @var array|null $schema dati strutturati della pagina (schema.org)
  * @var string|null $ogType @var bool|null $plainTitle titolo senza " — ERtoSQL"
  * @var string|null $viewportExtra parametri in più per il meta viewport (editor)
+ * @var array|null $ogImageCustom immagine per i social (url, width, height, alt)
+ * @var array|null $ogArticle date e sezione di un articolo (published, modified, section)
  */
 $appName = (string) config('app_name', 'ERtoSQL');
 $pageTitle = isset($title) && $title !== '' ? (!empty($plainTitle) ? $title : $title . ' — ' . $appName) : $appName;
@@ -46,11 +48,20 @@ $locales = ['en' => 'en_US', 'it' => 'it_IT', 'es' => 'es_ES', 'fr' => 'fr_FR', 
 <meta property="og:image:width" content="<?= $ogSize[0] ?>">
 <meta property="og:image:height" content="<?= $ogSize[1] ?>">
 <?php endif; ?>
-<meta property="og:image:alt" content="<?= e($ogImageCustom['alt'] ?? t('meta.og_image_alt')) ?>">
+<?php $ogAlt = !empty($ogImageCustom['alt']) ? (string) $ogImageCustom['alt'] : t('meta.og_image_alt'); ?>
+<meta property="og:image:alt" content="<?= e($ogAlt) ?>">
+<?php if (!empty($ogArticle)): ?>
+<meta property="article:published_time" content="<?= e($ogArticle['published']) ?>">
+<meta property="article:modified_time" content="<?= e($ogArticle['modified']) ?>">
+<?php if (($ogArticle['section'] ?? '') !== ''): ?>
+<meta property="article:section" content="<?= e($ogArticle['section']) ?>">
+<?php endif; ?>
+<?php endif; ?>
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="<?= e($pageTitle) ?>">
 <meta name="twitter:description" content="<?= e($metaDescription) ?>">
 <meta name="twitter:image" content="<?= e($ogImage) ?>">
+<meta name="twitter:image:alt" content="<?= e($ogAlt) ?>">
 <meta name="theme-color" content="#1e4fa3">
 <link rel="icon" href="<?= e(asset('img/logo.svg')) ?>" type="image/svg+xml">
 <link rel="icon" href="<?= e(asset('img/icon-32.png')) ?>" type="image/png" sizes="32x32">
